@@ -1,6 +1,6 @@
 # mino-implement는 배정을 잘게 쪼개 병렬로 돌리고, Figma 값은 착수 시점에 한 번만 추출해 공유한다
 
-- **상태**: Accepted
+- **상태**: Superseded by [SDD 워크플로를 외부 CLI `sdd-android`로 교체하고, 기존 산출물은 새 형식의 1.0.0에서 다시 시작한다](2026-11-20-sdd-android-cli-adoption.md)
 - **작성일**: 2026-08-16
 - **작성자**: Jaesung Lee
 

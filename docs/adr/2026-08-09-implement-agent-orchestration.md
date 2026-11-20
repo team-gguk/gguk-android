@@ -1,6 +1,6 @@
 # SDD Implement 단계는 오케스트레이터 + 전문가 서브에이전트로 실행하고 `.claude/agents/`를 다시 둔다
 
-- **상태**: Accepted
+- **상태**: Superseded by [SDD 워크플로를 외부 CLI `sdd-android`로 교체하고, 기존 산출물은 새 형식의 1.0.0에서 다시 시작한다](2026-11-20-sdd-android-cli-adoption.md)
 - **작성일**: 2026-08-09
 - **작성자**: Jaesung Lee
 

@@ -38,14 +38,14 @@ ADR은 [`adr-writer` 스킬](../../.claude/skills/adr-writer/SKILL.md)이 자동
 | 2026-08-01 | [컴포저블 안의 람다는 수동 `remember`로 감싸지 않는다](2026-08-01-compose-lambda-memoization.md) | Accepted | Jaesung Lee |
 | 2026-08-02 | [Hilt 구현 바인딩은 구현을 소유한 모듈이 갖고, `:app`은 그래프 조립만 한다](2026-08-02-di-binding-ownership.md) | Accepted | Jaesung Lee |
 | 2026-08-03 | [Category 항목은 `MinoChip`으로 흡수하지 않고 전용으로 그리되, 치수 토큰만 공유한다](2026-08-03-category-item-dedicated-chip.md) | Accepted | Jaesung Lee |
-| 2026-08-07 | [SDD 파이프라인은 단계별 단일 스킬로 구성하고 spec-gen·plan-gen 서브에이전트 오케스트레이션을 폐기한다](2026-08-07-sdd-single-skill-per-stage.md) | Accepted | Jaesung Lee |
-| 2026-08-09 | [SDD Implement 단계는 오케스트레이터 + 전문가 서브에이전트로 실행하고 `.claude/agents/`를 다시 둔다](2026-08-09-implement-agent-orchestration.md) | Accepted | Jaesung Lee |
+| 2026-08-07 | [SDD 파이프라인은 단계별 단일 스킬로 구성하고 spec-gen·plan-gen 서브에이전트 오케스트레이션을 폐기한다](2026-08-07-sdd-single-skill-per-stage.md) | Superseded by [SDD 워크플로를 외부 CLI `sdd-android`로 교체하고, 기존 산출물은 새 형식의 1.0.0에서 다시 시작한다](2026-11-20-sdd-android-cli-adoption.md) | Jaesung Lee |
+| 2026-08-09 | [SDD Implement 단계는 오케스트레이터 + 전문가 서브에이전트로 실행하고 `.claude/agents/`를 다시 둔다](2026-08-09-implement-agent-orchestration.md) | Superseded by [SDD 워크플로를 외부 CLI `sdd-android`로 교체하고, 기존 산출물은 새 형식의 1.0.0에서 다시 시작한다](2026-11-20-sdd-android-cli-adoption.md) | Jaesung Lee |
 | 2026-08-13 | [모서리(셰이프)는 토큰 foundation을 두지 않고 컴포넌트 토큰이 실측값을 직접 든다](2026-08-13-no-shape-token-foundation.md) | Accepted | Jaesung Lee |
 | 2026-08-13 | [디자인 토큰은 값이 일치할 때만 강제하고, 없으면 실측 raw를 그대로 쓴다](2026-08-13-design-token-when-value-matches.md) | Accepted | Jaesung Lee |
 | 2026-08-14 | [방 대표 색상 12종 팔레트와 색상 칩은 `:core:design-system`이 소유한다](2026-08-14-room-color-palette-in-design-system.md) | Accepted | Jaesung Lee |
-| 2026-08-16 | [mino-implement는 배정을 잘게 쪼개 병렬로 돌리고, Figma 값은 착수 시점에 한 번만 추출해 공유한다](2026-08-16-implement-chunking-parallelism-figma-value-sheet.md) | Accepted | Jaesung Lee |
+| 2026-08-16 | [mino-implement는 배정을 잘게 쪼개 병렬로 돌리고, Figma 값은 착수 시점에 한 번만 추출해 공유한다](2026-08-16-implement-chunking-parallelism-figma-value-sheet.md) | Superseded by [SDD 워크플로를 외부 CLI `sdd-android`로 교체하고, 기존 산출물은 새 형식의 1.0.0에서 다시 시작한다](2026-11-20-sdd-android-cli-adoption.md) | Jaesung Lee |
 | 2026-08-18 | [방 카드·방 칩·방 헤더 컴포넌트는 `:core:design-system`이 소유한다](2026-08-18-room-card-components-in-design-system.md) | Accepted | Chea-yunzi |
-| 2026-08-18 | [디자인 검수는 Phase 종료가 아니라 컴포넌트가 완성되는 즉시 붙인다](2026-08-18-design-audit-at-component-completion.md) | Accepted | Jaesung Lee |
+| 2026-08-18 | [디자인 검수는 Phase 종료가 아니라 컴포넌트가 완성되는 즉시 붙인다](2026-08-18-design-audit-at-component-completion.md) | Superseded by [SDD 워크플로를 외부 CLI `sdd-android`로 교체하고, 기존 산출물은 새 형식의 1.0.0에서 다시 시작한다](2026-11-20-sdd-android-cli-adoption.md) | Jaesung Lee |
 | 2026-08-19 | [공유 래스터 이미지는 `:core:common:ui`에 두고, WebP·밀도 규칙은 배치 규약이 소유한다](2026-08-19-raster-image-placement-and-format.md) | Accepted | Jaesung Lee |
 | 2026-08-22 | [비회원 사용자 구분은 Firebase 익명 인증이 소유하고, 앱은 세션·신원 증명을 저장하지 않는다](2026-08-22-firebase-anonymous-auth-session.md) | Accepted | Jaesung Lee |
 | 2026-08-22 | [도메인 예외 매핑 지점은 원천마다 하나씩 두고, 인증 실패용 `Auth` 리프를 추가한다](2026-08-22-domain-exception-mapping-per-source.md) | Accepted | Jaesung Lee |
@@ -65,3 +65,4 @@ ADR은 [`adr-writer` 스킬](../../.claude/skills/adr-writer/SKILL.md)이 자동
 | 2026-09-05 | [지도 핀 클러스터는 같은 방(색)의 핀끼리만 묶는다](2026-09-05-map-pin-cluster-groups-by-room-color-only.md) | Accepted | Chea-yunzi |
 | 2026-09-14 | [R8 설정은 컨벤션 플러그인이 갖고, keep 규칙은 의존을 가진 모듈이 소유한다](2026-09-14-r8-config-in-convention-plugin-keep-rule-ownership.md) | Accepted | Jaesung Lee |
 | 2026-09-15 | [빌드 JVM은 Temurin 21로 벤더까지 고정하고, 바이트코드 타깃도 21로 올린다](2026-09-15-build-jvm-temurin-21-vendor-pinned.md) | Accepted | Jaesung Lee |
+| 2026-11-20 | [SDD 워크플로를 외부 CLI `sdd-android`로 교체하고, 기존 산출물은 새 형식의 1.0.0에서 다시 시작한다](2026-11-20-sdd-android-cli-adoption.md) | Accepted | Jaesung Lee |
