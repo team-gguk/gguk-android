@@ -1,0 +1,31 @@
+language: ko
+agent: claude-code
+docs_dir: docs
+prefix: ""
+impl:
+  checks:
+    build:
+      "*": "./gradlew {module}:compileDebugKotlin"
+      ":app": "./gradlew {module}:compileQaDebugKotlin"
+      ":core:data": "./gradlew {module}:compileQaDebugKotlin"
+      ":core:domain": "./gradlew {module}:compileKotlin"
+      ":core:error-handling": "./gradlew {module}:compileKotlin"
+      ":core:common:kotlin": "./gradlew {module}:compileKotlin"
+    lint:
+      "*": "./gradlew {module}:ktlintCheck {module}:lintDebug"
+      ":app": "./gradlew {module}:ktlintCheck {module}:lintQaDebug"
+      ":core:data": "./gradlew {module}:ktlintCheck {module}:lintQaDebug"
+      ":core:domain": "./gradlew {module}:ktlintCheck"
+      ":core:error-handling": "./gradlew {module}:ktlintCheck"
+      ":core:common:kotlin": "./gradlew {module}:ktlintCheck"
+    test:
+      "*": "./gradlew {module}:testDebugUnitTest {tests}"
+      ":app": "./gradlew {module}:testQaDebugUnitTest {tests}"
+      ":core:data": "./gradlew {module}:testQaDebugUnitTest {tests}"
+      ":core:domain": "./gradlew {module}:test {tests}"
+      ":core:error-handling": "./gradlew {module}:test {tests}"
+      ":core:common:kotlin": "./gradlew {module}:test {tests}"
+openapi:
+  sources:
+    - name: gguk
+      url: https://api.gguk.org/api-docs-json

@@ -1,0 +1,98 @@
+{
+  "version": "0.5.0",
+  "files": {
+    ".claude/skills/analyze/SKILL.md": {
+      "sha256": "4f3663d6b65e115a0066fda71027e6a3d16fe5ce8d5fec7466b49e3872cc02e8"
+    },
+    ".claude/skills/blueprint/SKILL.md": {
+      "sha256": "ea5da7877b7b6c5d37458f256ba302a991f38a5aff8bdb493311c6cb04ece023"
+    },
+    ".claude/skills/breakdown/SKILL.md": {
+      "sha256": "2f3556bec277071f1f4df9900905331563e0c7de7a250ce66751bf2bca903778"
+    },
+    ".claude/skills/clarify/SKILL.md": {
+      "sha256": "e7f7f2f33f50e56c2892c37e487401f0ca4ddb6c48d7b9c176ef9a0b3190d74a"
+    },
+    ".claude/skills/constitution/SKILL.md": {
+      "sha256": "108a94b07e453e64564074d02b51111a2443d27320c4d8f90fda932bc4192c4e"
+    },
+    ".claude/skills/create-logic/SKILL.md": {
+      "sha256": "d44c8cfadbbba2e2ede258828a8d26602e04e85084616f84bfdd801329bda01f"
+    },
+    ".claude/skills/create-structure/SKILL.md": {
+      "sha256": "aa99c05f1284d5f7befe288d1109c956392689e7adb538253cccadddb3d3be54"
+    },
+    ".claude/skills/create-test/SKILL.md": {
+      "sha256": "848d44d86c7c8f99d4e27e59f2da50f0c0c7d840ec86eecc890385ac5b339678"
+    },
+    ".claude/skills/create-ui/SKILL.md": {
+      "sha256": "ae896b7b68ae0fcc2e522dcac9647035650bd0a8f4780efdd87c6e9646d6bf35"
+    },
+    ".claude/skills/design-inspector/SKILL.md": {
+      "sha256": "a25d0e8bdf23e60806e210f8598c05280cfd06cb1fbbaebb819c89a1982eaba2"
+    },
+    ".claude/skills/fix/SKILL.md": {
+      "sha256": "b197cf82105055768538b96b6db55f72256d8ceb9b7491e6dce11967ec4503f2"
+    },
+    ".claude/skills/heal-build/SKILL.md": {
+      "sha256": "4c804494e5d9e418c3bd8af44df6ba3eea4812098e70e6682f2db61d589a68a3"
+    },
+    ".claude/skills/heal-test/SKILL.md": {
+      "sha256": "1c1959690982d3b8458ac83d7123f0ff7a4cb53207bd67e30343c1e88086c60a"
+    },
+    ".claude/skills/impl-orchestrator/SKILL.md": {
+      "sha256": "d54d209075482a58eb0938b90e1084f45bb619ce46bd12375f23471b7da3e0ac"
+    },
+    ".claude/skills/prd/SKILL.md": {
+      "sha256": "a2a02a77d4a5f1a5feafcb496a2ddf0d1f20b100b337d05a0e849519234866b1"
+    },
+    ".claude/skills/spec/SKILL.md": {
+      "sha256": "a3199e26553beef06a941140ab946429b2459ca98eb970f8f99b1fdab0ab9bae"
+    },
+    ".claude/skills/sync-rules/SKILL.md": {
+      "sha256": "0f030443a2110e22baeb21ab5a72f404f8c47cc87b42d5f4f0a43e40d9ac41ac"
+    },
+    ".claude/skills/verify-build/SKILL.md": {
+      "sha256": "55943629391a5daff8d9f8c0491df7160ab3df2f488d2b9027618506cbb8a837"
+    },
+    ".claude/skills/verify-principles/SKILL.md": {
+      "sha256": "497654150921d17ad23b01c33c82ce9c866360c1aa86056accfe5b172e821e39"
+    },
+    ".claude/skills/verify-ui/SKILL.md": {
+      "sha256": "b594b6d0e6f7749b01ea59f75ac9986f419a21b065826640b23e164f5b566c84"
+    },
+    ".sdd-android/.gitattributes": {
+      "sha256": "7c8d9c7b3f1477081a4a3b36c04d0155568b8858d8ab841f667643c0d8e7d297"
+    },
+    ".sdd-android/.gitignore": {
+      "sha256": "792dc5916eabc1ea799aede46b90c381cbf3d0d4dfc1e2bd7171dc219d628737"
+    },
+    ".sdd-android/bin/sdd-android": {
+      "sha256": "220cdebff8f521868ac6bca875d2868244622b35134f18103c9ad9cc214122a0"
+    },
+    ".sdd-android/bin/sdd-android.mjs": {
+      "sha256": "347c2ea195dea4baa95bf8eac611db80fad8ca07ed52f25e3d2739d8f1dd03ba"
+    },
+    ".sdd-android/templates/blueprint.md": {
+      "sha256": "45ba19c880b015a4adaa7007c6f742007bbaed5d4a034d227c95131d3d9fbeed"
+    },
+    ".sdd-android/templates/breakdown.md": {
+      "sha256": "01d5db216cf799d7817a679069521bf4b1ec0c394de54362eaad62b815e39942"
+    },
+    ".sdd-android/templates/checklist.md": {
+      "sha256": "1fdbd0794e6b3112a21f388a56d315a24234caf9143da265e27098b91f535e9a"
+    },
+    ".sdd-android/templates/constitution.md": {
+      "sha256": "aeeea7a7e9e9501adab87e0057e599678fae667733f8ca1d129fc573ea0533fb"
+    },
+    ".sdd-android/templates/prd.md": {
+      "sha256": "b424fffbc00eb399d7e07715494efe312941ccacf33d9c79351faf19715f757a"
+    },
+    ".sdd-android/templates/research.md": {
+      "sha256": "9e602e2509d0aa9da4ad7bc975be3cc5d6b90e3960b1422cd2c203d6eb43335c"
+    },
+    ".sdd-android/templates/spec.md": {
+      "sha256": "33fd2317a17565bb4bd3267f397295068ac6a9dc663d2c3c1e84ec935e961eb5"
+    }
+  }
+}
