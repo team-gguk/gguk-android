@@ -1,6 +1,6 @@
 # 디자인 검수는 Phase 종료가 아니라 컴포넌트가 완성되는 즉시 붙인다
 
-- **상태**: Accepted
+- **상태**: Superseded by [SDD 워크플로를 외부 CLI `sdd-android`로 교체하고, 기존 산출물은 새 형식의 1.0.0에서 다시 시작한다](2026-11-20-sdd-android-cli-adoption.md)
 - **작성일**: 2026-08-18
 - **작성자**: Jaesung Lee
 
