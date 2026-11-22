@@ -1,6 +1,6 @@
 # 계약: 알림 탭 화면 표면
 
-**대상 스펙**: [spec.md](../spec.md) 7.0.0 · **계획**: [plan.md](../plan.md)
+**대상 스펙**: [spec.md](../spec.md) 7.0.0 · **계획**: [blueprint.md](../blueprint.md)
 
 `:feature:notifications`가 밖으로 여는 것과, 모듈 안에서 화면과 ViewModel이 주고받는 계약을 정의한다.
 
@@ -25,9 +25,9 @@ fun NavGraphBuilder.notificationGraph(
 
 | 전환 | 처리 | 근거 |
 |---|---|---|
-| 장소 대상 알림 → 장소 상세 | `onNavigateToPlaceDetail` 콜백 | **저장 탭 안의 화면.** 셸이 `PlaceDetailRequestHolder`에 요청을 남기고 저장 탭으로 옮긴다([research.md D14](../research.md)) |
-| 공동방 참가 → 방 상세 | `onNavigateToRoomDetail` 콜백 | 같은 형태. 셸이 `RoomDetailRequestHolder`에 요청을 남기고 저장 탭으로 옮긴다([research.md D10](../research.md)) |
-| 저장 오류 알림 → 안내 화면 | **그래프 내부 전환** | FR-011·UX-008 — 알림 탭 안에 머물러야 바텀 네비게이션이 유지된다([research.md D2](../research.md)) |
+| 장소 대상 알림 → 장소 상세 | `onNavigateToPlaceDetail` 콜백 | **저장 탭 안의 화면.** 셸이 `PlaceDetailRequestHolder`에 요청을 남기고 저장 탭으로 옮긴다([research.md R-014](../research.md)) |
+| 공동방 참가 → 방 상세 | `onNavigateToRoomDetail` 콜백 | 같은 형태. 셸이 `RoomDetailRequestHolder`에 요청을 남기고 저장 탭으로 옮긴다([research.md R-010](../research.md)) |
+| 저장 오류 알림 → 안내 화면 | **그래프 내부 전환** | FR-011·UX-008 — 알림 탭 안에 머물러야 바텀 네비게이션이 유지된다([research.md R-002](../research.md)) |
 
 **둘 다 이 모듈 밖으로 나가지만 Activity 전환이 아니다.** 장소 상세도 방 상세도 저장 탭 그래프 안의 화면이고, 탭 전환이 백스택을 복원하면서 Route 인자를 되살리므로 여는 값이 홀더를 지난다([ADR 2026-09-02](../../../adr/2026-09-02-immersive-map-screen-shares-one-map-in-tab-feature.md)). 이 모듈은 그 사정을 몰라도 되며, 아는 것은 **`pinId`·`roomId`를 콜백으로 올린다**까지다 — 홀더도 탭 목록도 셸의 것이다.
 
@@ -55,7 +55,7 @@ notificationGraph(
 )
 ```
 
-- `onRequestPlaceDetail`은 **이미 `MainNavHost`의 파라미터다** — 홈이 `PlaceDetailEntryOrigin.HOME`으로 쓰고 있고, 알림은 `NOTIFICATION`을 싣는 것만 다르다. 그 값도 이미 정의돼 있다([research.md D14](../research.md)).
+- `onRequestPlaceDetail`은 **이미 `MainNavHost`의 파라미터다** — 홈이 `PlaceDetailEntryOrigin.HOME`으로 쓰고 있고, 알림은 `NOTIFICATION`을 싣는 것만 다르다. 그 값도 이미 정의돼 있다([research.md R-014](../research.md)).
 - `onRequestRoomDetail`은 **새로 뚫어야 한다.** `RoomDetailRequestHolder`는 `MainActivity`에 주입돼 있지만 푸시 딥링크 소비 경로에서만 쓰이고 `MainShell`·`MainNavHost`로 내려오지 않는다. `onRequestPlaceDetail`과 같은 자리에 `onRequestRoomDetail = roomDetailRequestHolder::request`를 더한다.
 
 **푸시 딥링크의 낙하 지점을 깨뜨리지 않는지 확인한다.** `MainActivity.resolvePendingPushDestination()`이 도착지를 정할 수 없을 때 `MainTab.NOTIFICATION`으로 보내고(push-notification spec EC-009), 그 탭의 `route`가 placeholder `Notification`에서 `NotificationGraph`로 바뀐다. `MainTab`이 route를 들고 `startTab`·`pendingTab`이 그 값을 쓰므로 배선은 그대로 성립하지만, Route 소유를 옮긴 뒤 **콜드(`startTab`)·웜(`pendingTab`) 두 경로 모두** 알림 탭이 열리는지 확인한다([push-deeplink-contract §5](../../push-notification/contracts/push-deeplink-contract.md)).
@@ -68,7 +68,7 @@ notificationGraph(
 
 | Intent | 발생 | 대응 |
 |---|---|---|
-| `Load` | 화면 최초 진입 | 첫 페이지 조회. **방 목록을 함께 부르지 않는다**([research.md D5](../research.md)) |
+| `Load` | 화면 최초 진입 | 첫 페이지 조회. **방 목록을 함께 부르지 않는다**([research.md R-005](../research.md)) |
 | `Retry` | 오류 상태의 재시도 | `Load`와 같되 `phase`를 `Loading`으로 되돌린다 |
 | `ReachedEnd` | 목록 끝 도달 | 다음 페이지 요청. `hasNext`가 `false`거나 `isAppending`이면 무시(EC-018) |
 | `RetryAppend` | 목록 끝 재시도 표시 탭 | `appendError`를 내리고 같은 페이지를 다시 요청 |
@@ -130,7 +130,7 @@ sealed interface NotificationSideEffect
 - 썸네일은 `NotificationThumbnail` 두 갈래를 `when`으로 남김없이 가른다([data-model.md §2.2](../data-model.md)).
   - `Image` → `MinoAsyncImage`. `url`이 `null`이면 플레이스홀더.
   - `SaveError` → 고정 오류 아이콘
-- **`:core:design-system`에 더할 것이 없다.** 방 썸네일 컴포넌트를 쓰지 않으므로 `MinoRoomThumbnail`도 건드리지 않는다([research.md D5·D13](../research.md)).
+- **`:core:design-system`에 더할 것이 없다.** 방 썸네일 컴포넌트를 쓰지 않으므로 `MinoRoomThumbnail`도 건드리지 않는다([research.md R-005·R-013](../research.md)).
 
 ### 4.4 `SaveErrorGuideScreen` (`SaveErrorGuide`)
 
@@ -147,7 +147,7 @@ sealed interface NotificationSideEffect
 이 모듈은 바텀 네비게이션을 **직접 다루지 않는다.**
 
 - `MainShell`이 항상 그리고 `currentTab()`이 `hierarchy`를 훑어 상위 탭을 찾으므로, `SaveErrorGuide`에서도 `알림` 탭이 선택 상태로 유지된다(FR-011·TS-030).
-- 장소 상세·방 상세는 저장 탭의 몰입 화면이라 `ImmersiveRouteRegistry`·`LocalBottomNavVisibility`가 바텀 네비게이션을 감춘다(FR-020·TS-042). 셸의 기존 동작이며 알림 모듈이 관여하지 않는다([research.md D14](../research.md)).
+- 장소 상세·방 상세는 저장 탭의 몰입 화면이라 `ImmersiveRouteRegistry`·`LocalBottomNavVisibility`가 바텀 네비게이션을 감춘다(FR-020·TS-042). 셸의 기존 동작이며 알림 모듈이 관여하지 않는다([research.md R-014](../research.md)).
 - 탭을 떠났다 돌아올 때의 스크롤 위치 보존은 `navigateToTab`의 `saveState`/`restoreState`가 덮는다(FR-015·TS-011·TS-031·TS-043).
 
 세 가지 모두 **셸의 기존 동작이라 이 모듈이 코드를 더하지 않는다.** [SYS-005]가 소유한다(spec §3.2).
