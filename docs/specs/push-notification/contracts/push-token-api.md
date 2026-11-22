@@ -55,7 +55,7 @@ PushRegistrationRepositoryImpl.registerCurrentToken()
   실패(1·2 어느 쪽이든) → 삼키고 Unit 반환. CancellationException만 rethrow.
 ```
 
-`updatePushToken`은 **기존 `UserApiService`에 더한다** — 이 오퍼레이션이 `user` 태그라 그 태그의 소유자가 갖는다(위 ADR, [research.md D5](../research.md#d5-토큰-조회등록은-coredata에-기존-인증-제공자-패턴을-그대로-재사용한다) 1.0.1 보정). 클라이언트 주입·지역 catch 없음(비2xx는 `convertDomainException`이 던진다)은 그 서비스가 이미 따르는 규칙이다. `UserRemoteDataSource`도 같은 단위이므로 `registerPushToken` 함수를 더하고, DI 바인딩은 기존 `UserDataSourceModule`이 그대로 맡는다.
+`updatePushToken`은 **기존 `UserApiService`에 더한다** — 이 오퍼레이션이 `user` 태그라 그 태그의 소유자가 갖는다(위 ADR, [research.md R-005](../research.md#r-005-토큰-조회등록은-coredata에-기존-인증-제공자-패턴을-그대로-재사용한다) 1.0.1 보정). 클라이언트 주입·지역 catch 없음(비2xx는 `convertDomainException`이 던진다)은 그 서비스가 이미 따르는 규칙이다. `UserRemoteDataSource`도 같은 단위이므로 `registerPushToken` 함수를 더하고, DI 바인딩은 기존 `UserDataSourceModule`이 그대로 맡는다.
 
 ## 3. 서버팀 협의가 필요 없는 이유
 

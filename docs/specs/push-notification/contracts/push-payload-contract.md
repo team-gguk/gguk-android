@@ -2,7 +2,7 @@
 
 **대상**: FR-006·FR-007·FR-009·FR-012·FR-013 — 수신한 메시지를 시스템 알림으로 표시하고 도착지를 정한다.
 
-**근거**: 사용자가 `/mino-plan` 실행 중 제공한 서버 설계 문서 캡처(2026-09-03). 배포된 OpenAPI 문서는 FCM data 페이로드 스키마를 신지 않으므로([research.md D1](../research.md#d1-fcm-메시지는-data-only-페이로드를-전제한다) 참고 — FCM 전송 자체가 REST가 아니라 별도 채널), 이 계약의 근거는 OpenAPI가 아니라 위 캡처다. **서버가 실제로 이 형태로 보내는지는 실기기·Firebase 콘솔 테스트 메시지로 재확인이 필요하다** — [quickstart.md](../quickstart.md) §2.
+**근거**: 사용자가 `/mino-plan` 실행 중 제공한 서버 설계 문서 캡처(2026-09-03). 배포된 OpenAPI 문서는 FCM data 페이로드 스키마를 신지 않으므로([research.md R-001](../research.md#r-001-fcm-메시지는-data-only-페이로드를-전제한다) 참고 — FCM 전송 자체가 REST가 아니라 별도 채널), 이 계약의 근거는 OpenAPI가 아니라 위 캡처다. **서버가 실제로 이 형태로 보내는지는 실기기·Firebase 콘솔 테스트 메시지로 재확인이 필요하다** — [quickstart.md](../quickstart.md) §2.
 
 ---
 
@@ -22,7 +22,7 @@
 
 `ParsePushMessageUseCase`가 `PushMessage.targetId`로 흡수하는 규칙:
 
-- 장소 대상 세 유형 → `data["pinId"]` (`placeId`는 읽되 버린다 — [research.md D2](../research.md#d2-장소-대상-알림의-도착지-방은-payload의-pinid로-정한다))
+- 장소 대상 세 유형 → `data["pinId"]` (`placeId`는 읽되 버린다 — [research.md R-002](../research.md#r-002-장소-대상-알림의-도착지-방은-payload의-pinid로-정한다))
 - 공동방 대상 두 유형 → `data["roomId"]`
 - 그 외 → `null`
 

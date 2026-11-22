@@ -2,25 +2,25 @@
 
 **대상**: FR-009·FR-010·FR-012·FR-013 — 시스템 알림을 눌렀을 때 도착지로 이동한다.
 
-**plan 1.1.0에서 대체됨, 1.2.0에서 §2·§3·§4 보정** — 1.0.x는 항상 `SplashActivity`를 거쳤다([research.md D6·D7](../research.md), 재검토됨). 지금은 `MainActivity`를 겨냥하고 게이트 통과 여부를 탭 시점에 수신자가 판정한다([D13](../research.md#d13-알림-탭은-mainactivity를-겨냥하고-게이트-통과-여부는-탭-시점에-수신자가-판정한다)·[D14](../research.md#d14-mainactivity는-singletask이고-딥링크-intent는-new_task만-건다)·[D15](../research.md#d15-웜-경로의-탭-전환은-명령형이고-대기-중인-도착지-탭을-mainactivity가-상태로-든다)).
+**plan 1.1.0에서 대체됨, 1.2.0에서 §2·§3·§4 보정** — 1.0.x는 항상 `SplashActivity`를 거쳤다([research.md R-006·R-007](../research.md), 재검토됨). 지금은 `MainActivity`를 겨냥하고 게이트 통과 여부를 탭 시점에 수신자가 판정한다([R-013](../research.md#r-013-알림-탭은-mainactivity를-겨냥하고-게이트-통과-여부는-탭-시점에-수신자가-판정한다)·[R-014](../research.md#r-014-mainactivity는-singletask이고-딥링크-intent는-new_task만-건다)·[R-015](../research.md#r-015-웜-경로의-탭-전환은-명령형이고-대기-중인-도착지-탭을-mainactivity가-상태로-든다)).
 
 이 계약은 세 구간을 잇는다 — (A) `:core:notification`이 알림을 만들 때 `PendingIntent`에 도착지를 싣는다, (B) 프로세스가 죽어 있던 경우에만 `MainActivity`가 값을 `SplashActivity`로 넘기고 스플래시가 세션 확보 뒤 다시 `MainActivity`로 돌려준다, (C) `MainActivity`가 값을 소비해 탭·화면을 연다.
 
 ```
 알림 탭
-  → MainActivity (D13·D14 — 항상 이 Activity를 겨냥, singleTask)
+  → MainActivity (R-013·R-014 — 항상 이 Activity를 겨냥, singleTask)
     ├─ 앱 실행 중(Main 살아 있음): 기존 인스턴스의 onNewIntent → (C)                   [스플래시 없음, 상태 보존]
     ├─ 프로세스 있음·Main 없음(뒤로가기로 종료): onCreate, 게이트 통과 상태 → 우회 없이 (C) startTab
     └─ 프로세스 없음: onCreate, setContent 전에 MainEntryGate 미통과 + 푸시 extra 있음
-         → SplashActivity (extra 그대로 전달, CLEAR_TOP — D13·D16)                    [FR-010 — 시작 경로 그대로]
-           ├─ 스플래시가 이미 진행 중이면 그 인스턴스가 onNewIntent로 extra를 이어받는다(singleTop, D16)
+         → SplashActivity (extra 그대로 전달, CLEAR_TOP — R-013·R-016)                    [FR-010 — 시작 경로 그대로]
+           ├─ 스플래시가 이미 진행 중이면 그 인스턴스가 onNewIntent로 extra를 이어받는다(singleTop, R-016)
            → 세션 확보(EnsureAnonymousSessionUseCase, 기존 경로) → MainEntryGate.markPassed()
            → MainActivity 신규 생성 (extra 그대로) → onCreate → (C)
 (C) 소비:
   → PlaceDetailRequestHolder.request(pinId, NOTIFICATION) + 저장 탭            [PushDestination.PlaceDetail]
   → RoomDetailRequestHolder.request(roomId) + 저장 탭                          [PushDestination.RoomDetail]
   → 알림 탭                                                                   [PushDestination.NotificationTab]
-  탭 전환: 콜드는 startTab(D9), 웜은 pendingTab + navigateToTab(D15)
+  탭 전환: 콜드는 startTab(R-009), 웜은 pendingTab + navigateToTab(R-015)
 ```
 
 ---
@@ -65,8 +65,8 @@ interface SplashDeepLinkIntentFactory {
 
 | 팩토리 | 구현·바인딩 | 소비자 | 플래그 |
 |---|---|---|---|
-| `MainDeepLinkIntentFactory` | `:feature:main/di/MainDeepLinkIntentFactoryImpl.kt` + `MainDeepLinkModule.kt`, `SingletonComponent` | `:core:notification` (A) | `FLAG_ACTIVITY_NEW_TASK` (D14 — `CLEAR_TOP` 없음) |
-| `SplashDeepLinkIntentFactory` | `:feature:splash/di/SplashDeepLinkIntentFactoryImpl.kt` + `SplashDeepLinkModule.kt`, `SingletonComponent` | `:feature:main` (B, 콜드 우회) | `FLAG_ACTIVITY_CLEAR_TOP` ([D16](../research.md#d16-스플래시가-진행-중일-때의-알림-탭은-그-스플래시가-이어받는다) — 진행 중인 Splash가 있으면 위의 우회용 Main을 정리하고 그 Splash가 `onNewIntent`로 받는다. `NEW_TASK`는 불필요, Activity 안에서 부른다) |
+| `MainDeepLinkIntentFactory` | `:feature:main/di/MainDeepLinkIntentFactoryImpl.kt` + `MainDeepLinkModule.kt`, `SingletonComponent` | `:core:notification` (A) | `FLAG_ACTIVITY_NEW_TASK` (R-014 — `CLEAR_TOP` 없음) |
+| `SplashDeepLinkIntentFactory` | `:feature:splash/di/SplashDeepLinkIntentFactoryImpl.kt` + `SplashDeepLinkModule.kt`, `SingletonComponent` | `:feature:main` (B, 콜드 우회) | `FLAG_ACTIVITY_CLEAR_TOP` ([R-016](../research.md#r-016-스플래시가-진행-중일-때의-알림-탭은-그-스플래시가-이어받는다) — 진행 중인 Splash가 있으면 위의 우회용 Main을 정리하고 그 Splash가 `onNewIntent`로 받는다. `NEW_TASK`는 불필요, Activity 안에서 부른다) |
 
 두 모듈이 `SingletonComponent`인 이유는 Service에서 쓰이거나 Activity 생애주기 밖에서 만들어지기 때문이다(`ActivityRetainedComponent`가 아니다). feature 간 직접 의존은 생기지 않는다 — 인터페이스는 `:core:navigation`, 구현은 각 대상 feature가 갖는다([DI 규칙](../../../conventions/dependency-injection.md), 기존 `XLauncherImpl` 패턴과 같은 자리).
 
@@ -100,13 +100,13 @@ class MainEntryGate @Inject constructor() {
 ```
 
 - **켜는 쪽**: `SplashActivity`가 `onNavigateToMain`에서 `mainLauncher.launch(...)` 직전에 `markPassed()`한다. 온보딩 갈래(`SplashEntry.Onboarding`)에서는 켜지 않는다 — 온보딩을 마친 뒤 Main으로 갈 때도 스플래시를 다시 지나므로 그 시점에 켜진다.
-- **읽는 쪽**: `MainActivity.onCreate`만 읽는다(§4). 온보딩·프로필 판정을 담지 않는다 — 스플래시가 이미 내린 결론을 기억할 뿐이다([D13](../research.md#d13-알림-탭은-mainactivity를-겨냥하고-게이트-통과-여부는-탭-시점에-수신자가-판정한다), [ADR 2026-08-29](../../../adr/2026-08-29-onboarding-entry-decision-owned-by-onboarding.md)).
+- **읽는 쪽**: `MainActivity.onCreate`만 읽는다(§4). 온보딩·프로필 판정을 담지 않는다 — 스플래시가 이미 내린 결론을 기억할 뿐이다([R-013](../research.md#r-013-알림-탭은-mainactivity를-겨냥하고-게이트-통과-여부는-탭-시점에-수신자가-판정한다), [ADR 2026-08-29](../../../adr/2026-08-29-onboarding-entry-decision-owned-by-onboarding.md)).
 - 배치 기준은 [core/navigation README §2.3](../../../../core/navigation/README.md) — 홀더들과 같은 "두 축 밖 공유 상태"다. 스코프만 `ActivityRetained`가 아니라 `Singleton`이다(Activity 하나가 아니라 프로세스의 사실).
 
-`SplashActivity`는 `feature/splash/src/main/AndroidManifest.xml`에서 `android:launchMode="singleTop"`이다(D16). 푸시 extra를 받아 `MainLauncher`로 그대로 실어 넘기는 역할(1.0.x 계약 §3)은 유지하고, 진행 중에 우회 Intent가 오면 `onNewIntent`로 extra를 갱신한다:
+`SplashActivity`는 `feature/splash/src/main/AndroidManifest.xml`에서 `android:launchMode="singleTop"`이다(R-016). 푸시 extra를 받아 `MainLauncher`로 그대로 실어 넘기는 역할(1.0.x 계약 §3)은 유지하고, 진행 중에 우회 Intent가 오면 `onNewIntent`로 extra를 갱신한다:
 
 ```kotlin
-// 필드로 보관한다 — onNewIntent가 갱신할 수 있어야 한다(D16)
+// 필드로 보관한다 — onNewIntent가 갱신할 수 있어야 한다(R-016)
 private var pushDestinationType: String? = null
 private var pushDestinationId: String? = null
 
@@ -138,7 +138,7 @@ private fun readPushDestination(intent: Intent) {
 }
 ```
 
-`onNewIntent`는 `SplashViewModel`을 건드리지 않는다 — 세션 확보·최소 노출·재시도는 이미 돌고 있고, 바뀌는 것은 전환 시점에 실을 extra뿐이다(D16). 알림 없이 켜진 스플래시에 우회가 도착하면 extra가 새로 생기고, 알림으로 켜진 스플래시에 다른 알림의 우회가 도착하면 나중 것이 이긴다.
+`onNewIntent`는 `SplashViewModel`을 건드리지 않는다 — 세션 확보·최소 노출·재시도는 이미 돌고 있고, 바뀌는 것은 전환 시점에 실을 extra뿐이다(R-016). 알림 없이 켜진 스플래시에 우회가 도착하면 extra가 새로 생기고, 알림으로 켜진 스플래시에 다른 알림의 우회가 도착하면 나중 것이 이긴다.
 
 온보딩으로 갈라지는 경우는 extra를 버린다 — 프로필이 없는 설치는 애초에 알림 수신 대상이 아니다(spec 1.0.3 §4 가정, [push-token-api.md §1](push-token-api.md#1-엔드포인트) `USER_NOT_REGISTERED`).
 
@@ -148,7 +148,7 @@ private fun readPushDestination(intent: Intent) {
 
 ```kotlin
 @Inject lateinit var placeDetailRequestHolder: PlaceDetailRequestHolder
-@Inject lateinit var roomDetailRequestHolder: RoomDetailRequestHolder   // D8
+@Inject lateinit var roomDetailRequestHolder: RoomDetailRequestHolder   // R-008
 @Inject lateinit var mainEntryGate: MainEntryGate                        // §3
 @Inject lateinit var splashDeepLinkIntentFactory: SplashDeepLinkIntentFactory  // §2, 콜드 우회
 
@@ -157,10 +157,10 @@ private var pendingTab by mutableStateOf<MainTab?>(null)
 
 override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
-    // (B) 콜드 우회 — 반드시 setContent 전에. 푸시 extra가 있을 때만 판정한다(D13 범위).
+    // (B) 콜드 우회 — 반드시 setContent 전에. 푸시 extra가 있을 때만 판정한다(R-013 범위).
     val pushType = intent.getStringExtra(EXTRA_PUSH_DESTINATION_TYPE)
     if (pushType != null && !mainEntryGate.isPassed) {
-        // 팩토리가 CLEAR_TOP을 걸어 두었다(§2 표, D16) — 진행 중인 스플래시가 있으면 그쪽이 onNewIntent로 받는다
+        // 팩토리가 CLEAR_TOP을 걸어 두었다(§2 표, R-016) — 진행 중인 스플래시가 있으면 그쪽이 onNewIntent로 받는다
         startActivity(splashDeepLinkIntentFactory.create(this).apply {
             putExtra(EXTRA_PUSH_DESTINATION_TYPE, pushType)
             intent.getStringExtra(EXTRA_PUSH_DESTINATION_ID)?.let { putExtra(EXTRA_PUSH_DESTINATION_ID, it) }
@@ -169,7 +169,7 @@ override fun onCreate(savedInstanceState: Bundle?) {
         return
     }
     enableEdgeToEdge()
-    val startTab = resolvePendingPushDestination() ?: MainTab.HOME   // 콜드 (C), D9
+    val startTab = resolvePendingPushDestination() ?: MainTab.HOME   // 콜드 (C), R-009
     setContent {
         MinoAndroidAppTheme {
             MainShell(startTab = startTab, pendingTab = pendingTab, onPendingTabConsumed = { pendingTab = null }, ...)
@@ -180,7 +180,7 @@ override fun onCreate(savedInstanceState: Bundle?) {
 override fun onNewIntent(intent: Intent) {
     super.onNewIntent(intent)
     setIntent(intent)
-    resolvePendingPushDestination()?.let { pendingTab = it }        // 웜 (C), D15
+    resolvePendingPushDestination()?.let { pendingTab = it }        // 웜 (C), R-015
 }
 
 /** extra를 읽고 지운 뒤, 홀더에 요청을 남기고 갈 탭을 돌려준다. extra가 없으면 null. */
@@ -203,11 +203,11 @@ private fun resolvePendingPushDestination(): MainTab? {
 }
 ```
 
-- 콜드 우회 분기는 **`setContent` 전**에 있어야 한다. 그 뒤로 미루면 ViewModel이 만들어지고 첫 서버 요청이 세션 없이 나간다(D13의 안전 조건).
-- 분기 조건에 `pushType != null`(TYPE extra 존재)이 들어가는 이유는 범위를 푸시 탭으로 한정하기 위해서다. 넘기는 extra도 TYPE·ID 둘뿐이다. 프로세스 종료 후 최근 앱에서 복원되는 `MainActivity`는 extra가 없어 지금과 같은 경로를 탄다 — 세션은 SDK 복원 + ViewModel의 `ensureSession()` 선행으로 확보되므로 이 feature가 다룰 것이 없다([D13](../research.md#d13-알림-탭은-mainactivity를-겨냥하고-게이트-통과-여부는-탭-시점에-수신자가-판정한다) 1.2.2 정정).
+- 콜드 우회 분기는 **`setContent` 전**에 있어야 한다. 그 뒤로 미루면 ViewModel이 만들어지고 첫 서버 요청이 세션 없이 나간다(R-013의 안전 조건).
+- 분기 조건에 `pushType != null`(TYPE extra 존재)이 들어가는 이유는 범위를 푸시 탭으로 한정하기 위해서다. 넘기는 extra도 TYPE·ID 둘뿐이다. 프로세스 종료 후 최근 앱에서 복원되는 `MainActivity`는 extra가 없어 지금과 같은 경로를 탄다 — 세션은 SDK 복원 + ViewModel의 `ensureSession()` 선행으로 확보되므로 이 feature가 다룰 것이 없다([R-013](../research.md#r-013-알림-탭은-mainactivity를-겨냥하고-게이트-통과-여부는-탭-시점에-수신자가-판정한다) 1.2.2 정정).
 - `PlaceDetailEntryOrigin.NOTIFICATION`은 이미 `core/navigation/entry/PlaceDetailRequestHolder.kt`에 예약돼 있던 값이다 — 이번 구현이 그 값을 처음 실사용한다.
 - `id == null`인데 `type`은 `PLACE`/`ROOM`인 경우(EC-009)도 `NotificationTab` 낙하로 흡수한다. `MinoFirebaseMessagingService`가 [`PushDestination`](../data-model.md#3-pushdestination) 해석 시점에 이미 걸러내므로 방어적 이중 처리다.
-- `onNewIntent`는 `singleTask`(D14)여야 온다. `standard`면 새 인스턴스가 `onCreate`로 뜬다.
+- `onNewIntent`는 `singleTask`(R-014)여야 온다. `standard`면 새 인스턴스가 `onCreate`로 뜬다.
 
 ---
 
@@ -216,8 +216,8 @@ private fun resolvePendingPushDestination(): MainTab? {
 ```kotlin
 // feature:main — MainShell.kt
 internal fun MainShell(
-    startTab: MainTab = MainTab.HOME,          // 콜드 (D9)
-    pendingTab: MainTab? = null,               // 웜 (D15)
+    startTab: MainTab = MainTab.HOME,          // 콜드 (R-009)
+    pendingTab: MainTab? = null,               // 웜 (R-015)
     onPendingTabConsumed: () -> Unit = {},
     onRequestPlaceDetail: (pinId: String, origin: PlaceDetailEntryOrigin) -> Unit,
     ...
@@ -235,7 +235,7 @@ internal fun MainNavHost(navController: NavHostController, startTab: MainTab = M
 }
 ```
 
-콜드에서 `startDestination`을 쓰는 이유는 [D9](../research.md#d9-알림-탭-목록-도착지는-maintabnotification을-그대로-쓴다), 웜에서 명령형을 쓰는 이유는 [D15](../research.md#d15-웜-경로의-탭-전환은-명령형이고-대기-중인-도착지-탭을-mainactivity가-상태로-든다)가 소유한다. 홀더 `request()`는 두 경로 모두 탭 전환 **전에** 끝나 있어야 저장 탭이 들어오면서 요청을 본다 — §4의 소비 함수가 그 순서를 보장한다.
+콜드에서 `startDestination`을 쓰는 이유는 [R-009](../research.md#r-009-알림-탭-목록-도착지는-maintabnotification을-그대로-쓴다-부분-재검토됨2026-09-04), 웜에서 명령형을 쓰는 이유는 [R-015](../research.md#r-015-웜-경로의-탭-전환은-명령형이고-대기-중인-도착지-탭을-mainactivity가-상태로-든다)가 소유한다. 홀더 `request()`는 두 경로 모두 탭 전환 **전에** 끝나 있어야 저장 탭이 들어오면서 요청을 본다 — §4의 소비 함수가 그 순서를 보장한다.
 
 ---
 

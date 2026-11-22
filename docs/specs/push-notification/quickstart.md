@@ -6,7 +6,7 @@
 
 - `google-services.json`이 `:app`에 배치돼 있다(`AndroidFirebaseConventionPlugin`이 이미 적용 중).
 - 실기기 또는 Google Play 서비스가 있는 에뮬레이터. FCM은 순정 에뮬레이터(Play 서비스 없음)에서 토큰이 발급되지 않는다.
-- 테스트 계정의 알림 권한이 허용돼 있다(`POST_NOTIFICATIONS`, [SCR-008] 마이페이지 스위치 — 이 feature 밖 경로). 그 스위치(#152)가 아직 없으면 수동으로 켠다 — 기기 설정 → 앱 → 알림, 또는 `adb shell pm grant <applicationId> android.permission.POST_NOTIFICATIONS`(`applicationId`는 flavor 접미어까지 포함한 실제 패키지명). 매니페스트 선언은 SDK 병합이 맡는다([research.md D12](research.md#d12-post_notifications-선언은-fcm-sdk의-매니페스트-병합에-맡긴다)).
+- 테스트 계정의 알림 권한이 허용돼 있다(`POST_NOTIFICATIONS`, [SCR-008] 마이페이지 스위치 — 이 feature 밖 경로). 그 스위치(#152)가 아직 없으면 수동으로 켠다 — 기기 설정 → 앱 → 알림, 또는 `adb shell pm grant <applicationId> android.permission.POST_NOTIFICATIONS`(`applicationId`는 flavor 접미어까지 포함한 실제 패키지명). 매니페스트 선언은 SDK 병합이 맡는다([research.md R-012](research.md#r-012-post_notifications-선언은-fcm-sdk의-매니페스트-병합에-맡긴다)).
 
 ---
 
@@ -24,7 +24,7 @@
 
 ## 2. 알림 표시·탭 진입 확인 (FR-006~FR-014, 유저 플로우 2~4)
 
-Firebase Console의 테스트 메시지는 `notification` 페이로드만 보낼 수 있어 이 feature가 요구하는 data-only 메시지([research.md D1](research.md#d1-fcm-메시지는-data-only-페이로드를-전제한다))를 재현하지 못하고, 서버 OpenAPI에도 발송 오퍼레이션이 없다. 그래서 **실사용 시나리오를 1차 수단**으로 쓴다 — 인스타그램 공유 → 저장은 서버가 비동기로 확정하고 그 결과(중복·실패)를 실제 푸시로 보내므로(`docs/specs/shared-link-receiver/spec.md` FR-014·FR-015·FR-017), 공유 한 번이 곧 실제 발송이다. 실사용으로 일으킬 수 없는 세 갈래만 §2.0의 합성 발송으로 보낸다.
+Firebase Console의 테스트 메시지는 `notification` 페이로드만 보낼 수 있어 이 feature가 요구하는 data-only 메시지([research.md R-001](research.md#r-001-fcm-메시지는-data-only-페이로드를-전제한다))를 재현하지 못하고, 서버 OpenAPI에도 발송 오퍼레이션이 없다. 그래서 **실사용 시나리오를 1차 수단**으로 쓴다 — 인스타그램 공유 → 저장은 서버가 비동기로 확정하고 그 결과(중복·실패)를 실제 푸시로 보내므로(`docs/specs/shared-link-receiver/spec.md` FR-014·FR-015·FR-017), 공유 한 번이 곧 실제 발송이다. 실사용으로 일으킬 수 없는 세 갈래만 §2.0의 합성 발송으로 보낸다.
 
 ### 2.0 발송 수단
 
@@ -37,7 +37,7 @@ Firebase Console의 테스트 메시지는 `notification` 페이로드만 보낼
 
 앱 상태는 실사용 경로에서 이렇게 만든다 — 공유 후 인스타그램으로 돌아가면 **백그라운드**, [저장하기] 직후 최근 앱에서 꾹을 스와이프하면 **종료 상태**, 저장 후 바로 꾹을 열어 임의 화면을 보고 있으면 **사용 중**이다.
 
-합성 발송 스크립트(`pip install firebase-admin`). `data`는 [contracts/push-payload-contract.md §2](contracts/push-payload-contract.md#2-예시-사용자-제공-캡처-그대로)를 그대로 옮기고 `notification` 필드를 넣지 않는다(D1). 등록 토큰은 §1 절차 3의 요청 본문(Ktor 로깅)에서 읽는다.
+합성 발송 스크립트(`pip install firebase-admin`). `data`는 [contracts/push-payload-contract.md §2](contracts/push-payload-contract.md#2-예시-사용자-제공-캡처-그대로)를 그대로 옮기고 `notification` 필드를 넣지 않는다(R-001). 등록 토큰은 §1 절차 3의 요청 본문(Ktor 로깅)에서 읽는다.
 
 ```python
 import firebase_admin
@@ -64,13 +64,13 @@ messaging.send(messaging.Message(
 | 권한 없음 | 알림 권한 거부 상태 | 아무거나 | 실사용 | 알림이 뜨지 않는다. 권한 요청·대체 UI 없음 | TS-013 |
 | 채널 단일 확인 | 알림을 한 번 이상 표시 | — | — | 기기 설정 → 앱 알림에 채널 하나만 보인다 | TS-014 |
 | 사용 중 수신 | 임의 화면을 보는 중 | 아무거나 | 실사용 | 알림이 뜨고 화면 전환은 없다 | TS-015, TS-016 |
-| 실행 중 탭 | 앱을 보는 중 또는 백그라운드(프로세스 살아 있음) | `PIN_DUPLICATED` | 실사용 | **스플래시 없이** 보고 있던 화면 위에서 저장 탭으로 바뀌고 장소 상세가 열린다. 뒤로가기로 이전 탭 상태가 살아 있다(D13·D15) | TS-008, SC-004 |
-| 스플래시 진행 중 탭 | 앱을 완전히 종료한 뒤 런처로 막 켜서 스플래시가 보이는 동안 | `PIN_DUPLICATED`(미리 도착시켜 둔 알림) | 실사용 | 스플래시가 **한 번만** 보이고(겹치지 않음) 그대로 장소 상세에 도달한다. Logcat에 세션 확보 요청이 한 번만 나간다(D16) | TS-011 |
-| 폼을 열어 둔 채 탭 | 방 만들기 폼(`RoomFormActivity`)을 열어 둔 상태 | 아무거나 | 실사용 | 폼이 닫히고 Main 위에서 도착지가 열린다. 입력 중이던 폼 내용은 사라진다 — 의도된 동작(D14) | — |
+| 실행 중 탭 | 앱을 보는 중 또는 백그라운드(프로세스 살아 있음) | `PIN_DUPLICATED` | 실사용 | **스플래시 없이** 보고 있던 화면 위에서 저장 탭으로 바뀌고 장소 상세가 열린다. 뒤로가기로 이전 탭 상태가 살아 있다(R-013·R-015) | TS-008, SC-004 |
+| 스플래시 진행 중 탭 | 앱을 완전히 종료한 뒤 런처로 막 켜서 스플래시가 보이는 동안 | `PIN_DUPLICATED`(미리 도착시켜 둔 알림) | 실사용 | 스플래시가 **한 번만** 보이고(겹치지 않음) 그대로 장소 상세에 도달한다. Logcat에 세션 확보 요청이 한 번만 나간다(R-016) | TS-011 |
+| 폼을 열어 둔 채 탭 | 방 만들기 폼(`RoomFormActivity`)을 열어 둔 상태 | 아무거나 | 실사용 | 폼이 닫히고 Main 위에서 도착지가 열린다. 입력 중이던 폼 내용은 사라진다 — 의도된 동작(R-014) | — |
 | 대표 알림 | 반경 안 저장 장소 3개 | `NEARBY_PLACE_SUMMARY` | 합성 | 알림 1건. 탭 → 알림 탭 목록 | TS-018, TS-019 |
 | 모르는 유형 | — | 미등록 문자열(예: `"UNKNOWN_TYPE"`) | 합성 | 알림이 뜨지 않는다 | EC-008 |
 
-**백스택 확인** (D13·D14): (1) 실행 중 탭 — 뒤로가기를 눌러도 중복된 `MainActivity`나 `SplashActivity`가 스택에 없다(`singleTask` 재사용). (2) 종료 상태 탭 — 스플래시가 뜨기 전에 Main의 빈 화면이 눈에 띄게 보이지 않고(`setContent` 전 우회), 도착지에서 뒤로가기를 눌러도 우회에 쓰인 첫 `MainActivity`가 스택에 남아 있지 않다(`finish()` 확인).
+**백스택 확인** (R-013·R-014): (1) 실행 중 탭 — 뒤로가기를 눌러도 중복된 `MainActivity`나 `SplashActivity`가 스택에 없다(`singleTask` 재사용). (2) 종료 상태 탭 — 스플래시가 뜨기 전에 Main의 빈 화면이 눈에 띄게 보이지 않고(`setContent` 전 우회), 도착지에서 뒤로가기를 눌러도 우회에 쓰인 첫 `MainActivity`가 스택에 남아 있지 않다(`finish()` 확인).
 
 ---
 
