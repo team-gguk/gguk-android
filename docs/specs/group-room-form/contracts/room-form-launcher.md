@@ -1,6 +1,6 @@
 # 계약: 폼 진입과 결과 (`RoomFormLauncher`)
 
-**대상 스펙 경로**: `docs/specs/group-room-form` · **부속 문서**: [plan.md](../plan.md)
+**대상 스펙 경로**: `docs/specs/group-room-form` · **부속 문서**: [blueprint.md](../blueprint.md)
 
 폼을 여는 쪽과 폼 사이의 유일한 계약이다. 이 계약이 지켜지는 한 두 feature 모듈은 서로를 컴파일 타임에 모른다.
 

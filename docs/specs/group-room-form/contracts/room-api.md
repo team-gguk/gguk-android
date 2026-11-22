@@ -1,6 +1,6 @@
 # 계약: 서버 API
 
-**대상 스펙 경로**: `docs/specs/group-room-form` · **부속 문서**: [plan.md](../plan.md)
+**대상 스펙 경로**: `docs/specs/group-room-form` · **부속 문서**: [blueprint.md](../blueprint.md)
 
 배포된 [Team MINO API](https://api.gguk.org/api-docs-json) `1.0.0` 중 이 feature가 쓰는 엔드포인트의 계약이다.
 
@@ -81,11 +81,11 @@
 | 4 | `color`에 `enum`이 없다 | **해소.** 13색이 명시됐다 | 무변경 |
 
 > [!IMPORTANT]
-> **회색의 서버 어휘는 `"gray"`다.** plan 2.1.0이 구두 협의를 근거로 `"grey"`(영국식)로 확정했으나 **배포된 `enum`이 그것을 뒤집었다.** [R-018](../research.md#r-018-mock의-색상-식별자-표기-plan-110)의 원래 표기가 13색 전부에서 맞았으므로 **`RoomMapper`는 고칠 것이 없다** — 경위와 교훈은 [research.md](../research.md) R-030.
+> **회색의 서버 어휘는 `"gray"`다.** plan 2.1.0이 구두 협의를 근거로 `"grey"`(영국식)로 확정했으나 **배포된 `enum`이 그것을 뒤집었다.** [R-018](../research.md#r-018-mock의-색상-식별자-표기)의 원래 표기가 13색 전부에서 맞았으므로 **`RoomMapper`는 고칠 것이 없다** — 경위와 교훈은 [research.md](../research.md) R-030.
 
 ### 색 어휘 (서버 `enum` · 확정)
 
-서버 응답이 이 필드에 붙인 설명이 계약의 성격을 그대로 말한다 — **"팔레트 색상 키(13색, snake_case). 실제 색 매핑은 클라이언트 담당, 개인방 기본은 gray."** 색값을 클라이언트가 소유한다는 [R-003](../research.md#r-003-swagger-계약이-spec과-어긋나는-세-지점-plan-100)의 판단을 서버가 문서에 명시한 것이다.
+서버 응답이 이 필드에 붙인 설명이 계약의 성격을 그대로 말한다 — **"팔레트 색상 키(13색, snake_case). 실제 색 매핑은 클라이언트 담당, 개인방 기본은 gray."** 색값을 클라이언트가 소유한다는 [R-003](../research.md#r-003-swagger-계약이-spec과-어긋나는-세-지점)의 판단을 서버가 문서에 명시한 것이다.
 
 | 색 | 식별자 | `RoomColor` |
 |---|---|---|
@@ -181,7 +181,7 @@ internal class RoomApiService @Inject constructor(private val client: HttpClient
 
 ### `RoomRemoteDataSource` — 확장
 
-**인터페이스가 바뀐다.** [R-024](../research.md#r-024-실서버가-붙었다--mock-데이터-레이어를-걷어낸다-plan-200)는 "한 글자도 바뀌지 않는다"고 적었으나, 그 뒤 같은 리소스에 DataSource가 하나 더 생겼고 이 계획이 둘을 합친다([R-032](../research.md#r-032-방-리소스의-두-datasource를-하나로-합친다-plan-300)).
+**인터페이스가 바뀐다.** [R-024](../research.md#r-024-실서버가-붙었다--mock-데이터-레이어를-걷어낸다)는 "한 글자도 바뀌지 않는다"고 적었으나, 그 뒤 같은 리소스에 DataSource가 하나 더 생겼고 이 계획이 둘을 합친다([R-032](../research.md#r-032-방-리소스의-두-datasource를-하나로-합친다)).
 
 ```
 internal interface RoomRemoteDataSource {
@@ -211,9 +211,9 @@ internal class RoomRepositoryImpl @Inject constructor(
 
 | 파일 | 사유 |
 |---|---|
-| `datasource/RoomMockRemoteDataSourceImpl.kt` | 실구현으로 대체 — [R-024](../research.md#r-024-실서버가-붙었다--mock-데이터-레이어를-걷어낸다-plan-200) |
+| `datasource/RoomMockRemoteDataSourceImpl.kt` | 실구현으로 대체 — [R-024](../research.md#r-024-실서버가-붙었다--mock-데이터-레이어를-걷어낸다) |
 | `datasource/mock/RoomMockStore.kt` | 인메모리 저장소가 필요 없다. `mock/` 디렉터리째 사라진다 — R-024 |
-| `datasource/RoomListRemoteDataSource.kt` | 합병 — [R-032](../research.md#r-032-방-리소스의-두-datasource를-하나로-합친다-plan-300) |
+| `datasource/RoomListRemoteDataSource.kt` | 합병 — [R-032](../research.md#r-032-방-리소스의-두-datasource를-하나로-합친다) |
 | `datasource/RoomListRemoteDataSourceImpl.kt` | 합병 — R-032 |
 | `datasource/di/RoomListDataSourceModule.kt` | 바인딩이 하나로 줄었다 — R-032 |
 

@@ -1,6 +1,6 @@
 # 검증 가이드: 공동방 생성 및 편집 폼
 
-**대상 스펙 경로**: `docs/specs/group-room-form` · **부속 문서**: [plan.md](./plan.md)
+**대상 스펙 경로**: `docs/specs/group-room-form` · **부속 문서**: [blueprint.md](./blueprint.md)
 
 이 기능이 엔드투엔드로 동작함을 증명하는 실행 시나리오다. 구현 세부는 담지 않는다 — 타입과 계약은 [data-model.md](./data-model.md)·[contracts/](./contracts/)를 본다.
 
@@ -12,11 +12,11 @@
 |---|---|
 | 모듈 | `:feature:roomform`이 `settings.gradle.kts`와 `:app`에 등록되어 있다 |
 | 서버 | **실서버를 쓴다.** `qa` flavor의 `API_BASE_URL`이 가리키는 곳이며, 계약은 [contracts/room-api.md](./contracts/room-api.md)가 소유한다 |
-| 진입점 | `:feature:main`의 임시 검증 배선. 실제 진입점 feature는 아직 없다([plan.md](./plan.md) §범위 경계) |
+| 진입점 | `:feature:main`의 임시 검증 배선. 실제 진입점 feature는 아직 없다([blueprint.md](./blueprint.md) §범위 경계) |
 | 시드 | **없다.** 편집 경로는 S-1에서 만든 방의 `roomId`로 진입한다 |
 
 > [!WARNING]
-> **세션·유저 등록이 배선되기 전에는 S-1~S-9가 전부 막힌다.** 익명 세션이 없으면 요청이 나가기 전에 `IllegalStateException`으로 끊기고, 세션이 있어도 서버에 유저가 등록되어 있지 않으면 `401 USER_NOT_REGISTERED`다. 둘 다 이 계획이 만드는 것이 아니다 — [contracts/room-api.md](./contracts/room-api.md) §7 · [research.md](./research.md) R-028 · [plan.md](./plan.md) §열린 항목 H.
+> **세션·유저 등록이 배선되기 전에는 S-1~S-9가 전부 막힌다.** 익명 세션이 없으면 요청이 나가기 전에 `IllegalStateException`으로 끊기고, 세션이 있어도 서버에 유저가 등록되어 있지 않으면 `401 USER_NOT_REGISTERED`다. 둘 다 이 계획이 만드는 것이 아니다 — [contracts/room-api.md](./contracts/room-api.md) §7 · [research.md](./research.md) R-028 · [blueprint.md](./blueprint.md) §열린 항목 H.
 >
 > 그때까지의 검증은 **단위 테스트(§4)와 빌드**까지다. 시나리오가 401로 막히는 것은 이 feature의 결함이 아니며, **그 사실을 확인한 것만으로 S-1~S-9를 통과로 적지 않는다.**
 
@@ -55,7 +55,7 @@
 8. [취소]를 누른다 → 모달만 닫히고 입력값이 그대로다 (TS-031).
 9. 다시 CTA → [저장하기] → 폼이 닫히고 진입점 화면으로 돌아온다.
 
-**기대**: 임시 진입점이 결과 `created`와 `roomId`를 받아 그 값을 화면에 표시한다. 스낵바 문구·도착점은 진입점 feature의 몫이라 이 범위에서 검증하지 않는다([plan.md](./plan.md) §범위 경계).
+**기대**: 임시 진입점이 결과 `created`와 `roomId`를 받아 그 값을 화면에 표시한다. 스낵바 문구·도착점은 진입점 feature의 몫이라 이 범위에서 검증하지 않는다([blueprint.md](./blueprint.md) §범위 경계).
 
 ### S-2. 입력 상한과 오류 (TS-003·TS-004·TS-008·TS-009·TS-010·TS-011·EC-002·EC-005·EC-006·EC-025)
 

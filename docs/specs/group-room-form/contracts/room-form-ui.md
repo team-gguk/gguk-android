@@ -1,6 +1,6 @@
 # 계약: 화면 (`RoomFormUiState` · `Intent` · `SideEffect`)
 
-**대상 스펙 경로**: `docs/specs/group-room-form` · **부속 문서**: [plan.md](../plan.md)
+**대상 스펙 경로**: `docs/specs/group-room-form` · **부속 문서**: [blueprint.md](../blueprint.md)
 
 `:feature:roomform`의 화면 계약이다. 타입의 필드는 [data-model.md](../data-model.md) §4가 소유하고, 여기서는 **무엇이 무엇을 부르는가**를 정한다.
 
@@ -33,7 +33,7 @@ RoomFormActivity          extra 복원 → RoomFormShell(startDestination) · �
 - **두 입력 필드의 상한을 자르는 주체가 다르다** — 방 이름은 ViewModel의 `NameChanged`, 방 설명은 `MinoTextArea`가 자른다. 근거와 대가는 [research.md](../research.md) R-019가 소유한다. 이 문서가 그 규칙의 계약이며, 다른 산출물은 여기를 지목한다.
 - **방 설명 30자는 UI 차단이 유일한 강제 지점이다.** 도메인·Repository는 길이를 재검증하지 않는다 — 방 이름의 15자를 `ValidateRoomNameUseCase`가 판정하지 않는 것과 같은 이유다([contracts/room-repository.md](./room-repository.md) §2).
 - **방 설명의 글자 수는 grapheme으로 센다.** `MinoTextArea`가 상한과 카운터를 모두 그 단위로 처리하므로 spec §4 가정("사용자가 보는 문자 단위")을 만족한다 — 경위는 [research.md](../research.md) R-022.
-- **방 이름은 `length`로 세도 된다.** FR-004의 허용 문자가 전부 코드 유닛 1개라 화면 글자와 항상 1:1이다 — 근거는 [research.md](../research.md) R-022. FR-004가 넓어지면 재검토하며, 그 조건은 [plan.md](../plan.md) §복잡도 추적 G가 추적한다.
+- **방 이름은 `length`로 세도 된다.** FR-004의 허용 문자가 전부 코드 유닛 1개라 화면 글자와 항상 1:1이다 — 근거는 [research.md](../research.md) R-022. FR-004가 넓어지면 재검토하며, 그 조건은 [blueprint.md](../blueprint.md) §복잡도 추적 G가 추적한다.
 - `RoomFormScreen`은 상태와 콜백만 받는다. `descriptionState`는 Route가 소유하므로 stateless는 유지된다.
 
 ```
@@ -105,7 +105,7 @@ sealed interface RoomFormOutcome {
 | 액션 실패 표시 | `CollectDomainError(viewModel)` → `LocalSnackbarHostState`로 스낵바 | error_handling §5·§6 |
 | 리프 → 문구 매핑 | 이 파일의 `messageResOf(error)` `when` | error_handling §8 |
 | OS 뒤로 제스처 | `BackHandler`로 가로채 `BackClicked`로 보낸다 | EC-015 |
-| 방 설명 편집 버퍼 소유 | `TextFieldState`를 만들어 들고 `RoomFormScreen`에 넘긴다. 텍스트 변화를 `DescriptionChanged`로 ViewModel에 전달하며, **전달에 지연 연산자를 붙이지 않는다**([plan.md](../plan.md) §성능 목표). 전달 수단은 구현이 고른다 | [research.md](../research.md) R-019 |
+| 방 설명 편집 버퍼 소유 | `TextFieldState`를 만들어 들고 `RoomFormScreen`에 넘긴다. 텍스트 변화를 `DescriptionChanged`로 ViewModel에 전달하며, **전달에 지연 연산자를 붙이지 않는다**([blueprint.md](../blueprint.md) §성능 목표). 전달 수단은 구현이 고른다 | [research.md](../research.md) R-019 |
 | 편집 진입 초기값 주입 | `initial`이 `null`에서 **처음** non-null이 될 때만 넣는다. 재시도로 `initial`이 다시 채워져도 재주입하지 않고, 프로세스 사망 복원 시에는 `TextFieldState`가 복원한 값이 이긴다 | FR-013 · R-019 |
 
 **온보딩에서는 `BackHandler`를 항상 켠 채 아무 일도 하지 않는다.** FR-022가 "OS 뒤로 제스처로도 이전 온보딩 스텝으로 되돌아갈 수 없게 한다"를 요구하므로, 온보딩이면 제스처를 삼킨다(TS-026·EC-015).
