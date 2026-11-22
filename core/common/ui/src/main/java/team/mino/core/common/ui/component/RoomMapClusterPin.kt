@@ -26,7 +26,7 @@ import team.mino.core.designsystem.component.roomcolorchip.representativeColor
  *
  * [count]는 2 이상일 때만 의미가 있다 — 1개는 [RoomMapPin]으로 그리는 것이 호출부([RoomListMap])
  * 책임이다. 100 미만은 실제 개수 뒤에 `+`(예: `23+`), 100 이상은 정확한 개수 대신 고정 `100+`로
- * 표시한다(`docs/prd/business-context.md` Flow C — "1~99개는 `50+`식 숫자 표기, 100개 이상은
+ * 표시한다(`docs/prd.md` Flow C — "1~99개는 `50+`식 숫자 표기, 100개 이상은
  * `100+`").
  *
  * [TBD] 원 지름·테두리 두께·폰트 크기는 Figma에서 스크린샷 스케일 값만 확인돼(정확한 dev-mode px
