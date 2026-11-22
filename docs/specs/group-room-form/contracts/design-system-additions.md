@@ -1,6 +1,6 @@
 # 계약: 디자인 시스템 신설·확장
 
-**대상 스펙 경로**: `docs/specs/group-room-form` · **부속 문서**: [plan.md](../plan.md)
+**대상 스펙 경로**: `docs/specs/group-room-form` · **부속 문서**: [blueprint.md](../blueprint.md)
 
 이 feature가 `:core:design-system`에 요구하는 것. 각 항목의 **소속 모듈 판정 근거**는 [research.md](../research.md) R-006·R-007·R-008이고, 여기서는 API 표면만 정한다.
 
@@ -19,7 +19,7 @@
 **판정**: Figma `MU_Wanted Design System (Community)` 라이브러리의 `component_set` `Top Navigation/Top Navigation`. 사용처 개수와 무관하게 디자인 시스템이 소유한다([R-007](../research.md)).
 
 > [!NOTE]
-> **이 컴포넌트는 신설이 아니라 확장이었다.** plan 1.0.0이 `[신규]`로 적었으나 2026-08-25 `597ea97`(다른 이슈)로 좌측 뒤로가기 + 중앙 타이틀이 이미 `develop`에 들어와 있었고, 이 feature가 더한 것은 **우측 텍스트 액션 축**이다. 그 판정과 아래 시그니처의 단일 출처는 [tasks.md](../tasks.md)의 T020이다.
+> **이 컴포넌트는 신설이 아니라 확장이었다.** plan 1.0.0이 `[신규]`로 적었으나 2026-08-25 `597ea97`(다른 이슈)로 좌측 뒤로가기 + 중앙 타이틀이 이미 `develop`에 들어와 있었고, 이 feature가 더한 것은 **우측 텍스트 액션 축**이다. 그 판정과 아래 시그니처의 단일 출처는 [breakdown.md](../breakdown.md)의 T020이다.
 
 **이번에 필요한 축**
 

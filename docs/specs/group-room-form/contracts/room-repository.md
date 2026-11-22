@@ -1,6 +1,6 @@
 # 계약: 도메인 (`RoomRepository` · UseCase)
 
-**대상 스펙 경로**: `docs/specs/group-room-form` · **부속 문서**: [plan.md](../plan.md)
+**대상 스펙 경로**: `docs/specs/group-room-form` · **부속 문서**: [blueprint.md](../blueprint.md)
 
 `:core:domain`이 밖으로 여는 표면이다. ViewModel은 이 계약만 알고 `:core:data`의 존재를 모른다.
 
