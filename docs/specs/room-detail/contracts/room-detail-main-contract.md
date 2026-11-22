@@ -1,8 +1,8 @@
 # 계약: `RoomDetailMain` 화면
 
-`:feature:room/detail/` — 방 상세의 유일한 Route. room-list의 `RoomListMain`과 같은 `:feature:room` 모듈 안에 있으며 그 화면의 `roomGraph()`가 등록한다([room-list/plan.md](../../room-list/plan.md), [research.md D1](../research.md)). `Peek`/`Half`/`Full` 3단계는 별도 Route가 아니라 이 화면의 상태다([research.md D5](../research.md), room-list D2와 동일 패턴).
+`:feature:room/detail/` — 방 상세의 유일한 Route. room-list의 `RoomListMain`과 같은 `:feature:room` 모듈 안에 있으며 그 화면의 `roomGraph()`가 등록한다([room-list/blueprint.md](../../room-list/blueprint.md), [research.md R-001](../research.md)). `Peek`/`Half`/`Full` 3단계는 별도 Route가 아니라 이 화면의 상태다([research.md R-005](../research.md), room-list R-002와 동일 패턴).
 
-`RoomDetailMain`은 `:core:navigation`의 `ImmersiveRoute` 마커 인터페이스를 구현한다([research.md D3](../research.md)) — `:feature:main`의 `MainShell`이 이 마커로 바텀 네비게이션 노출 여부를 판정한다.
+`RoomDetailMain`은 `:core:navigation`의 `ImmersiveRoute` 마커 인터페이스를 구현한다([research.md R-003](../research.md)) — `:feature:main`의 `MainShell`이 이 마커로 바텀 네비게이션 노출 여부를 판정한다.
 
 ## Route
 
@@ -32,10 +32,10 @@ data class RoomDetailUiState(
     val shareSelectedRoomIds: ImmutableSet<String> = persistentSetOf(),  // 새로 고른 방. 이미 담긴 방은 들어오지 않는다
     val isSharing: Boolean = false,                              // 복제 요청 중. CTA를 잠가 같은 방에 두 번 가지 않게 한다
     val showInviteSheet: Boolean = false,                        // SYS-006 초대 시트(FR-011)
-    val inviteCode: String? = null,                              // RoomRepository.createInvitation() 결과(research.md D16). null이면 미발급/로딩 중
-    val roomMembers: ImmutableList<RoomMember> = persistentListOf(),  // RoomRepository.getMembers() — 초대 참여자 목록 + 위임 대상 선택 공용(research.md D16)
+    val inviteCode: String? = null,                              // RoomRepository.createInvitation() 결과(research.md R-016). null이면 미발급/로딩 중
+    val roomMembers: ImmutableList<RoomMember> = persistentListOf(),  // RoomRepository.getMembers() — 초대 참여자 목록 + 위임 대상 선택 공용(research.md R-016)
     val placeToDelete: Place? = null,                            // FR-010 삭제 확인 모달 대상. null이면 모달 비표출
-    val leaveDialogState: LeaveDialogState = LeaveDialogState.None,  // SYS-007 나가기/위임 모달 상태(research.md D12·D15)
+    val leaveDialogState: LeaveDialogState = LeaveDialogState.None,  // SYS-007 나가기/위임 모달 상태(research.md R-012·R-015)
 ) : UiState
 
 enum class LeaveDialogState { None, ConfirmMember, ConfirmOwnerSingle, ConfirmOwnerDelegateIntro, DelegateOwner }
@@ -73,16 +73,16 @@ sealed interface RoomDetailIntent : Intent {
 
     data object OnMoreMenuClick : RoomDetailIntent            // 화면 더보기[⋮] — FR-013
     data object OnMoreMenuDismiss : RoomDetailIntent
-    data object OnInviteClick : RoomDetailIntent               // [친구 +] — FR-011 → showInviteSheet, RoomRepository.getMembers·createInvitation 호출(research.md D16)
+    data object OnInviteClick : RoomDetailIntent               // [친구 +] — FR-011 → showInviteSheet, RoomRepository.getMembers·createInvitation 호출(research.md R-016)
     data object OnInviteSheetDismiss : RoomDetailIntent
     data object OnEditRoomClick : RoomDetailIntent             // 더보기 → [방 편집] — FR-012
-    data object OnLeaveClick : RoomDetailIntent                 // 더보기 → [나가기] — FR-013, RoomRepository.leaveRoom 호출(research.md D15)
+    data object OnLeaveClick : RoomDetailIntent                 // 더보기 → [나가기] — FR-013, RoomRepository.leaveRoom 호출(research.md R-015)
     data object OnLeaveConfirm : RoomDetailIntent
     data object OnLeaveCancel : RoomDetailIntent
     data class OnOwnerDelegateSelected(val memberId: String) : RoomDetailIntent   // SYS-007 Flow B — roomMembers 중 선택
     data object OnOwnerDelegateIntroConfirm : RoomDetailIntent                     // 위임 안내 [다음] — ConfirmOwnerDelegateIntro → DelegateOwner, roomMembers 조회
     data object OnOwnerDelegateBack : RoomDetailIntent                             // 위임 대상 선택 [이전으로] — DelegateOwner → ConfirmOwnerDelegateIntro
-    data object OnOwnerDelegateConfirm : RoomDetailIntent                          // RoomRepository.transferOwner 이어서 leaveRoom(research.md D15)
+    data object OnOwnerDelegateConfirm : RoomDetailIntent                          // RoomRepository.transferOwner 이어서 leaveRoom(research.md R-015)
 }
 ```
 
@@ -90,9 +90,9 @@ sealed interface RoomDetailIntent : Intent {
 
 ```kotlin
 sealed interface RoomDetailSideEffect : SideEffect {
-    data object NavigateBack : RoomDetailSideEffect                       // Route가 popBackStackIfResumed(entry) 호출 — FR-004, research.md D2
+    data object NavigateBack : RoomDetailSideEffect                       // Route가 popBackStackIfResumed(entry) 호출 — FR-004, research.md R-002
     data class NavigateToPlaceDetail(val placeId: String) : RoomDetailSideEffect  // [SCR-006] 전환 — 계약은 [TBD](장소 상세 spec 부재)
-    data object NavigateToRoomForm : RoomDetailSideEffect                  // RoomFormLauncher 편집 모드 호출 — FR-012, research.md D9([TBD] extra 키)
+    data object NavigateToRoomForm : RoomDetailSideEffect                  // RoomFormLauncher 편집 모드 호출 — FR-012, research.md R-009([TBD] extra 키)
     data object ShowShareCompleteToast : RoomDetailSideEffect              // FR-009 "공유가 완료되었습니다." 3초 토스트, UX-002
     data object ShowEditCompleteSnackbar : RoomDetailSideEffect            // FR-012 "방 편집이 완료되었어요"
     data class LeaveRoomCompleted(val message: String) : RoomDetailSideEffect  // SYS-007 나가기 완료 → popBackStackIfResumed(entry)로 SCR-004 복귀 + message 토스트("방을 나갔어요"/"방장을 넘기고 나갔어요", Figma node 2542:125755·3276:208669). RoomDetailRoute가 사라지기 전에 RoomListRoute에 message를 넘겨, 계속 살아있는 그 스코프가 토스트를 띄운다.
@@ -103,7 +103,7 @@ sealed interface RoomDetailSideEffect : SideEffect {
 
 ## 분기 규칙 — 시트 드래그 전이 (FR-002)
 
-room-list의 [분기 규칙](../../room-list/contracts/room-list-main-contract.md)과 같은 3단 전이를 쓴다. 단, `Full` 승격 시 숨기는 대상은 room-list의 "바텀 네비게이션·현재 위치 버튼"이 아니라 방 상세 자체의 UI(더보기 위치가 `Peek`→상단, 그 외→하단으로 바뀌는 것 — FR-003)이며, 바텀 네비게이션은 `Full` 여부와 무관하게 `ImmersiveRoute`로 이미 상시 숨겨져 있다(D3).
+room-list의 [분기 규칙](../../room-list/contracts/room-list-main-contract.md)과 같은 3단 전이를 쓴다. 단, `Full` 승격 시 숨기는 대상은 room-list의 "바텀 네비게이션·현재 위치 버튼"이 아니라 방 상세 자체의 UI(더보기 위치가 `Peek`→상단, 그 외→하단으로 바뀌는 것 — FR-003)이며, 바텀 네비게이션은 `Full` 여부와 무관하게 `ImmersiveRoute`로 이미 상시 숨겨져 있다(R-003).
 
 | 현재 `sheetLevel` | `OnSheetDraggedUp` | `OnSheetDraggedDown` |
 |---|---|---|
@@ -126,7 +126,7 @@ room-list의 [분기 규칙](../../room-list/contracts/room-list-main-contract.m
 | `false` | `false` | 나가기 |
 | `true`/`false` | `true`(개인방) | (항목 없음 — 메뉴 자체를 비노출하거나 빈 상태로 둔다. 개인방은 방장 개념이 없어 `isOwner`도 의미가 없다) |
 
-## 분기 규칙 — 나가기 플로우 (SYS-007, research.md D12·D15·[failures/2026-08-30-leave-flow-member-count.md](../../../failures/2026-08-30-leave-flow-member-count.md))
+## 분기 규칙 — 나가기 플로우 (SYS-007, research.md R-012·R-015·[failures/2026-08-30-leave-flow-member-count.md](../../../failures/2026-08-30-leave-flow-member-count.md))
 
 | `isOwner` | 방 멤버 수 | `leaveDialogState` 전이 | 서버 호출 |
 |---|---|---|---|
@@ -134,7 +134,7 @@ room-list의 [분기 규칙](../../room-list/contracts/room-list-main-contract.m
 | `true` | 1인(본인만) | `None` → `ConfirmOwnerSingle` → (확인) 즉시 삭제 → `LeaveRoomCompleted("방을 나갔어요")` | `leaveRoom(roomId)` → `200`(서버가 방을 자동 삭제) |
 | `true` | N인(2명 이상) | `None` → **곧장** `ConfirmOwnerDelegateIntro`("방장을 넘기고 나갈까요?") → (다음) `DelegateOwner`("새 방장을 선택해 주세요", `roomMembers`) → (이전으로) `ConfirmOwnerDelegateIntro` / (넘기고 나가기) `OnOwnerDelegateConfirm` → `LeaveRoomCompleted("방장을 넘기고 나갔어요")` | `transferOwner(roomId, nextOwnerId)` → `200` → 이어서 `leaveRoom(roomId)` → `200` |
 
-- **클라이언트가 멤버 수를 미리 본다.** [RoomDetailUiState.room]의 `memberSummary`(화면 진입 시 `GET /rooms/{roomId}/members`로 이미 채워짐)로 `OnLeaveClick` 시점에 곧장 올바른 모달을 고른다 — `leaveRoom` 호출의 `409`를 기다려 뒤늦게 `DelegateOwner`로 바꾸던 이전 방식은 그사이 "혼자라 방이 삭제돼요" 문구가 멤버 2명 이상인 방에도 잘못 보이는 결함으로 실기기에서 확인됐다([failures/2026-08-30-leave-flow-member-count.md](../../../failures/2026-08-30-leave-flow-member-count.md), `research.md` D15의 "클라이언트는 방 멤버 수를 사전에 세지 않는다" 판단을 뒤집음).
+- **클라이언트가 멤버 수를 미리 본다.** [RoomDetailUiState.room]의 `memberSummary`(화면 진입 시 `GET /rooms/{roomId}/members`로 이미 채워짐)로 `OnLeaveClick` 시점에 곧장 올바른 모달을 고른다 — `leaveRoom` 호출의 `409`를 기다려 뒤늦게 `DelegateOwner`로 바꾸던 이전 방식은 그사이 "혼자라 방이 삭제돼요" 문구가 멤버 2명 이상인 방에도 잘못 보이는 결함으로 실기기에서 확인됐다([failures/2026-08-30-leave-flow-member-count.md](../../../failures/2026-08-30-leave-flow-member-count.md), `research.md` R-015의 "클라이언트는 방 멤버 수를 사전에 세지 않는다" 판단을 뒤집음).
 - **위임은 2단계다.** N인 방의 방장은 멤버 목록이 곧장 뜨지 않는다 — 먼저 `ConfirmOwnerDelegateIntro`("방장을 넘기고 나갈까요? 방장은 나가기 전에 다른 멤버에게 방장을 넘겨야 해요", 취소/다음)로 위임이 필수임을 알리고, [다음]을 눌러야 `DelegateOwner`(멤버 목록, 이전으로/넘기고 나가기)로 넘어간다. 실기기 확인 전에는 이 안내 단계 없이 곧장 멤버 목록이 떠 Figma(node 2542:125501)와 어긋난 결함이 있었다.
 - `onLeaveConfirm`의 `409 OWNER_TRANSFER_REQUIRED` 처리는 방어선으로 남긴다 — 판단 이후 경합(다른 멤버 탈퇴 등)이 생겨도 서버가 최종 판정하며, 이 경로는 안내 단계 없이 곧장 `DelegateOwner`로 전이한다(레이스 방어이지 정상 플로우가 아니다).
 - 위 표의 서버 계약은 [contracts/place-repository.md](./place-repository.md) "`RoomRepository` 확장" 절 참조.
@@ -148,4 +148,4 @@ room-list의 [분기 규칙](../../room-list/contracts/room-list-main-contract.m
 
 ## Figma
 
-[004 방 상세 annotation](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=2400-270425&m=dev) · [헤더/장소 수 인디케이터](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=2542-125341&m=dev) · [정렬 드롭다운](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=2542-125333&m=dev) · [카테고리 칩](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=3510-125317&m=dev) · [다른 방에 공유](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=3225-91770&m=dev) · [친구 초대 참여자 목록](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=2542-125613&m=dev) — 정렬 드롭다운·카테고리 칩·더보기 메뉴는 구현 단계에서 `MinoMenu`·`MinoChip`을 조립해 그린다(대조 절차는 `figma-design-fidelity.md`, 재사용 근거는 [research.md D13](../research.md)).
+[004 방 상세 annotation](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=2400-270425&m=dev) · [헤더/장소 수 인디케이터](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=2542-125341&m=dev) · [정렬 드롭다운](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=2542-125333&m=dev) · [카테고리 칩](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=3510-125317&m=dev) · [다른 방에 공유](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=3225-91770&m=dev) · [친구 초대 참여자 목록](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=2542-125613&m=dev) — 정렬 드롭다운·카테고리 칩·더보기 메뉴는 구현 단계에서 `MinoMenu`·`MinoChip`을 조립해 그린다(대조 절차는 `figma-design-fidelity.md`, 재사용 근거는 [research.md R-013](../research.md)).

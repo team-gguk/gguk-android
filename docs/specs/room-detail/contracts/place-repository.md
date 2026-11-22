@@ -1,8 +1,8 @@
 # 계약: `PlaceRepository` (`:core:domain`)
 
-**대상 plan**: [../plan.md](../plan.md) · 근거: [../research.md](../research.md) D7·D8·D14
+**대상 blueprint**: [../blueprint.md](../blueprint.md) · 근거: [../research.md](../research.md) R-007·R-008·R-014
 
-`observePlaces`·`sharePlaces`는 배포된 서버 API(`https://api.gguk.org`, `GET /api-docs-json`, 조회 2026-08-27T20:54:28+09:00, [research.md D14](../research.md))로 근거를 대조했다. `deletePlace`는 이 문서 작성 시점에 대응 엔드포인트가 없어 클라이언트 임시 처리로 남겼으나, **2026-09-03 백엔드가 `DELETE /api/v1/pins/{pinId}`를 배포하면서 해소됐다**(아래 갱신 항목 참조).
+`observePlaces`·`sharePlaces`는 배포된 서버 API(`https://api.gguk.org`, `GET /api-docs-json`, 조회 2026-08-27T20:54:28+09:00, [research.md R-014](../research.md))로 근거를 대조했다. `deletePlace`는 이 문서 작성 시점에 대응 엔드포인트가 없어 클라이언트 임시 처리로 남겼으나, **2026-09-03 백엔드가 `DELETE /api/v1/pins/{pinId}`를 배포하면서 해소됐다**(아래 갱신 항목 참조).
 
 ```kotlin
 package team.mino.core.domain.repository
@@ -26,7 +26,7 @@ interface PlaceRepository {
 
 ## 구현 위치
 
-- **구현**: `core:data/repository/PlaceRepositoryImpl` — `datasource/PlaceRemoteDataSource`(Ktor) 하나만 호출. DataSource는 DTO(`PinResponse`)를 반환하고 `RepositoryImpl`이 `repository/mapper/PlaceMapper.kt`로 `Place`로 변환한다(`core:data/README.md` §6·§7, room-list `RoomRepositoryImpl`과 동일 패턴). `PinResponse`는 `id·roomId·place: PlaceResponse·images: List<String>·createdBy·createdAt`을 그대로 반영하고, `PlaceResponse`는 서버 `Pin.place` 스키마(`id·provider·providerPlaceId·name·address·city·district·lat·lng·category·phone·mapUrl·createdAt·updatedAt`)를 그대로 반영한다([research.md D14](../research.md)).
+- **구현**: `core:data/repository/PlaceRepositoryImpl` — `datasource/PlaceRemoteDataSource`(Ktor) 하나만 호출. DataSource는 DTO(`PinResponse`)를 반환하고 `RepositoryImpl`이 `repository/mapper/PlaceMapper.kt`로 `Place`로 변환한다(`core:data/README.md` §6·§7, room-list `RoomRepositoryImpl`과 동일 패턴). `PinResponse`는 `id·roomId·place: PlaceResponse·images: List<String>·createdBy·createdAt`을 그대로 반영하고, `PlaceResponse`는 서버 `Pin.place` 스키마(`id·provider·providerPlaceId·name·address·city·district·lat·lng·category·phone·mapUrl·createdAt·updatedAt`)를 그대로 반영한다([research.md R-014](../research.md)).
 - **DI**: `core:data/repository/di/PlaceRepositoryModule.kt` — `@Binds @Singleton`.
 - **DTO 갭 대응**: `commentCount`·`isGgukPick`([data-model.md §4](../data-model.md))은 서버 응답에 없어 Mapper 단계에서 임시 목데이터/플레이스홀더로 채운다. 백엔드가 필드를 확정하면 Mapper·DataSource만 교체하면 되도록, `PlaceRepository` 인터페이스와 [data-model.md](../data-model.md)의 `Place`는 이 갭 때문에 바꾸지 않는다.
 - **(2026-09-03 갱신) `deletePlace` 갭 해소**: 백엔드가 `DELETE /api/v1/pins/{pinId}`를 배포해 구현 시점 임시 처리(`no-op`)를 걷어냈다. 인터페이스는 위 설계대로 바뀌지 않았고 `PlaceRemoteDataSource.deletePin`·`PlaceApiService.deletePin`만 늘었다 — 갭을 인터페이스 밖에 가둬 둔 판단이 실제로 값을 했다.
@@ -39,7 +39,7 @@ interface PlaceRepository {
 
 ---
 
-## `RoomRepository` 확장 ([research.md D15·D16](../research.md))
+## `RoomRepository` 확장 ([research.md R-015·R-016](../research.md))
 
 room-list가 정의한 `RoomRepository`(`:core:domain`, [room-list/contracts/room-repository.md](../../room-list/contracts/room-repository.md))에 이 spec이 필요로 하는 방 단위 동작 4개를 추가한다. **이 문서는 추가할 메서드만 선언한다 — `RoomRepository`의 공식 계약 문서는 room-list 쪽이 소유하므로, 그 문서 자체의 갱신은 이 plan의 범위 밖이다(완료 보고 참고).**
 
