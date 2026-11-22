@@ -2,7 +2,7 @@
 
 **대상 스펙 경로**: `docs/specs/shared-link-receiver`
 
-**명세서**: [spec.md](../spec.md) · **계획**: [plan.md](../plan.md)
+**명세서**: [spec.md](../spec.md) · **계획**: [blueprint.md](../blueprint.md)
 
 시트를 구성하는 컴포넌트의 **소속 모듈과 공개 표면**을 정한다. 상태·의도 슬롯은 [data-model.md §5](../data-model.md)가 소유하고, 배치 판정 규칙은 [`component-asset-placement.md`](../../../conventions/component-asset-placement.md)가 소유한다.
 

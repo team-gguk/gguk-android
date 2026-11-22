@@ -2,7 +2,7 @@
 
 **대상 스펙 경로**: `docs/specs/shared-link-receiver`
 
-**명세서**: [spec.md](../spec.md) · **계획**: [plan.md](../plan.md)
+**명세서**: [spec.md](../spec.md) · **계획**: [blueprint.md](../blueprint.md)
 
 방 선택 시트가 카드 목록을 그리기 위해 쓰는 계약(FR-005·FR-006). **현행 API가 필요한 필드를 전부 갖는다** — plan 2.x가 서버 확장으로 요청했던 썸네일 항목이 `thumbnailList`로 붙었다([research.md R-022](../research.md)). 이 feature는 이 엔드포인트를 실서버로 붙인다 — mock을 쓰지 않는 근거는 [research.md R-015](../research.md).
 

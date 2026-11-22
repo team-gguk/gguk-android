@@ -2,7 +2,7 @@
 
 **대상 스펙 경로**: `docs/specs/shared-link-receiver`
 
-**명세서**: [spec.md](../spec.md) · **계획**: [plan.md](../plan.md)
+**명세서**: [spec.md](../spec.md) · **계획**: [blueprint.md](../blueprint.md)
 
 `[저장하기]` 이후 워커가 **한 번** 호출하는 계약(FR-010·FR-014·FR-015). 2026-08-28 `https://api.gguk.org/api-docs-json`(`Team MINO API` 1.0.0) 기준이며, **서버에 이미 배포돼 있다.**
 
