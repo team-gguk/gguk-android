@@ -9,9 +9,9 @@ import kotlinx.serialization.Serializable
  * 함께 보낸다** — 화면이 닉네임과 아바타를 한 폼으로 다루고, 부분 전송은 "아바타를 안 골랐다"와
  * "아바타를 건드리지 않았다"를 구분하지 못한다. 두 요청이 갈라지면 그때 타입을 나눈다.
  *
- * [nickname]은 클라이언트 검증(`ValidateNicknameUseCase`)을 통과한 값이다. 서버의 `maxLength: 15`보다
- * 넓은 값이 나갈 수 있으며, 그 경우 서버 거절이 저장 실패로 보인다
- * (`docs/specs/profile/spec.md` §5 · EC-014).
+ * [nickname]은 클라이언트 검증(`ValidateNicknameUseCase`)을 통과하고 화면이 15자로 자른 값이라 서버 스키마의
+ * 길이·문자 제약을 넘지 않는다(FR-002 · FR-014). 서버 거절은 금칙어처럼 클라이언트가 판정하지 않는 사유로만
+ * 생기며 저장 실패로 보인다(`docs/specs/profile/spec.md` EC-014).
  *
  * 계약은 `docs/specs/profile/contracts/profile-api-contract.md` §1이 소유한다.
  */
