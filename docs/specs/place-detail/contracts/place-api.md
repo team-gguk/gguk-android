@@ -2,7 +2,7 @@
 
 **대상 스펙 경로**: `docs/specs/place-detail`
 
-**계획서**: [plan.md](../plan.md)
+**대상 blueprint**: [../blueprint.md](../blueprint.md)
 
 **출처**: <https://api.gguk.org/api-docs-json> (Team MINO API 1.0.0, 오퍼레이션 27개)
 
@@ -93,7 +93,7 @@ parameters: pinId (path, required, string)
 
 `provider`·`providerPlaceId`·`city`·`district`·`category`·`phone`·`createdAt`·`updatedAt`. 카테고리와 저장 경과일을 장소 상세 어디에도 노출하지 않기로 한 spec §3.2의 규정이다.
 
-**`labelGroup`은 이 응답에 없고, 이제 필요하지도 않다.** plan 1.1.0이 세운 서버 협의 항목을 **철회한다** — spec 4.0.0 FR-005가 장소 상세에서 라벨 노출을 없앴다([research.md D21](../research.md)).
+**`labelGroup`은 이 응답에 없고, 이제 필요하지도 않다.** plan 1.1.0이 세운 서버 협의 항목을 **철회한다** — spec 4.0.0 FR-005가 장소 상세에서 라벨 노출을 없앴다([research.md R-021](../research.md)).
 
 ### 1.3 남는 어긋남 — 아바타 표현의 불일치
 
@@ -120,7 +120,7 @@ parameters: pinId (path, required, string)
 **판정: 대응 API 있음.** 요약 `다른 방에 핀 복제 ("다른 방에 공유")`.
 
 - 대상 방 목록을 싣는다. 서버가 `minItems: 1`이라 빈 목록으로 호출하지 않는다.
-- 이미 저장된 방이 섞이면 `409`. 별도 분기를 두지 않고 `MinoDomainException`으로 전파한다([research.md D14](../research.md)).
+- 이미 저장된 방이 섞이면 `409`. 별도 분기를 두지 않고 `MinoDomainException`으로 전파한다([research.md R-014](../research.md)).
 
 ---
 

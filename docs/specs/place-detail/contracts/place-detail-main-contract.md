@@ -2,9 +2,9 @@
 
 **대상 스펙 경로**: `docs/specs/place-detail`
 
-**계획서**: [plan.md](../plan.md)
+**대상 blueprint**: [../blueprint.md](../blueprint.md)
 
-편입 구조([research.md D17](../research.md)) 기준. 상태가 두 ViewModel에 나뉘므로 **§1이 그 경계를 먼저 정한다.**
+편입 구조([research.md R-017](../research.md)) 기준. 상태가 두 ViewModel에 나뉘므로 **§1이 그 경계를 먼저 정한다.**
 
 ---
 
@@ -16,10 +16,10 @@
 | `selectedRoomId` | `RoomListViewModel` | 기존 |
 | `returnsToHomeOnClose` | `RoomListViewModel` | [나가기] 목적지를 가르는 값(FR-009). 갈래를 실제로 실행하는 곳과 같은 자리에 둔다 |
 | `mapPins`(선택 표시 포함) | `RoomListViewModel` | 지도를 그리는 주체 |
-| `mapCenter`·`mapCenterRequestId` | `RoomListViewModel` | 카메라를 실제로 움직이는 주체([research.md D25](../research.md)) |
+| `mapCenter`·`mapCenterRequestId` | `RoomListViewModel` | 카메라를 실제로 움직이는 주체([research.md R-025](../research.md)) |
 | 핀 상세·코멘트·시트 단계·헤더 밀도·공유 시트·[저장된 방] 시트 | `PlaceDetailViewModel` | `pinId` 하나의 화면 상태 |
 
-**`PlaceDetailUiState.roomColor`를 없앤다.** 선택 핀의 색은 `RoomListViewModel`이 이미 `MapPinUiModel.color`로 들고 있다 — `Place.id`가 곧 `pinId`이므로(`Place` KDoc) 선택 여부는 `pin.place.id == selectedPinId` 한 비교다. 색이 늦게 도착해 마커를 못 그리던 구간([research.md D15](../research.md))이 구조적으로 사라진다.
+**`PlaceDetailUiState.roomColor`를 없앤다.** 선택 핀의 색은 `RoomListViewModel`이 이미 `MapPinUiModel.color`로 들고 있다 — `Place.id`가 곧 `pinId`이므로(`Place` KDoc) 선택 여부는 `pin.place.id == selectedPinId` 한 비교다. 색이 늦게 도착해 마커를 못 그리던 구간([research.md R-015](../research.md))이 구조적으로 사라진다.
 
 ---
 
@@ -85,7 +85,7 @@ MapPinUiModel(place, color, selected = place.id == selectedPinId)
 
 ### 2.5 바텀 네비게이션
 
-`RoomListRoute`의 기존 `DisposableEffect` 판정식에 조건을 더한다 — 새 `DisposableEffect`를 만들지 않는다([research.md D19](../research.md)).
+`RoomListRoute`의 기존 `DisposableEffect` 판정식에 조건을 더한다 — 새 `DisposableEffect`를 만들지 않는다([research.md R-019](../research.md)).
 
 ```kotlin
 bottomNavVisibility.value =
@@ -125,7 +125,7 @@ sealed interface RoomListSideEffect : SideEffect {
 
 방 리스트 계약은 탭 진입 시점에 위치를 해석해 카메라를 현재 위치로 옮기라고 규정한다([room-list-main-contract.md 「분기 규칙 — 위치 권한 요청」](../../room-list/contracts/room-list-main-contract.md)). 탭 간 진입(§2.3)은 탭 전환과 장소 상세 열기가 같은 순간이라 그 이동과 §2.3의 이동이 겹치고, **나중에 끝난 쪽이 이긴다** — 위치 해석이 캐시로 즉시 끝나면 §2.3이 이기지만, 활성 측위로 넘어가면 그쪽이 늦게 도착해 선택 핀에 맞춘 카메라를 덮는다. 그래서 순서에 기대지 않고 한쪽을 끈다.
 
-**사용자가 직접 누른 [현재 위치](`OnCurrentLocationClick`)는 막지 않는다.** 장소 상세 위의 그 버튼도 같은 인텐트로 오므로(§7·[research.md D25](../research.md)) 함께 막으면 버튼이 죽는다.
+**사용자가 직접 누른 [현재 위치](`OnCurrentLocationClick`)는 막지 않는다.** 장소 상세 위의 그 버튼도 같은 인텐트로 오므로(§7·[research.md R-025](../research.md)) 함께 막으면 버튼이 죽는다.
 
 ---
 
@@ -180,7 +180,7 @@ val isSavedRoomsVisible: Boolean
     get() = savedRooms.count { it.hasPlace == true } >= 2
 ```
 
-**`false` 고정을 벗는다.** 서버가 `matchedPinId`를 내려주면서 전환 대상을 특정할 수 있게 됐다([research.md D20](../research.md)). **이름이 `isSavedRoomsEnabled`가 아니라 `isSavedRoomsVisible`인 것은 spec 5.0.0이 이 판정을 활성/비활성이 아니라 노출/미노출로 정했기 때문이다**(FR-023).
+**`false` 고정을 벗는다.** 서버가 `matchedPinId`를 내려주면서 전환 대상을 특정할 수 있게 됐다([research.md R-020](../research.md)). **이름이 `isSavedRoomsEnabled`가 아니라 `isSavedRoomsVisible`인 것은 spec 5.0.0이 이 판정을 활성/비활성이 아니라 노출/미노출로 정했기 때문이다**(FR-023).
 
 ### 3.3 `SavedRoomsSheetUiState`
 
@@ -365,11 +365,11 @@ internal data class PlaceCommentUiModel(
 
 - **음수를 `방금`으로 흡수한다**(EC-029) — 기기 시각이 서버보다 앞설 때 `-1시간 전`이 새어 나가지 않게 하는 하한이다.
 - **실시간 갱신하지 않는다**(EC-028) — 목록을 다시 그릴 때 갱신된다. 그래서 상태가 아니라 순수 함수다.
-- 문자열 리소스는 feature가 소유한다([research.md D22](../research.md)).
+- 문자열 리소스는 feature가 소유한다([research.md R-022](../research.md)).
 
 ### 6.1 기준 시각은 주입한 `Clock`에서 와서 상태에 실린다
 
-경과를 재려면 `createdAt` 말고 **「지금」**이 필요하다. 그 값을 컴포저블이 직접 읽지 않고 ViewModel이 상태로 올린다([research.md D26](../research.md)).
+경과를 재려면 `createdAt` 말고 **「지금」**이 필요하다. 그 값을 컴포저블이 직접 읽지 않고 ViewModel이 상태로 올린다([research.md R-026](../research.md)).
 
 ```kotlin
 @HiltViewModel
@@ -409,7 +409,7 @@ internal fun BoxScope.PlaceDetailScreen(
 )
 ```
 
-**지도를 그리지 않는다.** 호출부(`RoomListScreen`)가 이미 그린 `RoomListMap` 위에 컨트롤·시트·오버레이만 얹는다. `PlaceDetailMap`은 삭제된다([research.md D25](../research.md)).
+**지도를 그리지 않는다.** 호출부(`RoomListScreen`)가 이미 그린 `RoomListMap` 위에 컨트롤·시트·오버레이만 얹는다. `PlaceDetailMap`은 삭제된다([research.md R-025](../research.md)).
 
 **`Full`의 윗변 계산은 그대로다.** 시트가 자기가 놓인 자리의 높이를 `Full` 높이로 쓰고 상태바만큼 빼는 규칙은 편입과 무관하게 유지된다. 다만 그 값을 넘겨주던 `PlaceDetailShell`이 사라지므로, 인셋 처리는 `RoomListScreen`이 이미 하는 `mapBleed` 계산과 한 자리에서 만난다.
 
@@ -421,5 +421,5 @@ internal fun BoxScope.PlaceDetailScreen(
 |---|---|
 | `PlaceDetailUiState.roomColor` | §1 — `MapPinUiModel.color`가 이미 든다 |
 | `isSavedRoomsEnabled`(이름 포함)의 `false` 고정 | §3.2 — 보류 해제, `isSavedRoomsVisible`로 대체 |
-| `PlaceDetail.label` 관련 헤더 표현 | FR-005 재정의([research.md D21](../research.md)) |
+| `PlaceDetail.label` 관련 헤더 표현 | FR-005 재정의([research.md R-021](../research.md)) |
 | `PlaceDetailMap`·`CurrentLocationButton` | 지도·컨트롤 단일화 |

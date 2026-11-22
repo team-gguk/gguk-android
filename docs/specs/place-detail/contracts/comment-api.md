@@ -2,7 +2,7 @@
 
 **대상 스펙 경로**: `docs/specs/place-detail`
 
-**계획서**: [plan.md](../plan.md)
+**대상 blueprint**: [../blueprint.md](../blueprint.md)
 
 **출처**: <https://api.gguk.org/api-docs-json> (Team MINO API 1.0.0)
 
@@ -54,7 +54,7 @@ parameters:
 |---|---|---|
 | FR-010 본문·작성자 | `content`·`author.nickname`·`author.avatar.color` | |
 | **FR-028 작성 시각** | **`createdAt`** | **spec 4.0.0 신규 요구. 대응 있음** |
-| FR-015 [⋮] 노출 | `canDelete` | 클라이언트가 작성자를 다시 따지지 않는다([research.md D6](../research.md)) |
+| FR-015 [⋮] 노출 | `canDelete` | 클라이언트가 작성자를 다시 따지지 않는다([research.md R-006](../research.md)) |
 | FR-010 나열 순서 | 페이지 안 순서 그대로 | 클라이언트가 재정렬하지 않는다 |
 
 ### 1.2 역방향 페이징
@@ -67,11 +67,11 @@ page 1  ← 위로 스크롤해 더 받은 것. 목록 "앞"에 붙인다
 page 2  ← 그 앞에 또 붙인다
 ```
 
-`pageSize`를 지정하지 않고 서버 기본값 20을 쓴다. `hasNext`는 도메인에서 `PlaceCommentPage.hasOlder`로 바꿔 든다 — "더 받을 **이전** 페이지가 있는지"라는 화면의 물음에 맞춘 이름이다([research.md D11](../research.md)).
+`pageSize`를 지정하지 않고 서버 기본값 20을 쓴다. `hasNext`는 도메인에서 `PlaceCommentPage.hasOlder`로 바꿔 든다 — "더 받을 **이전** 페이지가 있는지"라는 화면의 물음에 맞춘 이름이다([research.md R-011](../research.md)).
 
 ### 1.3 `createdAt`을 표기로 옮기는 것은 이 계약이 하지 않는다
 
-서버는 ISO-8601 시각만 준다. 구간 판정(`방금`/`N시간 전`/`N일 전`/`NNNN년 NN월 NN일`)은 feature의 UI 매핑이 한다 — [place-detail-main-contract.md §6](./place-detail-main-contract.md), [research.md D22](../research.md).
+서버는 ISO-8601 시각만 준다. 구간 판정(`방금`/`N시간 전`/`N일 전`/`NNNN년 NN월 NN일`)은 feature의 UI 매핑이 한다 — [place-detail-main-contract.md §6](./place-detail-main-contract.md), [research.md R-022](../research.md).
 
 **어느 시계로 재는지는 spec §3.2가 위임하지 않은 채 남긴 지점이다.** 이 계약은 서버가 준 절대 시각을 그대로 도메인에 올리는 데까지만 정의한다.
 
@@ -92,7 +92,7 @@ requestBody (required):
 - 돌려받은 `createdAt`이 곧 `방금`으로 표기된다(TS-054).
 - **앞뒤 공백 제거는 서버가 한다.** 클라이언트가 다듬지 않는다. 200자 상한은 입력 컴포저블이 201자째를 받지 않는 것으로 이미 막힌다(FR-012, EC-011).
 
-오류 응답: `400 VALIDATION_ERROR`, `401 UNIDENTIFIED_USER`, `403 NOT_ROOM_MEMBER`, `404 PIN_NOT_FOUND`. 모두 공통 매핑을 따르며 화면이 문구를 만들지 않는다([research.md D14](../research.md), `docs/conventions/error_handling.md`).
+오류 응답: `400 VALIDATION_ERROR`, `401 UNIDENTIFIED_USER`, `403 NOT_ROOM_MEMBER`, `404 PIN_NOT_FOUND`. 모두 공통 매핑을 따르며 화면이 문구를 만들지 않는다([research.md R-014](../research.md), `docs/conventions/error_handling.md`).
 
 ---
 
