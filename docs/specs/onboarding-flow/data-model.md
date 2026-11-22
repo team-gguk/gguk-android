@@ -1,6 +1,6 @@
 # 데이터 모델: 앱 온보딩 플로우
 
-**대상 스펙 경로**: `docs/specs/onboarding-flow` · **부속 문서**: [plan.md](./plan.md)에 종속된다
+**대상 스펙 경로**: `docs/specs/onboarding-flow` · **부속 문서**: [blueprint.md](./blueprint.md)에 종속된다
 
 > 현재 상태만 담는다. 과거 형태는 남기지 않는다. 타입 이름·필드·관계·검증 규칙까지 정하고 함수 본문은 구현 단계에 남긴다.
 
@@ -126,7 +126,7 @@ enum class OnboardingStep { PROFILE, ROOM_FORM, INVITE, TUTORIAL }
 
 ### 4.2 원격 — 새로 부르는 엔드포인트는 하나다
 
-근거 문서와 조회 시점은 [plan.md 기술 컨텍스트](./plan.md)가 든다. 스키마 대조 결과는 [contracts/invite-link.md §1](./contracts/invite-link.md)이 소유한다.
+근거 문서와 조회 시점은 [blueprint.md 인터페이스 계약](./blueprint.md#인터페이스-계약)가 든다. 스키마 대조 결과는 [contracts/invite-link.md §1](./contracts/invite-link.md)이 소유한다.
 
 | 필요한 것 | 누가 부르는가 | 엔드포인트 | 이번 범위 |
 |---|---|---|---|

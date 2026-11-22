@@ -1,6 +1,6 @@
 # 계약: 초대 링크 (`RoomInvitationRepository` · `GetInviteLinkUseCase` · `InviteLinkBuilder`)
 
-**대상 스펙 경로**: `docs/specs/onboarding-flow` · **부속 문서**: [plan.md](../plan.md)
+**대상 스펙 경로**: `docs/specs/onboarding-flow` · **부속 문서**: [blueprint.md](../blueprint.md)
 
 친구 초대 스텝이 **방금 만든 공동방의 초대 링크를 확보하는** 경로다(FR-008). 링크의 유효기간·수신 처리는 이 스펙이 정의하지 않는다(spec §3.2 — [SYS-010] 소관).
 

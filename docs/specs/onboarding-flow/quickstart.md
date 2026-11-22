@@ -1,6 +1,6 @@
 # 검증 가이드: 앱 온보딩 플로우
 
-**대상 스펙 경로**: `docs/specs/onboarding-flow` · **부속 문서**: [plan.md](./plan.md)
+**대상 스펙 경로**: `docs/specs/onboarding-flow` · **부속 문서**: [blueprint.md](./blueprint.md)
 
 이 기능이 **엔드투엔드로 동작함을 증명하는 절차**다. 계약과 데이터 모델의 내용은 복제하지 않고 지목한다.
 

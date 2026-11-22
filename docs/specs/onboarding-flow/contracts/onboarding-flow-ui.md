@@ -1,6 +1,6 @@
 # 계약: 화면 (`UiState` · `Intent` · `SideEffect`)
 
-**대상 스펙 경로**: `docs/specs/onboarding-flow` · **부속 문서**: [plan.md](../plan.md)
+**대상 스펙 경로**: `docs/specs/onboarding-flow` · **부속 문서**: [blueprint.md](../blueprint.md)
 
 `:feature:onboarding`의 화면 계약이다. MVI 기반 타입(`MviContainer`·`UiState`·`Intent`·`SideEffect`)의 정의는 [`core/common/android/README.md`](../../../../core/common/android/README.md), Route↔Screen 구성 규칙은 [`feature-module.md`](../../../architecture/feature-module.md) 4장이 소유한다.
 
