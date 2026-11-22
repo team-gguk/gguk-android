@@ -25,7 +25,7 @@ internal enum class MainTab(
 ) {
     HOME(HomeGraph, MinoIcons.HomeFill, R.string.main_tab_home),
 
-    // "저장" 탭은 PRD [SCR-004] 방 리스트 탭이다(docs/prd/business-context.md 「방 리스트 탭」 참고).
+    // "저장" 탭은 PRD [SCR-004] 방 리스트 탭이다(docs/prd.md 「방 리스트 탭」 참고).
     SAVED(RoomGraph, MinoIcons.FolderFill, R.string.main_tab_saved),
     NOTIFICATION(NotificationGraph, MinoIcons.BellFill, R.string.main_tab_notification),
     MY_PAGE(MyPageGraph, MinoIcons.PersonFill, R.string.main_tab_my_page),

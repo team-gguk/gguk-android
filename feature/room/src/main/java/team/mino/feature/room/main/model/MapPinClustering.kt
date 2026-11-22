@@ -7,7 +7,7 @@ import kotlin.math.cos
 import kotlin.math.pow
 
 /**
- * 지도 위에서 겹치는 핀을 하나로 묶은 결과(PRD Flow C, `docs/prd/business-context.md`
+ * 지도 위에서 겹치는 핀을 하나로 묶은 결과(PRD Flow C, `docs/prd.md`
  * "지도 축소 시: 핀이 겹치는 구간을 클러스터로 묶는다").
  *
  * [pins]가 1개면 클러스터링되지 않은 낱개 핀이다 — 호출부([RoomListMap])가 그 경우
