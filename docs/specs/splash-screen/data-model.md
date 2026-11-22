@@ -2,7 +2,7 @@
 
 **대상 스펙 경로**: `docs/specs/splash-screen`
 
-**계획서**: [plan.md](./plan.md)
+**설계**: [blueprint.md](./blueprint.md)
 
 > 현재 상태만 담는다. 과거 형태는 남기지 않는다.
 
@@ -134,4 +134,4 @@
 - 익명 세션의 발급·저장 → `anonymous-auth-session` 스펙 소유 (plan 2.0.0에서 TBD-P1 해소)
 - 온보딩 완료 표시의 원천·기록 시점 → `docs/specs/onboarding-flow` 소유 (plan 4.0.0에서 진입 판정에 편입)
 
-**단, 일정 의존이 하나 있다.** `OnboardingProgressRepository`가 아직 `:core:domain`에 없다 — 설계는 확정됐고 실행 시점만 온보딩 작업에 묶여 있다([plan.md D-1](./plan.md) · [research.md R-019](./research.md)).
+**단, 일정 의존이 하나 있다.** `OnboardingProgressRepository`가 아직 `:core:domain`에 없다 — 설계는 확정됐고 실행 시점만 온보딩 작업에 묶여 있다([blueprint.md](./blueprint.md) · [research.md R-019](./research.md)).

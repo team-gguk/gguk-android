@@ -89,7 +89,7 @@ internal sealed interface SplashSideEffect {
 
 ## 6. 상위 계약 준수 — `anonymous-auth-session` 호출자 계약
 
-세션 확보를 소비하는 진입 화면은 그 스펙의 **호출자 계약 C-1~C-8**을 지켜야 한다. 대조 결과는 [plan.md §호출자 계약 대조](../plan.md)가 소유한다. 이 화면이 특히 코드로 보장해야 하는 둘:
+세션 확보를 소비하는 진입 화면은 그 스펙의 **호출자 계약 C-1~C-8**을 지켜야 한다. 대조 결과는 [blueprint.md §호출자 계약 대조](../blueprint.md)가 소유한다. 이 화면이 특히 코드로 보장해야 하는 둘:
 
 - **C-2** — `EnsureAnonymousSessionUseCase`가 정상 반환하기 전에는 어떤 전환도 하지 않는다(FR-010).
 - **C-5** — 재시도 루프를 **도메인 예외 수신에만 종속시키지 않는다.** 예외 매핑은 화이트리스트라 열거 밖 실패는 CEH로 가는데, 루프가 `runCatchingDomain`의 실패 콜백에만 걸려 있으면 그때 루프가 조용히 끝나고 화면이 안내도 재시도도 없이 영구히 멈춘다(→ [research.md R-013](../research.md)).

@@ -2,7 +2,7 @@
 
 **대상 스펙 경로**: `docs/specs/splash-screen`
 
-**계획서**: [plan.md](./plan.md)
+**설계**: [blueprint.md](./blueprint.md)
 
 이 문서는 스플래시가 엔드투엔드로 동작함을 증명하는 **검증 절차**다. 구현 방법은 [contracts/](./contracts/)와 [data-model.md](./data-model.md)가 소유한다.
 
@@ -16,7 +16,7 @@
 | `ProfileLauncher` · `ProfileActivity` (profile) | `develop`에 있음 |
 | **`OnboardingProgressRepository` (onboarding-flow)** | **없음** — plan 4.0.0이 요구하는 판정에 필요하다 |
 
-**세 번째가 이 문서의 §2를 막는다.** 진입 판정의 세 갈래(§2)와 그것을 눈으로 보는 시나리오(§3-H)는 온보딩 작업이 그 계약을 `:core:domain`에 넣은 뒤에 돌아간다([plan.md D-1](./plan.md) · [research.md R-019](./research.md)). **§3의 나머지 시나리오는 지금도 전부 돌아간다** — 브랜드 노출·스피너·토스트·재시도는 판정 근거와 무관하다.
+**세 번째가 이 문서의 §2를 막는다.** 진입 판정의 세 갈래(§2)와 그것을 눈으로 보는 시나리오(§3-H)는 온보딩 작업이 그 계약을 `:core:domain`에 넣은 뒤에 돌아간다([blueprint.md](./blueprint.md) · [research.md R-019](./research.md)). **§3의 나머지 시나리오는 지금도 전부 돌아간다** — 브랜드 노출·스피너·토스트·재시도는 판정 근거와 무관하다.
 
 서버 대조 기준: [Team MINO API 1.0.0](https://api.gguk.org/api-docs-json), 2026-08-29T01:44:57+09:00 조회.
 
@@ -42,7 +42,7 @@ adb shell cmd package resolve-activity -c android.intent.category.LAUNCHER com.m
 
 `ResolveSplashEntryUseCase`는 `:core:domain`(Kotlin JVM)에 있어 Android 없이 돌아간다. **세션 확보는 이 UseCase의 책임이 아니다**(→ [research.md R-012](./research.md)) — 세션 계약의 검증은 `anonymous-auth-session` 스펙의 quickstart가 소유한다.
 
-**Fake 둘이 필요하다** — `ProfileRegistrationRepository`와 `OnboardingProgressRepository`. 후자는 `docs/specs/onboarding-flow`가 소유한 계약이므로, 그 작업이 들어오기 전에는 이 표의 여섯 줄을 돌릴 수 없다([plan.md D-1](./plan.md)). 계약은 [splash-entry-decision.md](./contracts/splash-entry-decision.md)가 소유한다.
+**Fake 둘이 필요하다** — `ProfileRegistrationRepository`와 `OnboardingProgressRepository`. 후자는 `docs/specs/onboarding-flow`가 소유한 계약이므로, 그 작업이 들어오기 전에는 이 표의 여섯 줄을 돌릴 수 없다([blueprint.md](./blueprint.md)). 계약은 [splash-entry-decision.md](./contracts/splash-entry-decision.md)가 소유한다.
 
 ```sh
 ./gradlew :core:domain:test
