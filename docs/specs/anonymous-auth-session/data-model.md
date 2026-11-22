@@ -2,7 +2,7 @@
 
 **대상 스펙 경로**: `docs/specs/anonymous-auth-session`
 
-**소속 문서**: [plan.md](./plan.md) — 이 문서는 plan에 종속된 부속 산출물이며 독자 버전을 갖지 않는다. 현재 상태만 담는다.
+**소속 문서**: [blueprint.md](./blueprint.md) — 이 문서는 plan에 종속된 부속 산출물이며 독자 버전을 갖지 않는다. 현재 상태만 담는다.
 
 이 스펙은 서버 API를 새로 추가하지 않는다. 따라서 DTO·Mapper·DB Entity가 없고, 도메인 모델 1개와 그 모델을 만들어 내는 원천 타입만 존재한다.
 

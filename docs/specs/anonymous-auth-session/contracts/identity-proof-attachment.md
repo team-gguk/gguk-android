@@ -1,6 +1,6 @@
 # 계약: 신원 증명 자동 첨부 (`:core:data` 내부)
 
-**소속 문서**: [plan.md](../plan.md) — 부속 산출물이며 독자 버전을 갖지 않는다.
+**소속 문서**: [blueprint.md](../blueprint.md) — 부속 산출물이며 독자 버전을 갖지 않는다.
 
 이 계약은 `:core:data` 밖으로 노출되지 않는다. 모든 타입이 `internal`이며, 외부에서 관찰 가능한 것은 "Mino 서버 요청에 신원 증명이 붙어 나간다"는 **행동**뿐이다(FR-008 · SC-006).
 
@@ -80,7 +80,7 @@ internal fun minoIdentityProofPlugin(idTokenProvider: IdTokenProvider): ClientPl
 
 > A-3의 선택 근거: SC-009는 "세션 없이 나간 Mino 서버 요청 0건"을 성과로 삼는다. 헤더만 빼고 요청을 보내면 그 위반이 앱에서 관찰되지 않아 측정 수단 자체가 사라진다.
 >
-> A-1의 판정이 실제로 성립하는 시점은 [plan.md](../plan.md) §전제와 이연 항목이 다룬다.
+> A-1의 판정이 실제로 성립하는 시점은 [blueprint.md](../blueprint.md) §전제와 이연 항목이 다룬다.
 
 ---
 
