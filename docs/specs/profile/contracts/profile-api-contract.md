@@ -1,16 +1,12 @@
 # 계약: 프로필 서버 API (`:core:data` ↔ 꾹 서버)
 
-**대상 스펙 경로**: `docs/specs/profile` · **부속 문서**: [plan.md](../blueprint.md)
+**대상 스펙 경로**: `docs/specs/profile` · **부속 문서**: [blueprint.md](../blueprint.md)
 
 이 feature가 소비하는 서버 엔드포인트의 계약이다. 레이어 구성·작성 규칙(`ApiService`·`DataSource`·`RepositoryImpl`·Mapper)은 [`core/data/README.md`](../../../../core/data/README.md)가 소유하고, 도메인 표면은 [repository 계약](profile-repository-contract.md)이 소유한다.
 
-> **출처**: `https://api.gguk.org/api-docs-json` (Team MINO API 1.0.0) · **조회 시점**: 2026-08-31T16:03:55+09:00
+> **출처**: `gguk` — `https://api.gguk.org/api-docs-json` (꾹(GGUK) API 1.0.0) · **조회 시점**: 2026-11-22T07:20:09.397Z · 오퍼레이션 `PH_register`·`PH_getMe`·`PH_updateMe`
 >
-> **plan 6.0.0의 재조회에서는 바뀐 것이 없다** — 세 오퍼레이션을 원문으로 펼쳐 같은 날 12:44 조회본과 대조했고 `nickname` 제약·`avatar.color`의 13개 `enum`·`required`·`errorCode` 열거까지 전부 동일했다([R-055](../research.md#r-055-서버-문서-재조회2026-08-31-1603--바뀐-것이-없다)). **이번에 바뀐 것은 서버가 아니라 이 앱이다** — 13번째 값 `gray`를 이제 실제로 보낸다(§2 아바타 값 표).
->
-> **plan 5.1.0의 재조회에서 `nickname.pattern`이 바뀌었다** — 문자 클래스 끝의 공백이 빠져 `^[\uAC00-\uD7A3A-Za-z ]+$` → **`^[\uAC00-\uD7A3A-Za-z]+$`** 가 됐고, `PATCH`의 description도 `공백 포함`에서 **`공백·숫자 불가`** 로 바뀌었다. 나머지는 2026-08-28 조회본과 동일했다. **이 변화가 §2의 어긋남 하나를 지운다**([R-052](../research.md#r-052-서버-문서-재조회2026-08-31--닉네임-pattern에서-공백이-빠졌다)).
->
-> 그 이전에는 하루 만에 `avatar.color`가 자유 문자열(`minLength 1`·`maxLength 20`)에서 **13개 `enum`**으로 좁혀진 적이 있다(2026-08-27T22:15:17 → 2026-08-28T01:12:44). **재조회가 사실을 뒤집은 것이 이번으로 세 번째다.** 이 문서를 근거로 삼기 전에 위 URL을 다시 조회해 대조하는 습관이 필요하다.
+> 세 오퍼레이션의 `nickname` 제약(`minLength 2`·`maxLength 15`·`pattern`), `avatar.color`의 13개 `enum`, `required`, `401`·`409`의 `errorCode`가 아래 원문과 같다. 이전 조회에서 서버 문서가 바뀌었던 기록은 [R-044](../research.md#r-044-아바타-서버-문자열--12종이-방-팔레트-12색에-1대1로-대응한다)·[R-052](../research.md#r-052-서버-문서-재조회2026-08-31--닉네임-pattern에서-공백이-빠졌다)·[R-055](../research.md#r-055-서버-문서-재조회2026-08-31-1603--바뀐-것이-없다)에 있다. `sdd-android openapi show`는 `minLength`를 출력하지 않으므로 하한은 원문 JSON으로 확인한다.
 >
 > 이 문서의 스키마는 위 조회본에서 **원문 그대로** 옮긴 것이다. 요약하거나 표로 바꾸지 않는다 — 이 대조에서 값어치 있는 정보가 `maxLength`·`pattern`·`required` 같은 제약인데, 변환에서 가장 먼저 뭉개지는 것이 그 제약이다. 서버 문서는 언제든 바뀔 수 있으므로 계약을 다시 판단할 때는 위 URL을 다시 조회한다.
 
@@ -146,7 +142,7 @@
 
 **두 지점이 서로 다른 쪽에서 해소돼, 클라이언트 규칙과 서버 스키마가 이제 완전히 같다.**
 
-| 지점 | 서버(2026-08-31 조회) | 클라이언트 | 어떻게 같아졌나 |
+| 지점 | 서버(2026-11-22 조회) | 클라이언트 | 어떻게 같아졌나 |
 |---|---|---|---|
 | 길이 | `minLength 2` · `maxLength 15` | 하한 2자는 `ValidateNicknameUseCase`, 상한 15자는 입력 차단 | **spec이 움직였다.** [spec 3.0.0](../spec.md)이 PRD 10.0.0을 따라 15자 상한을 채택하고 FR-014로 입력 차단을 세웠다([R-051](../research.md#r-051-닉네임-15자-상한의-강제-지점--viewmodel이-자른다)) |
 | 문자 | `pattern ^[\uAC00-\uD7A3A-Za-z]+$` — 한글 음절·영문만 | 같음(공백·숫자·특수문자 무효) | **서버가 움직였다.** `pattern`에서 공백이 빠졌다([R-052](../research.md#r-052-서버-문서-재조회2026-08-31--닉네임-pattern에서-공백이-빠졌다)) |
@@ -213,7 +209,13 @@ internal class UserApiService @Inject constructor(private val client: HttpClient
 
     suspend fun updateMe(request: ProfileRequest): ProfileResponse
 
-    /** `401` 본문의 `errorCode == "USER_NOT_REGISTERED"` 판정. 위 두 함수가 공유한다. */
+    /** `PUT /api/v1/users/me/push-token`. push-notification feature가 소유한다 — 이 feature는 쓰지 않는다. */
+    suspend fun putPushToken(token: String, platform: String)
+
+    /** 미등록(`401` + `USER_NOT_REGISTERED`)이면 `null`, 그 밖의 실패는 전파. `hasProfile()`·`getMe()`가 공유한다. */
+    private suspend fun <T> unregisteredAsNull(call: suspend () -> T): T?
+
+    /** `401` 본문의 `errorCode == "USER_NOT_REGISTERED"` 판정. 본문을 읽지 못하면 `false`. */
     private suspend fun MinoDomainException.Http.isUserNotRegistered(): Boolean
 }
 ```
@@ -221,21 +223,22 @@ internal class UserApiService @Inject constructor(private val client: HttpClient
 - **같은 경로에 함수가 둘인 것은 의도다.** `hasProfile()`과 `getMe()`는 같은 `GET /api/v1/users/me`를 부르지만 **실패 허용치가 다르다** — 진입 게이트는 본문 스키마가 어긋나도 통과해야 하고, 프리필은 본문이 필요하다. 하나로 합치면 스플래시 진입이 프로필 본문 스키마에 의존하게 된다([R-049](../research.md#r-049-develop-통합-재대조--user-태그-엔드포인트의-소유자는-userapiservice-하나다)).
 - 봉투 해제는 이 클래스 안에서 끝난다 — `body<MinoResponse<ProfileResponse>>().data` 형태이며 `DataSource` 위쪽은 봉투를 모른다([ADR 2026-08-27](../../../adr/2026-08-27-response-envelope-unwrapped-in-apiservice.md)). 반환 타입에 `MinoResponse`가 드러나서는 안 된다.
 - **`401` 지역 catch는 이 파일에만 있다.** `MinoDomainException.Http(401)`의 `cause`가 들고 있는 `ResponseException`에서 본문을 `ErrorResponse`로 읽어 판정하고, `USER_NOT_REGISTERED`가 아니면 다시 던진다. 배치 근거는 [ADR 2026-08-28](../../../adr/2026-08-28-error-body-type-and-no-error-code-leaf.md)이다.
-  - **develop의 현재 코드는 이것을 `UserRemoteDataSourceImpl`에 두고 `Json.parseToJsonElement`로 손수 파싱한다.** 이 개정이 그것을 여기로 옮기고 `ErrorResponse`로 통일한다. 옮기면 Ktor 타입(`ResponseException`·`bodyAsText()`)이 `network/` 밖으로 새지 않아 [`core/data/README.md`](../../../../core/data/README.md) §5를 지킨다.
+  - `UserRemoteDataSourceImpl`은 본문을 직접 파싱하지 않고 위임만 한다. 그래서 Ktor 타입(`ResponseException`·`bodyAsText()`)이 `network/` 밖으로 새지 않는다([`core/data/README.md`](../../../../core/data/README.md) §5).
 - 그 밖의 실패는 잡지 않는다. 매핑은 `HttpClient`의 `convertDomainException`이 전역 수행한다([`core/data/README.md`](../../../../core/data/README.md) §4).
 
-`UserRemoteDataSource`의 표면 — 위 네 함수와 1:1이고, `Impl`은 위임만 한다(README §5):
+`UserRemoteDataSource`의 표면 — `UserApiService`의 공개 함수와 1:1이고, `Impl`은 위임만 한다(README §5):
 
 ```kotlin
 internal interface UserRemoteDataSource {
-    suspend fun isRegistered(): Boolean            // 기존 — splash-screen이 쓴다
-    suspend fun getMe(): ProfileResponse?          // 신규
-    suspend fun register(request: ProfileRequest): ProfileResponse   // 신규
-    suspend fun updateMe(request: ProfileRequest): ProfileResponse   // 신규
+    suspend fun isRegistered(): Boolean                              // splash-screen이 쓴다
+    suspend fun getMe(): ProfileResponse?                            // 이 feature
+    suspend fun register(request: ProfileRequest): ProfileResponse   // 이 feature
+    suspend fun updateMe(request: ProfileRequest): ProfileResponse   // 이 feature
+    suspend fun putPushToken(token: String, platform: String)        // push-notification이 쓴다
 }
 ```
 
-`isRegistered()`의 이름과 도메인 계약([`ProfileRegistrationRepository`](../../../../core/domain/src/main/kotlin/team/mino/core/domain/repository/ProfileRegistrationRepository.kt))은 **바뀌지 않는다** — splash-screen이 이미 머지된 채로 그것을 쓰고 있고, 이 개정은 그 아래 구현만 정리한다.
+`isRegistered()`의 이름과 도메인 계약([`ProfileRegistrationRepository`](../../../../core/domain/src/main/kotlin/team/mino/core/domain/repository/ProfileRegistrationRepository.kt))은 **바뀌지 않는다** — splash-screen이 그것을 쓴다.
 
 ## 4. 서버가 표현을 바꾸면 고칠 곳
 
