@@ -1,6 +1,6 @@
 # 계약: 온보딩 진입 (`OnboardingLauncher`)
 
-**대상 스펙 경로**: `docs/specs/onboarding-flow` · **부속 문서**: [plan.md](../plan.md)
+**대상 스펙 경로**: `docs/specs/onboarding-flow` · **부속 문서**: [blueprint.md](../blueprint.md)
 
 온보딩 밖에서 온보딩을 여는 유일한 표면이다. 계약이 놓이는 자리와 작성 규칙은 [`feature-navigation.md`](../../../architecture/feature-navigation.md) 1장, API는 [`core:navigation` README](../../../../core/navigation/README.md) §2.1이 소유한다.
 

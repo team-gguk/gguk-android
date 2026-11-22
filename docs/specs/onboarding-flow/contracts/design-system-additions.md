@@ -1,6 +1,6 @@
 # 계약: 디자인 시스템·공용 UI 변경
 
-**대상 스펙 경로**: `docs/specs/onboarding-flow` · **부속 문서**: [plan.md](../plan.md)
+**대상 스펙 경로**: `docs/specs/onboarding-flow` · **부속 문서**: [blueprint.md](../blueprint.md)
 
 이 feature가 `:core:design-system`·`:core:common:ui`에 요구하는 것. **소속 모듈 판정**은 [`component-asset-placement.md`](../../../conventions/component-asset-placement.md), **컴포넌트 구현 패턴**(Defaults·Colors·토큰)은 [`core:design-system` README §6.1](../../../../core/design-system/README.md), **값 대조 절차**는 [`figma-design-fidelity.md`](../../../conventions/figma-design-fidelity.md)가 소유한다. 여기서는 **무엇이 왜 필요한지와 그 소유 모듈**만 정한다.
 

@@ -1,6 +1,6 @@
 # 계약: 온보딩 진행 상태 (`OnboardingProgressRepository` · `ResolveOnboardingStepUseCase`)
 
-**대상 스펙 경로**: `docs/specs/onboarding-flow` · **부속 문서**: [plan.md](../plan.md)
+**대상 스펙 경로**: `docs/specs/onboarding-flow` · **부속 문서**: [blueprint.md](../blueprint.md)
 
 `:core:domain`이 밖으로 여는 표면이다. **온보딩 feature만 쓰는 계약이 아니다** — 완료 표시는 스플래시가 읽는다([research.md R-008](../research.md)).
 
