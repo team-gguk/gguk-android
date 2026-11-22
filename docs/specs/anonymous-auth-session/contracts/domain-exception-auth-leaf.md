@@ -1,6 +1,6 @@
 # 계약: `MinoDomainException.Auth` 리프 추가 (`:core:error-handling` 공개 API)
 
-**소속 문서**: [plan.md](../plan.md) — 부속 산출물이며 독자 버전을 갖지 않는다.
+**소속 문서**: [blueprint.md](../blueprint.md) — 부속 산출물이며 독자 버전을 갖지 않는다.
 
 FR-018이 요구하는 실패 2종 구분을 기존 도메인 예외 체계 안에서 표현하기 위해 리프 하나를 추가한다. 새 실패 체계를 만들지 않는다(FR-013 · TS-006). 판단 근거는 [research.md](../research.md) R-007.
 
@@ -21,7 +21,7 @@ class Auth(cause: Throwable) : MinoDomainException(cause = cause)
 | §4의 규칙 | `Auth`의 준수 방식 |
 |---|---|
 | `class` · 필수 `cause` · 문구 없음 | 위 선언 그대로 |
-| 매핑 지점과 짝으로 추가 | 짝은 [identity-proof-attachment.md](./identity-proof-attachment.md) §2의 화이트리스트다. §4가 상정한 짝(Ktor validator)이 아니라는 점은 [plan.md](../plan.md) §복잡도 추적 V-1이 다룬다 |
+| 매핑 지점과 짝으로 추가 | 짝은 [identity-proof-attachment.md](./identity-proof-attachment.md) §2의 화이트리스트다. §4가 상정한 짝(Ktor validator)이 아니라는 점은 [blueprint.md](../blueprint.md) §복잡도 추적 V-1이 다룬다 |
 | 탈출구가 아님 | 열거된 인증 제공자 예외에만 매핑한다 — 열거 밖 처리는 §2가 소유 |
 
 ---
