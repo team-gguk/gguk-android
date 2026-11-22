@@ -2,7 +2,7 @@
 
 **대상 스펙 경로**: `docs/specs/place-detail`
 
-**계획서**: [plan.md](./plan.md)
+**대상 blueprint**: [blueprint.md](./blueprint.md)
 
 현재 상태만 담는다. 과거 형태는 [research.md](./research.md)의 결정 이력이 갖는다.
 
@@ -12,11 +12,11 @@
 
 | 타입 | 변화 | 근거 |
 |---|---|---|
-| `PlaceLabel` | **삭제** | [D21](./research.md) — spec 4.0.0 FR-005가 라벨 노출을 제거 |
+| `PlaceLabel` | **삭제** | [R-021](./research.md) — spec 4.0.0 FR-005가 라벨 노출을 제거 |
 | `PlaceDetail.label` | **삭제** | 같은 항목 |
-| `PlaceComment.createdAt` | **추가** | [D22](./research.md) — spec 4.0.0 FR-028 작성 시각 |
-| `RoomSummary.hasPlace` | **추가** | [D24](./research.md) — FR-018 공유 시트 |
-| `RoomSummary.matchedPinId` | **추가** | [D24](./research.md) — FR-024 저장된 방 전환 |
+| `PlaceComment.createdAt` | **추가** | [R-022](./research.md) — spec 4.0.0 FR-028 작성 시각 |
+| `RoomSummary.hasPlace` | **추가** | [R-024](./research.md) — FR-018 공유 시트 |
+| `RoomSummary.matchedPinId` | **추가** | [R-024](./research.md) — FR-024 저장된 방 전환 |
 
 ---
 
@@ -39,7 +39,7 @@
 
 **`label`을 삭제한다.** spec 4.0.0이 장소 상세에서 라벨 노출을 없앴다. 필드가 남아 있으면 아무도 읽지 않는 값을 Mapper가 계속 채워야 한다.
 
-**방 대표 색을 담지 않는다.** 핀 상세 응답에 없다. 편입 구조에서는 `RoomListViewModel`이 이미 들고 있는 방 목록에서 `roomId`로 찾는다([D23](./research.md)) — 별도 조회를 걸지 않는다.
+**방 대표 색을 담지 않는다.** 핀 상세 응답에 없다. 편입 구조에서는 `RoomListViewModel`이 이미 들고 있는 방 목록에서 `roomId`로 찾는다([R-023](./research.md)) — 별도 조회를 걸지 않는다.
 
 카테고리·저장 경과일은 서버가 주더라도 담지 않는다(spec §3.2).
 
@@ -67,15 +67,15 @@
 | `content` | `String` | FR-010 | 서버 1~200자 |
 | `createdAt` | `kotlin.time.Instant` | **FR-028** | **신규.** 응답 `createdAt`(`date-time`)을 `Instant.parse`로 옮긴다 |
 | `author` | `PlaceCommentAuthor` | FR-010 | |
-| `canDelete` | `Boolean` | FR-015 | [⋮] 노출 여부의 유일한 근거([D6](./research.md)) |
+| `canDelete` | `Boolean` | FR-015 | [⋮] 노출 여부의 유일한 근거([R-006](./research.md)) |
 
-**`createdAt`은 시각이지 문구가 아니다.** `방금`·`N시간 전`·`N일 전`·`NNNN년 NN월 NN일`로 끊는 구간 판정과 문자열 조립은 feature의 UI 매핑이 한다([D22](./research.md), `core/domain/README.md` §5). 도메인이 표시 문구를 갖지 않는 것은 `PlaceLabel`을 없앤 것과 같은 규칙이다.
+**`createdAt`은 시각이지 문구가 아니다.** `방금`·`N시간 전`·`N일 전`·`NNNN년 NN월 NN일`로 끊는 구간 판정과 문자열 조립은 feature의 UI 매핑이 한다([R-022](./research.md), `core/domain/README.md` §5). 도메인이 표시 문구를 갖지 않는 것은 `PlaceLabel`을 없앤 것과 같은 규칙이다.
 
-**정렬에 쓰지 않는다.** 나열 순서는 서버가 준 그대로다([D11](./research.md)) — 클라이언트가 `createdAt`으로 다시 정렬하지 않는다.
+**정렬에 쓰지 않는다.** 나열 순서는 서버가 준 그대로다([R-011](./research.md)) — 클라이언트가 `createdAt`으로 다시 정렬하지 않는다.
 
 **타입은 `kotlin.time.Instant`다.** 도메인이 이미 그 타입으로 정착해 있다 — `Place.savedAt`·`Room.lastPlaceSavedAt`·`RoomMember.joinedAt`이 모두 같고, `PlaceMapper`가 `Instant.parse(createdAt)`로 서버 문자열을 옮기는 경로까지 선례가 있다. 버전 카탈로그의 `kotlinx-datetime`은 `:core:common:kotlin`의 `implementation`이라 이 모듈로 새지 않는다.
 
-**`@OptIn(ExperimentalTime::class)`이 필요하다.** Kotlin 2.2.10 stdlib에서 `kotlin.time.Instant`가 아직 실험적이고 `build-logic`에 전역 opt-in 설정이 없다. `PlaceComment.kt`에 opt-in을 새로 붙여야 하며(`Place.kt`가 클래스에 `@OptIn`을 붙인 형태를 따른다), 이 타입에 닿는 Mapper·ViewModel도 같다. 기준 시각을 공급하는 `kotlin.time.Clock`도 같은 opt-in 대상이다([D26](./research.md)).
+**`@OptIn(ExperimentalTime::class)`이 필요하다.** Kotlin 2.2.10 stdlib에서 `kotlin.time.Instant`가 아직 실험적이고 `build-logic`에 전역 opt-in 설정이 없다. `PlaceComment.kt`에 opt-in을 새로 붙여야 하며(`Place.kt`가 클래스에 `@OptIn`을 붙인 형태를 따른다), 이 타입에 닿는 Mapper·ViewModel도 같다. 기준 시각을 공급하는 `kotlin.time.Clock`도 같은 opt-in 대상이다([R-026](./research.md)).
 
 ### 2.1 `PlaceCommentAuthor` — 작성자
 
@@ -95,7 +95,7 @@
 | `page` | `Int` | 0이 최신 페이지 |
 | `hasOlder` | `Boolean` | 서버 `pagination`에서 Mapper가 도출 |
 
-역방향 페이징이다 — `page`가 커질수록 더 오래된 코멘트가 온다([D11](./research.md)).
+역방향 페이징이다 — `page`가 커질수록 더 오래된 코멘트가 온다([R-011](./research.md)).
 
 ---
 
@@ -109,7 +109,7 @@
 | `hasPlace` | `Boolean?` | **신규** | FR-018 — 공유 시트의 이미 저장된 방 표시 |
 | `matchedPinId` | `String?` | **신규** | FR-024 — [저장된 방] 전환 대상 핀 |
 
-**둘 다 nullable이며 `null`은 "물어보지 않았다"를 뜻한다.** `getRooms()`를 `placeId` 없이 부른 호출자(방 리스트 탭·기존 공유 시트)가 `false`를 사실로 오해하지 않게 하는 구분이다([D24](./research.md)). 서버도 `?showHasPlaceId=`를 지정했을 때만 두 필드를 포함한다.
+**둘 다 nullable이며 `null`은 "물어보지 않았다"를 뜻한다.** `getRooms()`를 `placeId` 없이 부른 호출자(방 리스트 탭·기존 공유 시트)가 `false`를 사실로 오해하지 않게 하는 구분이다([R-024](./research.md)). 서버도 `?showHasPlaceId=`를 지정했을 때만 두 필드를 포함한다.
 
 **`placeCount`와 혼동하지 않는다.** `placeCount`는 그 방에 저장된 장소의 수일 뿐, 지금 보고 있는 장소가 그 방에 있는지를 뜻하지 않는다.
 
@@ -117,12 +117,12 @@
 
 ## 4. 화면이 쥐는 값 — 편입 구조에서의 소유권
 
-편입([D17](./research.md)) 이후 상태가 두 ViewModel에 나뉜다. **어느 쪽이 무엇을 갖는지가 이 표다.**
+편입([R-017](./research.md)) 이후 상태가 두 ViewModel에 나뉜다. **어느 쪽이 무엇을 갖는지가 이 표다.**
 
 | 값 | 소유자 | 이유 |
 |---|---|---|
 | `selectedPinId` | `RoomListViewModel` | 시트 분기를 가르는 값. `selectedRoomId`와 같은 자리에 있어야 세 갈래가 한 곳에서 판정된다 |
-| `mapCenter`·`mapCenterRequestId` | `RoomListViewModel` | 지도를 실제로 그리는 주체. 장소 상세가 따로 들면 [현재 위치]가 안 먹는 결함이 재현된다([D25](./research.md)) |
+| `mapCenter`·`mapCenterRequestId` | `RoomListViewModel` | 지도를 실제로 그리는 주체. 장소 상세가 따로 들면 [현재 위치]가 안 먹는 결함이 재현된다([R-025](./research.md)) |
 | 방 목록(`List<RoomSummary>`) | `RoomListViewModel` | 이미 들고 있다. 마커 색·[저장된 방] 시트·공유 시트가 함께 쓴다 |
 | `PlaceDetail`·코멘트·시트 단계·헤더 밀도·코멘트 초안 | `PlaceDetailViewModel` | `pinId` key의 화면 상태 |
 
@@ -134,4 +134,4 @@
 
 | 타입 | 사유 |
 |---|---|
-| `PlaceLabel` (`:core:domain/model/PlaceLabel.kt`) | 소비자가 장소 상세뿐이었고 spec 4.0.0이 그 소비를 없앴다([D21](./research.md)). 홈 카드는 `PlaceCard`가 자기 라벨 표현을 따로 가져 영향이 없다 |
+| `PlaceLabel` (`:core:domain/model/PlaceLabel.kt`) | 소비자가 장소 상세뿐이었고 spec 4.0.0이 그 소비를 없앴다([R-021](./research.md)). 홈 카드는 `PlaceCard`가 자기 라벨 표현을 따로 가져 영향이 없다 |

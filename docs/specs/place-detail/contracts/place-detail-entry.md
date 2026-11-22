@@ -2,9 +2,9 @@
 
 **대상 스펙 경로**: `docs/specs/place-detail`
 
-**계획서**: [plan.md](../plan.md)
+**대상 blueprint**: [../blueprint.md](../blueprint.md)
 
-> **이 파일이 `place-detail-launcher.md`를 대체한다.** 장소 상세가 저장 탭으로 편입되면서([research.md D17](../research.md)) Activity가 사라졌고, `PlaceDetailLauncher`·`EXTRA_PLACE_DETAIL_PIN_ID`도 함께 폐기된다.
+> **이 파일이 `place-detail-launcher.md`를 대체한다.** 장소 상세가 저장 탭으로 편입되면서([research.md R-017](../research.md)) Activity가 사라졌고, `PlaceDetailLauncher`·`EXTRA_PLACE_DETAIL_PIN_ID`도 함께 폐기된다.
 
 ---
 
@@ -19,7 +19,7 @@ spec의 진입점은 넷이고, **저장 탭 안인지 밖인지로 두 갈래**
 | ③ | [SCR-003] 홈 카드 덱의 카드 클릭 | 홈 | 탭 간 — §3 요청 홀더 |
 | ④ | [SCR-007] 알림 | 알림 | 탭 간 — 같은 홀더. **화면 미구현이라 이번 범위 밖** |
 
-**어느 경로든 여는 값은 `pinId` 하나다.** 핀 = (장소, 방) 쌍이므로 「지금 보고 있는 방」(FR-027)은 그 안에 이미 정해져 있다([research.md D4](../research.md)).
+**어느 경로든 여는 값은 `pinId` 하나다.** 핀 = (장소, 방) 쌍이므로 「지금 보고 있는 방」(FR-027)은 그 안에 이미 정해져 있다([research.md R-004](../research.md)).
 
 ---
 
@@ -102,7 +102,7 @@ RoomListViewModel  ──collect(holder.pending)──> holder.consume() 후
 
 `MainTabNavigation.navigateToTab`이 `popUpTo(...) { saveState = true }` + `restoreState = true`로 탭 백스택을 저장·복원한다. 복원된 항목은 **저장 당시의 인자를 들고 되살아나** 새 `pinId`가 반영되지 않는다. `restoreState`를 끄면 탭을 오갈 때마다 방 목록·시트 단계가 초기화된다.
 
-같은 성격의 선례가 이미 둘 있다 — `LocalBottomNavVisibility`(`:core:common:ui`)와 `ImmersiveRouteRegistry`(`:core:navigation`). 상세는 [research.md D18](../research.md).
+같은 성격의 선례가 이미 둘 있다 — `LocalBottomNavVisibility`(`:core:common:ui`)와 `ImmersiveRouteRegistry`(`:core:navigation`). 상세는 [research.md R-018](../research.md).
 
 ### 3.4 방은 요청에 싣지 않는다
 
