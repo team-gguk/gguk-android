@@ -7,7 +7,7 @@
 ```kotlin
 data class ProfileUiState(
     val nickname: String = "",
-    val avatarId: Int? = null,   // 백엔드 Avatar.id 타입에 맞춤 (research.md D9)
+    val avatarId: Int? = null,   // 백엔드 Avatar.id 타입에 맞춤 (research.md R-009)
     val isSaveEnabled: Boolean = false,   // nickname 한글·영문 2자 이상 && avatarId != null (FR-004)
 ) : UiState
 ```
@@ -17,7 +17,7 @@ data class ProfileUiState(
 
 ## 아바타 카탈로그
 
-`avatarId: Int`가 가리키는 12종은 design-system의 새 래스터 자산(research.md D8)이다. 어떤 정수가 어떤 자산에 대응하는지는 백엔드 스키마가 정의하지 않으므로(설명: "id 참조 방식으로 저장"만 명시), 이 매핑은 클라이언트·백엔드가 별도로 합의해야 한다 — `[TBD: 12종 아바타의 id 값 목록과 그 근거(디자이너 지정 순서인지, 백엔드 시드 데이터인지)가 아직 없다]`. 구현 착수 전에 백엔드 팀과 확정한다.
+`avatarId: Int`가 가리키는 12종은 design-system의 새 래스터 자산(research.md R-008)이다. 어떤 정수가 어떤 자산에 대응하는지는 백엔드 스키마가 정의하지 않으므로(설명: "id 참조 방식으로 저장"만 명시), 이 매핑은 클라이언트·백엔드가 별도로 합의해야 한다 — `[TBD: 12종 아바타의 id 값 목록과 그 근거(디자이너 지정 순서인지, 백엔드 시드 데이터인지)가 아직 없다]`. 구현 착수 전에 백엔드 팀과 확정한다.
 
 ## Intent
 

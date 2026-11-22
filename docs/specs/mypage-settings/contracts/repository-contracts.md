@@ -6,7 +6,7 @@
 
 - **구현**: `core:data/repository/ProfileRepositoryImpl` — `datasource/UserRemoteDataSource`(Ktor) 하나만 호출. DataSource는 DTO(`UserResponse`)를 반환하고, `RepositoryImpl`이 `repository/mapper/UserMapper.kt`(`UserResponse.toDomain()`)로 `Profile`로 변환한다(`core:data/README.md` §6·§7).
 - **DI**: `core:data/repository/di/ProfileRepositoryModule.kt` — `@Binds @Singleton`.
-- **선행 의존성**: `HttpClient`의 baseUrl·Bearer 인증 부착은 이 계약이 전제만 하고 구현하지 않는다(research.md D11).
+- **선행 의존성**: `HttpClient`의 baseUrl·Bearer 인증 부착은 이 계약이 전제만 하고 구현하지 않는다(research.md R-011).
 
 ## `PushNotificationRepository`
 
