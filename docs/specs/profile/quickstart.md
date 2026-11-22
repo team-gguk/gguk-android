@@ -2,7 +2,7 @@
 
 Phase 1 산출물. 이 기능이 엔드투엔드로 동작함을 확인하는 절차만 담는다. 상태·계약의 정의는 [`data-model.md`](data-model.md)·[`contracts/`](contracts/)에 있다.
 
-> **이번 범위의 "엔드투엔드"**: 화면 → ViewModel → UseCase → Repository → **꾹 서버**까지다. 로컬 DataStore는 그 응답의 캐시로 남는다([research.md D36](research.md#d36-원격-연동-착수--원천은-서버-로컬-datastore는-캐시)). 여전히 확인할 수 없는 항목은 §5에 모았다.
+> **이번 범위의 "엔드투엔드"**: 화면 → ViewModel → UseCase → Repository → **꾹 서버**까지다. 로컬 DataStore는 그 응답의 캐시로 남는다([research.md R-036](research.md#r-036-원격-연동-착수--원천은-서버-로컬-datastore는-캐시)). 여전히 확인할 수 없는 항목은 §5에 모았다.
 
 ## 선행 조건
 
@@ -20,15 +20,15 @@ Phase 1 산출물. 이 기능이 엔드투엔드로 동작함을 확인하는 �
 ./gradlew :app:assembleQaDebug                        # 빌드 최소선 (헌법 §품질 게이트)
 ```
 
-- `:core:data:test`가 이번 개정에서 가장 많이 늘어난다 — `MockEngine`으로 봉투 해제·DTO 매핑·`401 USER_NOT_REGISTERED` 처리·등록/수정 분기·**원격 실패 시 캐시 불변**을 덮는다([D43](research.md#d43-테스트-범위--mockengine-기반-데이터-레이어-테스트를-더한다)). 이 다섯은 네트워크 없이 도는 테스트이므로 서버 상태와 무관하게 항상 실행할 수 있다.
-- **`:feature:splash`와 `UserRemoteDataSourceImplTest`는 회귀 확인이다.** 이번 개정은 이 feature가 처음으로 **이미 머지된 다른 feature의 데이터 계층을 고친다** — `UserApiService`·`UserRemoteDataSource`(+`Impl`)가 그것이다([D49](research.md#d49-develop-통합-재대조--user-태그-엔드포인트의-소유자는-userapiservice-하나다)). 진입 판정이 깨지면 사용자가 온보딩에 갇히거나 이미 가입한 채로 온보딩을 다시 본다. **`hasProfile()`이 성공 본문 스키마에 의존하지 않는다**는 사실이 특히 중요하다 — develop의 `{"data":{"id":1}}` 픽스처가 지키던 것이고, 그 느슨함은 실수가 아니라 계약이다.
+- `:core:data:test`가 이번 개정에서 가장 많이 늘어난다 — `MockEngine`으로 봉투 해제·DTO 매핑·`401 USER_NOT_REGISTERED` 처리·등록/수정 분기·**원격 실패 시 캐시 불변**을 덮는다([R-043](research.md#r-043-테스트-범위--mockengine-기반-데이터-레이어-테스트를-더한다)). 이 다섯은 네트워크 없이 도는 테스트이므로 서버 상태와 무관하게 항상 실행할 수 있다.
+- **`:feature:splash`와 `UserRemoteDataSourceImplTest`는 회귀 확인이다.** 이번 개정은 이 feature가 처음으로 **이미 머지된 다른 feature의 데이터 계층을 고친다** — `UserApiService`·`UserRemoteDataSource`(+`Impl`)가 그것이다([R-049](research.md#r-049-develop-통합-재대조--user-태그-엔드포인트의-소유자는-userapiservice-하나다)). 진입 판정이 깨지면 사용자가 온보딩에 갇히거나 이미 가입한 채로 온보딩을 다시 본다. **`hasProfile()`이 성공 본문 스키마에 의존하지 않는다**는 사실이 특히 중요하다 — develop의 `{"data":{"id":1}}` 픽스처가 지키던 것이고, 그 느슨함은 실수가 아니라 계약이다.
 - 로컬 `lintDebug`는 JBR 이슈로 데몬이 죽을 수 있다. 실패해도 코드 문제로 단정하지 않고, 검증이 수행된 것으로도 보지 않는다(헌법 §검증 장치의 한계).
 
 ## 2. 서버 계약 재확인
 
 서버 문서는 언제든 바뀔 수 있다. 계약을 의심할 일이 생기면 [API 계약](contracts/profile-api-contract.md)의 스키마를 다시 조회해 대조한다.
 
-**이 재조회가 사실을 뒤집은 것이 세 번째다** — `avatar.color`의 `enum` 확정(4.0.0), 옛 트리 대조(4.3.0), 그리고 `nickname.pattern`에서 공백이 빠진 것(5.1.0, [D52](research.md#d52-서버-문서-재조회2026-08-31--닉네임-pattern에서-공백이-빠졌다)). 착수 직전에 한 번 돌리는 값이 실측으로 증명됐다. **API 문서뿐 아니라 `:core:data` 트리도 함께 대조한다.**
+**이 재조회가 사실을 뒤집은 것이 세 번째다** — `avatar.color`의 `enum` 확정(4.0.0), 옛 트리 대조(4.3.0), 그리고 `nickname.pattern`에서 공백이 빠진 것(5.1.0, [R-052](research.md#r-052-서버-문서-재조회2026-08-31--닉네임-pattern에서-공백이-빠졌다)). 착수 직전에 한 번 돌리는 값이 실측으로 증명됐다. **API 문서뿐 아니라 `:core:data` 트리도 함께 대조한다.**
 
 ```bash
 S=".claude/skills/mino-plan/scripts/openapi_digest.py"
@@ -39,7 +39,7 @@ python3 "$S" show "$DOC" /api/v1/users:post /api/v1/users/me:get /api/v1/users/m
 
 계약이 달라져 있으면 이 문서가 아니라 **API 계약과 plan을 먼저 고친다.**
 
-**같은 시점에 `:core:data` 트리도 훑는다** — 여러 feature가 이 모듈을 동시에 넓히고 있어, 만들려던 타입이 이미 있을 수 있다. `MinoResponse<T>`가 실제로 그랬고([D47](research.md#d47-develop-재대조--420의-대조가-옛-트리를-근거로-했다)), 그다음엔 **엔드포인트 자체**가 그랬다 — splash-screen이 `UserApiService`로 `GET /api/v1/users/me`를 먼저 쓰고 있었다([D49](research.md#d49-develop-통합-재대조--user-태그-엔드포인트의-소유자는-userapiservice-하나다)).
+**같은 시점에 `:core:data` 트리도 훑는다** — 여러 feature가 이 모듈을 동시에 넓히고 있어, 만들려던 타입이 이미 있을 수 있다. `MinoResponse<T>`가 실제로 그랬고([R-047](research.md#r-047-develop-재대조--420의-대조가-옛-트리를-근거로-했다)), 그다음엔 **엔드포인트 자체**가 그랬다 — splash-screen이 `UserApiService`로 `GET /api/v1/users/me`를 먼저 쓰고 있었다([R-049](research.md#r-049-develop-통합-재대조--user-태그-엔드포인트의-소유자는-userapiservice-하나다)).
 
 ```bash
 python3 "$S" index "$DOC" --tag user     # 이 feature가 쓰는 오퍼레이션의 태그
@@ -64,7 +64,7 @@ grep -rn "api/v1/users" core/data/src/main --include=*.kt   # 그 경로를 이�
 - **진입 직후 프리뷰가 기본 아바타를 드러낸다**(FR-015). 상단 썸네일이 그리드 12칸 어느 것과도 다른 그림이어야 하며, 두 그림이 같아 보이면 에셋이 잘못 들어간 것이다(TS-022).
 - **평상시와 오류 프리뷰의 안내 문구가 서로 달라야 한다**(FR-011). 평상시 `최대 15자까지 입력할 수 있어요.`, 오류 시 `한글·영문 2글자 이상을 입력해주세요.`이며 두 문구가 동시에 보이지 않는다(TS-025).
 
-- 마이페이지 진입(뒤로가기 **노출**)과 온보딩 진입(뒤로가기 **숨김**)을 각각 한 장씩 둔다 — FR-010의 차이가 프리뷰만으로 드러나야 한다([D29](research.md#d29-온보딩-진입에서-뒤로가기를-노출하지-않는다)).
+- 마이페이지 진입(뒤로가기 **노출**)과 온보딩 진입(뒤로가기 **숨김**)을 각각 한 장씩 둔다 — FR-010의 차이가 프리뷰만으로 드러나야 한다([R-029](research.md#r-029-온보딩-진입에서-뒤로가기를-노출하지-않는다)).
 
 ## 4. 기기·에뮬레이터 실전 확인
 
@@ -90,20 +90,20 @@ adb shell am start -n com.mino.gguk.qa/team.mino.feature.profile.ProfileActivity
 
 | # | 조작 | 기대 | 근거 |
 |---|---|---|---|
-| 1 | 앱 데이터를 지우고 `onboarding` 진입 | 프리필 없이 빈 상태. `저장`·`지우기` 비활성, **상단 바에 뒤로가기 버튼이 없다** | TS-001, [D29](research.md#d29-온보딩-진입에서-뒤로가기를-노출하지-않는다) |
-| 2 | 진입 직후 로그캣 | `GET /api/v1/users/me`가 `401`(`USER_NOT_REGISTERED`)로 끝나고 **오류 스낵바가 뜨지 않는다** | [D38](research.md#d38-등록수정-분기--서버에-직접-묻고-캐시가-그-답을-들고-있는다)·[D39](research.md#d39-repository-표면--observeprofile--refreshprofile--saveprofile-세-멤버) |
+| 1 | 앱 데이터를 지우고 `onboarding` 진입 | 프리필 없이 빈 상태. `저장`·`지우기` 비활성, **상단 바에 뒤로가기 버튼이 없다** | TS-001, [R-029](research.md#r-029-온보딩-진입에서-뒤로가기를-노출하지-않는다) |
+| 2 | 진입 직후 로그캣 | `GET /api/v1/users/me`가 `401`(`USER_NOT_REGISTERED`)로 끝나고 **오류 스낵바가 뜨지 않는다** | [R-038](research.md#r-038-등록수정-분기--서버에-직접-묻고-캐시가-그-답을-들고-있는다)·[R-039](research.md#r-039-repository-표면--observeprofile--refreshprofile--saveprofile-세-멤버) |
 | 3 | 시스템 back 제스처 | 화면이 닫히지 않는다 | EC-001 |
 | 4 | `민` 입력 | 필드 오류 + `한글·영문 2글자 이상을 입력해주세요.`, `저장` 비활성 | TS-012 |
 | 5 | `minho`로 수정 후 3번째 아바타 탭 | 오류가 사라지고 두 버튼 활성. 상단 썸네일이 3번으로 바뀐다 | TS-014·TS-016·TS-003 |
 | 6 | `저장` 탭 | **`POST /api/v1/users`가 `201`로 끝나고** 화면이 닫힌다. 요청 본문의 `avatar.color`가 **`"orange"`**(3번째 아바타의 색)다 | FR-007, [API 계약 §2 아바타 값 표](contracts/profile-api-contract.md) |
 | 7 | 저장 직후 `edit` 재진입 | 저장한 닉네임·아바타가 프리필된다 | TS-008, FR-006 |
-| 8 | 개인방 확인 | `POST /api/v1/users`가 개인방(`내 장소`)을 함께 만들었다. **프로필 화면은 방 API를 호출하지 않지만**, 방 목록이 실서버로 붙어 있어(`GET /api/v1/rooms`) **`:feature:sharereceiver`의 방 선택 시트를 열면 `내 장소`가 보인다** — 그것으로 확인한다([D47](research.md#d47-develop-재대조--420의-대조가-옛-트리를-근거로-했다)) | FR-008, [D17](research.md#d17-개인방내-장소-생성--서버가-등록과-함께-처리한다확정) |
+| 8 | 개인방 확인 | `POST /api/v1/users`가 개인방(`내 장소`)을 함께 만들었다. **프로필 화면은 방 API를 호출하지 않지만**, 방 목록이 실서버로 붙어 있어(`GET /api/v1/rooms`) **`:feature:sharereceiver`의 방 선택 시트를 열면 `내 장소`가 보인다** — 그것으로 확인한다([R-047](research.md#r-047-develop-재대조--420의-대조가-옛-트리를-근거로-했다)) | FR-008, [R-017](research.md#r-017-개인방내-장소-생성--서버가-등록과-함께-처리한다확정) |
 
 ### 4-2. 수정 경로 (마이페이지)
 
 | # | 조작 | 기대 | 근거 |
 |---|---|---|---|
-| 9 | `edit` 진입 | 캐시 값이 즉시 프리필되고, `GET /api/v1/users/me`가 `200`으로 끝나면 서버 값으로 한 번 더 정렬된다([D45](research.md#d45-프리필과-갱신의-순서--캐시로-먼저-채우고-갱신이-성공하면-조건부로-한-번-더)). **진입 직후 닉네임을 타이핑하면 갱신이 그것을 덮어쓰지 않는다** | FR-006 |
+| 9 | `edit` 진입 | 캐시 값이 즉시 프리필되고, `GET /api/v1/users/me`가 `200`으로 끝나면 서버 값으로 한 번 더 정렬된다([R-045](research.md#r-045-프리필과-갱신의-순서--캐시로-먼저-채우고-갱신이-성공하면-조건부로-한-번-더)). **진입 직후 닉네임을 타이핑하면 갱신이 그것을 덮어쓰지 않는다** | FR-006 |
 | 10 | 7번째 아바타 탭 | 썸네일이 7번으로 바뀐다. `checked`가 7번만 참이고 3번은 거짓(`uiautomator dump`) | TS-004, TS-019 |
 | 11 | `지우기` 탭 | 닉네임 비고 아바타 해제, 썸네일이 기본 아바타로, 두 버튼 비활성 | TS-015 |
 | 12 | 닉네임만 바꿔 저장 | **`PATCH /api/v1/users/me`가 `200`**. 이전 아바타가 유지되고 `avatar.color`가 그 아바타의 색으로 함께 나간다(부분 전송을 하지 않는다) | FR-007, FR-009 |
@@ -119,9 +119,9 @@ adb shell am start -n com.mino.gguk.qa/team.mino.feature.profile.ProfileActivity
 |---|---|---|---|
 | 18 | 비행기 모드에서 `저장` 탭 | 스낵바로 실패를 알리고 **화면이 닫히지 않으며 입력값이 그대로 남는다** | FR-012, TS-006, EC-003·EC-007, SC-006 |
 | 19 | 비행기 모드를 끄고 다시 `저장` | 다시 채워 넣지 않고 그대로 성공한다 | SC-006 |
-| 20 | ~~16자 이상 닉네임으로 저장~~ | **이 경로는 plan 5.1.0에서 사라졌다.** 클라이언트가 16번째 글자를 받지 않으므로 16자 이상 닉네임을 서버에 보낼 수 없다. 2026-08-28에 관측한 `400`은 기록으로 남고, 상한 검증은 §4-5로 옮긴다 | [D51](research.md#d51-닉네임-15자-상한의-강제-지점--viewmodel이-자른다) |
+| 20 | ~~16자 이상 닉네임으로 저장~~ | **이 경로는 plan 5.1.0에서 사라졌다.** 클라이언트가 16번째 글자를 받지 않으므로 16자 이상 닉네임을 서버에 보낼 수 없다. 2026-08-28에 관측한 `400`은 기록으로 남고, 상한 검증은 §4-5로 옮긴다 | [R-051](research.md#r-051-닉네임-15자-상한의-강제-지점--viewmodel이-자른다) |
 | 21 | 느린 네트워크에서 `저장`을 연타 | 요청이 **한 번만** 나간다. `isSaving` 동안 두 번째 인텐트가 무시된다 | UX-003, EC-004 |
-| 22 | 비행기 모드에서 `edit` 진입 | 캐시 값이 프리필되고 갱신 실패 스낵바가 뜬다. 화면은 그대로 쓸 수 있다 | [D39](research.md#d39-repository-표면--observeprofile--refreshprofile--saveprofile-세-멤버) |
+| 22 | 비행기 모드에서 `edit` 진입 | 캐시 값이 프리필되고 갱신 실패 스낵바가 뜬다. 화면은 그대로 쓸 수 있다 | [R-039](research.md#r-039-repository-표면--observeprofile--refreshprofile--saveprofile-세-멤버) |
 
 - 20번은 4.x에서 **결과를 문서에 되먹이는 항목**이었고 T083이 `400`으로 채웠다. 5.1.0에서 그 경로 자체가 닫혔으므로 되먹일 것이 남지 않았다.
 
@@ -146,7 +146,7 @@ adb shell am start -n com.mino.gguk.qa/team.mino.feature.profile.ProfileActivity
 |---|---|---|---|
 | 27 | `onboarding`으로 진입해 상단 썸네일과 그리드 12칸을 비교 | 썸네일의 그림이 **12칸 어느 것과도 같지 않다** | FR-015, TS-022 |
 | 28 | 닉네임만 넣고 아바타를 고르지 않은 채 저장 | `POST`의 `avatar.color`가 **`gray`** 로 나간다. `red`(목록 첫 항목)가 나가면 기본 아바타가 12종 중 하나로 바꿔치기된 것이다 | FR-015, EC-002, TS-023, [API 계약 §2](contracts/profile-api-contract.md) |
-| 29 | 28번 뒤 앱을 다시 켜고 `edit`로 진입 | 썸네일이 기본 아바타이고 **아무 칸도 선택되지 않았으며 `지우기`가 비활성**이다 — 서버의 `gray`가 "고르지 않음"으로 복원된다 | FR-005, FR-006, [D53](research.md#d53-기본-아바타의-자리--도메인은-13항목-디자인-시스템-팔레트는-12종-그대로) |
+| 29 | 28번 뒤 앱을 다시 켜고 `edit`로 진입 | 썸네일이 기본 아바타이고 **아무 칸도 선택되지 않았으며 `지우기`가 비활성**이다 — 서버의 `gray`가 "고르지 않음"으로 복원된다 | FR-005, FR-006, [R-053](research.md#r-053-기본-아바타의-자리--도메인은-13항목-디자인-시스템-팔레트는-12종-그대로) |
 | 30 | 아바타를 하나 고른 뒤 저장하고 다시 진입 | 그 칸이 선택 상태로 복원되고 `지우기`가 활성이다 — 29번과 갈려야 한다 | FR-006, TS-008 |
 | 31 | 닉네임에 `민` 입력 | 필드 아래 문구가 `한글·영문 2글자 이상을 입력해주세요.`로 **바뀌고** 오류 색이 된다 | FR-011, TS-012, TS-025 |
 | 32 | 31번에서 `민호`로 고침 | 문구가 `최대 15자까지 입력할 수 있어요.`로 **되돌아가고** 평상시 색이 된다 | FR-011, TS-014 |
@@ -156,7 +156,7 @@ adb shell am start -n com.mino.gguk.qa/team.mino.feature.profile.ProfileActivity
 
 ### 4-4. 스플래시 회귀 — **이번 개정이 남의 feature를 고치기 때문에 필요하다**
 
-`UserApiService`·`UserRemoteDataSource`는 이미 머지된 splash-screen의 진입 게이트가 쓰는 코드다([D49](research.md#d49-develop-통합-재대조--user-태그-엔드포인트의-소유자는-userapiservice-하나다)). 프로필이 잘 돌아도 이 넷이 깨지면 **앱을 켜는 모든 사용자가 영향을 받는다.**
+`UserApiService`·`UserRemoteDataSource`는 이미 머지된 splash-screen의 진입 게이트가 쓰는 코드다([R-049](research.md#r-049-develop-통합-재대조--user-태그-엔드포인트의-소유자는-userapiservice-하나다)). 프로필이 잘 돌아도 이 넷이 깨지면 **앱을 켜는 모든 사용자가 영향을 받는다.**
 
 | # | 조작 | 기대 | 근거 |
 |---|---|---|---|
@@ -173,8 +173,8 @@ adb shell am start -n com.mino.gguk.qa/team.mino.feature.profile.ProfileActivity
 |---|---|---|
 | 앱 전체 반영(TS-011·SC-003)의 육안 확인 | 프로필을 표기하는 다른 화면이 아직 없다 | 마이페이지·코멘트 화면이 생긴 뒤. 지금은 `observeProfile()`의 방출을 단위 테스트로 본다 |
 | 두 진입점의 실제 호출(FR-008·FR-009의 이동 부분)과 `RESULT_OK` 값의 관측 | 온보딩·마이페이지 feature가 없어 결과를 받을 호출자가 없다. `am start`는 결과 코드를 돌려주지 않는다 | 각 feature가 생길 때 |
-| 진입점별 분기(FR-010)의 ViewModel 단위 검증 | JVM 테스트에서 `toRoute`가 항상 `null`을 돌려준다([D31](research.md#d31-viewmodel-단위-테스트는-isreturndefaultvalues로-열고-진입점은-통제하지-않는다)) | 대체 수단이 있다 — `ProfileUiState(entryPoint = ...)`를 직접 세워 검증하고, 실제 동작은 §4가 받는다 |
-| `409 USER_ALREADY_REGISTERED`의 기기 재현 | 캐시가 비었는데 서버에는 유저가 있는 상태를 앱 조작만으로 만들 수 없다(앱 데이터를 지우면 익명 세션도 함께 사라진다) | 서버 쪽에서 상태를 만들어 주거나, `MockEngine` 테스트로 본다([D43](research.md#d43-테스트-범위--mockengine-기반-데이터-레이어-테스트를-더한다)) |
+| 진입점별 분기(FR-010)의 ViewModel 단위 검증 | JVM 테스트에서 `toRoute`가 항상 `null`을 돌려준다([R-031](research.md#r-031-viewmodel-단위-테스트는-isreturndefaultvalues로-열고-진입점은-통제하지-않는다)) | 대체 수단이 있다 — `ProfileUiState(entryPoint = ...)`를 직접 세워 검증하고, 실제 동작은 §4가 받는다 |
+| `409 USER_ALREADY_REGISTERED`의 기기 재현 | 캐시가 비었는데 서버에는 유저가 있는 상태를 앱 조작만으로 만들 수 없다(앱 데이터를 지우면 익명 세션도 함께 사라진다) | 서버 쪽에서 상태를 만들어 주거나, `MockEngine` 테스트로 본다([R-043](research.md#r-043-테스트-범위--mockengine-기반-데이터-레이어-테스트를-더한다)) |
 | `Person10` ↔ `brown` 대응이 **옳은지** | 나머지 11종은 배경 원 색이 디자인 시스템 토큰과 hex 단위로 일치하지만, `Person10`만 대응하는 토큰이 없어 남은 색으로 소거해 배정했다 | 디자인 확인([API 계약 §2](contracts/profile-api-contract.md) 디자인 확인 항목) |
 | 기본 아바타 ↔ `gray` 대응이 **옳은지** | 디자인의 기본 썸네일 배경이 회색이고 서버 `enum`의 남은 값이 `gray` 하나라는 두 사실을 맞춘 것이다. 다른 11종처럼 hex 단위로 대조한 것은 아니다 | 에셋을 내려받을 때 배경 hex를 디자인 시스템의 회색 토큰과 대조한다(§6) |
 
@@ -189,4 +189,4 @@ adb shell am start -n com.mino.gguk.qa/team.mino.feature.profile.ProfileActivity
 | 기본 아바타 에셋 | 상단 썸네일의 그림이 원본과 같은지, 그리고 **목록 첫 항목과 다른 그림인지**. 배경 원의 hex를 디자인 시스템 회색 토큰과 대조해 `gray` 대응 근거를 hex 단위로 굳힌다 | [`2314-95665`](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=2314-95665&m=dev) vs [`2314-95674`](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=2314-95674&m=dev) |
 | 안내 문구 자리 | 평상시·오류 두 상태에서 문구의 **위치·크기·색**이 원본과 같은지. 글자만 갈리고 자리는 그대로여야 한다 | `2314-95662`(평상시) · [`2314-95761`](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=2314-95761&m=dev)(오류 상태 텍스트필드) |
 
-> **오류 문구의 글자는 원본과 다르다.** 원본은 두 상태 모두 `최대 15자까지 입력할 수 있어요.`를 두고 색만 바꾸는데, [spec 4.0.0](spec.md) FR-011이 오류 시 문구를 가르기로 확정했다([D54](research.md#d54-닉네임-안내-문구--평상시와-오류를-다른-문구로-가른다)). **대조에서 이 차이는 위반이 아니라 의도**이며, 자리·크기·색은 원본을 그대로 따른다.
+> **오류 문구의 글자는 원본과 다르다.** 원본은 두 상태 모두 `최대 15자까지 입력할 수 있어요.`를 두고 색만 바꾸는데, [spec 4.0.0](spec.md) FR-011이 오류 시 문구를 가르기로 확정했다([R-054](research.md#r-054-닉네임-안내-문구--평상시와-오류를-다른-문구로-가른다)). **대조에서 이 차이는 위반이 아니라 의도**이며, 자리·크기·색은 원본을 그대로 따른다.
