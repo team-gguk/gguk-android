@@ -2,7 +2,7 @@
 
 **대상 스펙 경로**: `docs/specs/home-deck-exploration`
 
-**계획서**: [plan.md](../plan.md)
+**설계**: [blueprint.md](../blueprint.md)
 
 이 문서는 `:feature:home`이 **밖으로 여는 것**과 화면 내부의 **Intent·SideEffect 계약**을 정한다. 타입 이름과 시그니처까지가 이 문서의 범위이고, 함수 본문은 구현 단계의 몫이다.
 
