@@ -2,7 +2,7 @@
 
 **대상 스펙 경로**: `docs/specs/home-deck-exploration`
 
-**계획서**: [plan.md](./plan.md)
+**설계**: [blueprint.md](./blueprint.md)
 
 > 이 문서는 **현재 상태만** 담는다. 과거 형태를 남기지 않는다.
 

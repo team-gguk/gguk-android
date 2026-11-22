@@ -2,7 +2,7 @@
 
 **대상 스펙 경로**: `docs/specs/home-deck-exploration`
 
-**계획서**: [plan.md](./plan.md)
+**설계**: [blueprint.md](./blueprint.md)
 
 이 문서는 홈 탭이 엔드투엔드로 동작함을 증명하는 **실행 가능한 검증 절차**다. 계약과 데이터 모델의 세부는 [`contracts/`](./contracts/)와 [`data-model.md`](./data-model.md)가 소유한다.
 

@@ -2,7 +2,7 @@
 
 **대상 스펙 경로**: `docs/specs/home-deck-exploration`
 
-**계획서**: [plan.md](../plan.md)
+**설계**: [blueprint.md](../blueprint.md)
 
 ---
 
