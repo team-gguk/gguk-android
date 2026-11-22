@@ -2,9 +2,9 @@
 
 **대상 스펙 경로**: `docs/specs/shared-link-receiver`
 
-**명세서**: [spec.md](./spec.md) · **계획**: [plan.md](./plan.md)
+**명세서**: [spec.md](./spec.md) · **계획**: [blueprint.md](./blueprint.md)
 
-이 문서는 [plan.md](./plan.md)에 종속된 부속 산출물이며 독자 버전을 갖지 않는다. 현재 설계 상태만 담는다.
+이 문서는 [blueprint.md](./blueprint.md)에 종속된 부속 산출물이며 독자 버전을 갖지 않는다. 현재 설계 상태만 담는다.
 
 레이어별 자리는 [`core/domain/README.md`](../../../core/domain/README.md) §5와 [`core/data/README.md`](../../../core/data/README.md) §3이 소유한다. 이 문서는 **이 feature가 더하는 타입**만 정의한다.
 

@@ -2,7 +2,7 @@
 
 **대상 스펙 경로**: `docs/specs/shared-link-receiver`
 
-**명세서**: [spec.md](./spec.md) · **계획**: [plan.md](./plan.md)
+**명세서**: [spec.md](./spec.md) · **계획**: [blueprint.md](./blueprint.md)
 
 이 문서는 기능이 엔드투엔드로 동작함을 증명하는 **실행 가능한 검증 시나리오**다. 계약과 데이터 모델의 세부는 복제하지 않고 링크로 지목한다.
 

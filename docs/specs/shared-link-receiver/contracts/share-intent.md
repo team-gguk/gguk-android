@@ -2,7 +2,7 @@
 
 **대상 스펙 경로**: `docs/specs/shared-link-receiver`
 
-**명세서**: [spec.md](../spec.md) · **계획**: [plan.md](../plan.md)
+**명세서**: [spec.md](../spec.md) · **계획**: [blueprint.md](../blueprint.md)
 
 이 feature가 **외부 세계에 노출하는 유일한 표면**이다. 다른 앱과 OS가 이 계약을 통해 꾹을 호출한다.
 
