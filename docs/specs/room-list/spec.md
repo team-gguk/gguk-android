@@ -1,24 +1,16 @@
-# 스펙 명세서: 방 리스트 탭 (Room List Tab)
-
-**대상 스펙 경로**: `docs/specs/room-list`
-
-**기준 PRD 버전**: 5.0.0
-
-**최초 작성일**: 2026-08-17
-
-**최종 수정일**: 2026-08-24
-
-**상태**: CREATED
-
-**버전**: 2.1.5
-
-**입력**: 사용자 설명: "룸 리스트 지금 prd 변경으로 스펙 재업로드가 필요해! 다시 /mino-spec https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=2370-114745&m=dev https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=2661-157242&m=dev https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=2661-157338&m=dev https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=2661-157259&m=dev https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=2392-123138&m=dev https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=2661-158108&m=dev https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=2661-159182&m=dev https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=2661-158125&m=dev" (2026-08-24, PRD 4.2.0→5.0.0 개정 반영 재검증: PRD diff(commit c6c7fed..8ab1d05) 대조 결과 [SCR-004] 방 리스트 탭 섹션 자체는 요구사항 경계 변경 없음 — 기준 PRD 버전만 갱신. 사용자가 누락 지적한 node-id 2661-158144(003-2-2 half_공동방 1개)는 사용자 확인 후 유지)
-
 ---
+version: 1.0.0
+status: created
+based_on:
+  prd: { version: 1.0.0, items: [SCR-004, SYS-004, SYS-009] }
+created: 2026-11-22
+updated: 2026-11-22
+---
+# 스펙: 방 리스트 탭 (Room List Tab)
 
-## 1. 유저 시나리오 (User Scenarios)
+## 1. 사용자 시나리오
 
-### 유저 플로우 1 - 지도 & 3단 바텀시트 탐색
+### US1. 지도 & 3단 바텀시트 탐색
 방 리스트 탭에 진입한 사용자가 지도 위 마커로 자신이 속한 모든 방의 장소를 훑어보고, 바텀시트를 드래그해 방 목록의 밀도를 조절한다.
 
 **Figma**: [003-1-1 peek](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=2661-157242&m=dev) · [003-2-1 peek](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=2661-158108&m=dev) · [003-1-2 half(Default)](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=2661-157338&m=dev) · [003-2-2 half_공동방 1개(Default)](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=2661-158144&m=dev) · [003-2-2-1 half_공동방 N개(Default)](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=2661-159182&m=dev)
@@ -35,7 +27,7 @@
 
 **테스트 시나리오**
 
-| ID | 시나리오 | Given | When | Then | 관련 FR |
+| ID | 시나리오 | Given | When | Then | 관련 요구사항 |
 |---|---|---|---|---|---|
 | TS-001 | 진입 시 Half 기본값 | 방 리스트 탭 미진입 상태, 공동방 0개 | 방 리스트 탭 선택 | 지도가 초기화되고 시트가 256dp Half 상태로 표출된다 | FR-001 |
 | TS-002 | 공동방 0개일 때 Half 높이 | 공동방 0개, 개인방만 존재 | 방 리스트 탭 진입 | 시트 높이가 256dp로 표출된다 | FR-002 |
@@ -48,7 +40,7 @@
 
 **엣지 케이스**
 
-| ID | 상황 | 처리 | 관련 FR |
+| ID | 상황 | 처리 | 관련 요구사항 |
 |---|---|---|---|
 | EC-001 | 저장된 장소가 하나도 없음(개인방만 있고 장소 미저장) | 지도에는 마커가 없고, 시트에는 개인방 카드만 장소 0개 상태로 표시된다 | FR-001 |
 | EC-002 | 위치 권한 거부 | [SYS-004] Flow A를 따라 기본 디폴트 좌표를 중심점으로 지도를 초기화한다 | FR-001 |
@@ -57,7 +49,7 @@
 
 ---
 
-### 유저 플로우 2 - 방 목록 조회 및 방 상세 진입 (Full)
+### US2. 방 목록 조회 및 방 상세 진입 (Full)
 사용자가 `Full`로 승격한 시트에서 자신이 속한 모든 방을 정렬해 훑어보고, 원하는 방을 선택해 상세로 이동한다.
 
 **Figma**: [003-1-3_방 리스트 full_개인방만 존재](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=2661-157259&m=dev) · [003-2-3 full](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=2661-158125&m=dev)
@@ -72,7 +64,7 @@
 
 **테스트 시나리오**
 
-| ID | 시나리오 | Given | When | Then | 관련 FR |
+| ID | 시나리오 | Given | When | Then | 관련 요구사항 |
 |---|---|---|---|---|---|
 | TS-006 | 개인방 최상단 고정 | 공동방 1개 이상 보유 | Full 시트로 방 카드 목록 조회 | 개인방(`내 장소`) 카드가 목록 최상단에 고정 표시된다 | FR-004 |
 | TS-007 | 정렬 변경 | Full 시트로 방 카드 목록 조회 중 | 정렬 칩 '최근 저장 순' 선택 | 개인방은 고정된 채 공동방 목록이 최근 저장 순으로 재정렬된다 | FR-005 |
@@ -80,13 +72,13 @@
 
 **엣지 케이스**
 
-| ID | 상황 | 처리 | 관련 FR |
+| ID | 상황 | 처리 | 관련 요구사항 |
 |---|---|---|---|
 | EC-003 | 공동방이 하나도 없는 상태에서 Full 진입 | 개인방 카드와 [SYS-009] Ghost Card(`공동방 만들기`)만 목록에 표시된다 | FR-004 |
 
 ---
 
-### 유저 플로우 3 - 신규 공동방 생성
+### US3. 신규 공동방 생성
 사용자가 방 리스트 시트 상단의 [+] 버튼으로 새 공동방을 만든다.
 
 **진입 조건**: 방 리스트 탭에 진입한 상태다(시트 상태 무관).
@@ -99,19 +91,19 @@
 
 **테스트 시나리오**
 
-| ID | 시나리오 | Given | When | Then | 관련 FR |
+| ID | 시나리오 | Given | When | Then | 관련 요구사항 |
 |---|---|---|---|---|---|
 | TS-009 | 신규 공동방 생성 완료 | 방 리스트 탭 진입 상태 | [+] 클릭 → 방 이름만 입력 → [완료] | 공동방이 생성되고 해당 방의 방 상세로 이동한다 | FR-007 |
 
 **엣지 케이스**
 
-| ID | 상황 | 처리 | 관련 FR |
+| ID | 상황 | 처리 | 관련 요구사항 |
 |---|---|---|---|
 | EC-004 | 방 이름을 입력하지 않고 완료 시도 | [SYS-001] Flow B를 따라 CTA가 비활성 상태로 유지되어 생성되지 않는다 | FR-007 |
 
 ---
 
-### 유저 플로우 4 - 공동방 생성 유도 (Nudge & Ghost Card)
+### US4. 공동방 생성 유도 (Nudge & Ghost Card)
 공동방이 하나도 없는 사용자에게 첫 공동방 생성을 유도한다.
 
 **진입 조건**: 사용자의 공동방 개수가 0개다.
@@ -125,7 +117,7 @@
 
 **테스트 시나리오**
 
-| ID | 시나리오 | Given | When | Then | 관련 FR |
+| ID | 시나리오 | Given | When | Then | 관련 요구사항 |
 |---|---|---|---|---|---|
 | TS-010 | 공동방 0개 진입 시 Nudge 자동 표출 | 공동방 0개 상태 | 방 리스트 탭 진입 | Nudge 바텀시트가 자동으로 표출된다 | FR-008 |
 | TS-011 | Nudge 닫은 뒤 Ghost Card 유지 | Nudge 표출 상태 | [나중에 만들래요] 클릭 | 시트가 닫히고 방 리스트 하단에 Ghost Card가 노출된다 | FR-009 |
@@ -134,14 +126,14 @@
 
 **엣지 케이스**
 
-| ID | 상황 | 처리 | 관련 FR |
+| ID | 상황 | 처리 | 관련 요구사항 |
 |---|---|---|---|
 | EC-005 | Nudge를 닫은 직후 같은 세션에서 탭 재진입 | 공동방이 0개인 동안은 재진입할 때마다 Nudge가 다시 표출된다(세션당 1회로 제한하지 않음) | FR-008 |
 
 ---
 
-## 2. 요구사항 (Requirements)
-### 2.1 기능적 요구사항 (Functional Requirements)
+## 2. 요구사항
+### 기능 요구사항
 
 - **FR-001**: 시스템은 반드시 방 리스트 탭 진입 시 [SYS-004]로 지도를 초기화하고(위치 권한이 아직 없을 때만 이 시점에 요청한다 — [SCR-003] 홈 탭 `가까운순` 전환 또는 [SCR-008] 마이페이지 위치 스위치에서 이미 허용됐다면 다시 묻지 않는다) 내가 속한 모든 방의 장소 마커를 표시하며, 바텀시트를 보유한 공동방 개수에 따른 고정 높이의 `Half` 상태로 표출해야 한다(진입 기본값, 높이 값은 FR-002 참고). 단, [SCR-005] 방 상세에서 [X]로 복귀한 경우는 이 진입 기본값 대신 `room-detail` spec FR-004의 상태 유지 규칙(방 상세 `Half`→방 리스트 `Half`, `Full`→`Full`)을 따른다. 사용자는 시트를 위/아래로 드래그해 `Peek`(88dp, 바텀 네비게이션 높이 제외)·`Full` 상태로 전환할 수 있다. (근거: PRD [SCR-004] Flow A, 「3단 바텀시트」·「지연 권한 요청」 정의, [SYS-004] Flow A; 담당자 확인 2026-08-17, PRD 4.1.0 갱신 반영 2026-08-18; Figma [003-1-1 peek](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=2661-157242&m=dev)·[003-2-1 peek](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=2661-158108&m=dev))
 - **FR-002**: 시스템은 반드시 바텀시트가 `Half`로 전환될 때 보유한 공동방 개수에 따라 고정 높이를 다르게 적용해야 한다 — 공동방 0개(개인방만): 256dp, 공동방 1개: 360dp, 공동방 2개 이상: 380dp(3번째 카드부터 스크롤 어포던스로 잘려 보임). (근거: PRD 「3단 바텀시트」[SCR-004] 정의; Figma [003-1-2 half(Default)](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=2661-157338&m=dev)·[003-2-2 half_공동방 1개(Default)](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=2661-158144&m=dev)·[003-2-2-1 half_공동방 N개(Default)](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=2661-159182&m=dev))
@@ -155,28 +147,28 @@
 - **FR-010**: 시스템은 반드시 공동방이 1개 이상 존재하면 Nudge와 Ghost Card를 모두 노출하지 않아야 한다. (근거: PRD [SYS-009] Flow D 해제 조건)
 - **FR-011**: 시스템은 반드시 `Peek`/`Half` 상태에서 지도 상단에 정렬 드롭다운과 카테고리 칩(전체/카페/음식점)을 제공하고, 선택에 따라 지도 위 마커를 필터링해야 한다. (근거: PRD [SCR-004] Flow A)
 
-### 2.2 핵심 UX 규칙 (Core UX Rules)
+### UX 규칙
 
 - **UX-001**: 바텀시트의 높이는 화면 비율이 아니라 화면·상태별 고정 dp 값을 사용한다 — 기기 화면 크기와 무관하게 동일한 dp 값을 유지한다. (근거: PRD 「3단 바텀시트」 정의)
 - **UX-002**: 시트는 바텀 네비게이션 위로 드래그해 승격하며, `Full` 상태에서는 [SYS-004] 현재 위치 버튼도 함께 숨긴다. (근거: PRD [SYS-004] Flow D)
 - **UX-003**: 공동방 카드가 2개 이상일 때 `Half` 상태의 3번째 카드는 의도적으로 잘려 보이게 표시해 스크롤 가능함을 암시한다. (근거: PRD 「3단 바텀시트」[SCR-004] 정의)
 
-### 2.3 주요 도메인 (Core Domain)
+### 주요 도메인
 
 - **방 리스트 시트 (Room List Sheet)**: 방 리스트 탭의 지도 위에 떠 있는 3단(`Peek`/`Half`/`Full`) 바텀시트. 담기는 콘텐츠가 보유 공동방 개수에 따라 달라지며, 그에 맞춰 `Half` 고정 높이도 달라진다. (Figma: [003-1 방 리스트_개인방만 존재](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=2370-114745&m=dev)·[003-2 방리스트_개인방 + 공동방](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=2392-123138&m=dev))
 - **방 카드 (Room Card)**: 방 목록의 표시 단위. 방 썸네일·이름·설명·장소 개수·멤버 아바타로 구성되며, 개인방은 항상 최상단에 고정된다.
 
 ---
 
-## 3. 범위 (Scope)
-### 3.1 측정 가능한 성과 (Measurable Performance)
+## 3. 범위
+### 성공 기준
 
 - **SC-001**: 방 리스트 탭 진입 후 3초 이내에 지도와 `Peek` 시트가 렌더링된다.
 - **SC-002**: 사용자가 드래그 한 번으로 `Peek`↔`Half`↔`Full` 각 인접 단계를 전환할 수 있다.
 - **SC-003**: 공동방 개수(0/1/2개 이상) 각 케이스에서 `Half` 시트가 PRD에 정의된 고정 dp 값과 어긋나지 않게 렌더링된다.
 - **SC-004**: 공동방이 0개인 사용자의 90% 이상이 Nudge 또는 Ghost Card를 통해 공동방 생성 폼에 도달한다.
 
-### 3.2 비목표 항목 (Out of Scope)
+### 다루지 않는 것
 
 - 공동방 생성/편집 폼 자체의 입력 필드·검증 규칙은 [SYS-001] 관련 spec이 정의한다.
 - 지도 카메라 초기화, 마커 색상 판별 규칙 자체는 [SYS-004]가 정의한다.
@@ -187,7 +179,7 @@
 
 ---
 
-## 4. 가정 (Assumptions)
+## 4. 가정
 
 - 대표 색상·캐릭터 표시 규칙은 [SYS-004] 정의를 그대로 따른다.
 - 카테고리 칩(전체/카페/음식점)의 옵션 값은 저장된 장소 카테고리 기반으로 동적 생성되며, [SCR-005] 방 상세와 동일한 원칙을 따른다.
@@ -197,7 +189,7 @@
 
 ---
 
-## 5. TBD 확인 기록
+## 5. 미정 항목
 
 - Q: Nudge를 닫은 뒤 같은 세션에서 방 리스트 탭을 다시 방문하면 Nudge 바텀시트가 재노출되는가?
   -> A: 재노출된다. 별도의 "닫힘을 기억하는" 상태 저장 없이, 탭에 재진입할 때마다 FR-001에 따라 시트가 항상 `Half` 상태로 새로 표출되고, 그 시점에 공동방이 여전히 0개면 FR-008에 따라 Nudge가 다시 뜬다(세션당 1회로 제한하지 않음). 즉 Nudge만의 특수한 재노출 로직이 아니라, "탭 재진입 시 항상 `Half`로 시작"하는 일반 동작(FR-001)과 "공동방 0개면 Nudge 표출"하는 조건(FR-008·FR-010)이 겹쳐서 나오는 결과다. (담당자 확인 2026-08-17, 진입 기본값이 `Peek`가 아니라 `Half`임을 재확인 — FR-001·§4 가정 갱신)

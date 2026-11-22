@@ -1,6 +1,6 @@
 # 데이터 모델: 방 리스트 탭 (Room List Tab)
 
-**대상 spec**: [spec.md](./spec.md) 2.1.0 · **대상 plan**: [plan.md](./plan.md) · 근거: [research.md](./research.md) D3·D7
+**대상 spec**: [spec.md](./spec.md) 2.1.0 · **대상 plan**: [blueprint.md](./blueprint.md) · 근거: [research.md](./research.md) R-003·R-007
 
 이 문서는 현재 설계 상태만 담는다(개정 시 대체). 실제 필드 목록은 구현 단계에서 API 계약이 확정되면 좁혀질 수 있다.
 
@@ -50,7 +50,7 @@ data class RoomMemberSummary(
 ```
 
 - PRD 「방 멤버 아바타」정의(4명 이하: 전부 표시·카운터 없음 / 5명 이상: 아바타 3개+카운터). `visibleAvatarUrls`가 4개면 카운터 없음(0), 3개면 `overflowCount > 0`.
-- **`RoomMember`(room-detail 소유, 혼동 주의)**: 방 카드 미리보기용인 이 타입과 달리, 이름·역할(`isOwner`)·가입일을 포함한 전체 참여자 목록 타입 `RoomMember`는 room-detail이 정의한다([room-detail/data-model.md](../room-detail/data-model.md), [research.md D15](./research.md)). 두 타입을 서로 파생시키지 않는다 — 응답 출처(카드 목록 API vs 멤버 목록 API)가 다르다.
+- **`RoomMember`(room-detail 소유, 혼동 주의)**: 방 카드 미리보기용인 이 타입과 달리, 이름·역할(`isOwner`)·가입일을 포함한 전체 참여자 목록 타입 `RoomMember`는 room-detail이 정의한다([room-detail/data-model.md](../room-detail/data-model.md), [research.md R-015](./research.md)). 두 타입을 서로 파생시키지 않는다 — 응답 출처(카드 목록 API vs 멤버 목록 API)가 다르다.
 
 ### `RoomListSortOption` (enum) — [FR-005], `Full` 상태 방 카드 정렬
 
@@ -64,7 +64,7 @@ enum class RoomListSortOption { ALL, RECENTLY_SAVED, MOST_COMMENTED }
 enum class MapMarkerSortOption { ALL, GGUK_PICK, LATEST, NEARBY, MOST_COMMENTED }
 ```
 
-- `RoomListSortOption`과 통합하지 않는 이유는 [research.md D7](./research.md).
+- `RoomListSortOption`과 통합하지 않는 이유는 [research.md R-007](./research.md).
 
 ### `PlaceCategoryFilter` (enum) — [FR-011]
 
@@ -86,7 +86,7 @@ enum class PlaceCategoryFilter { ALL, CAFE, RESTAURANT }
 enum class BottomSheetLevel { PEEK, HALF, FULL }
 ```
 
-- **EC-007(방 상세 `[X]` 복귀 시 시트 상태 유지)은 시작 인자가 아니라 NavHost 백스택 보존으로 자연히 해결된다** — 방 상세([SCR-005])가 `:feature:room` 내부 nested Route(`RoomDetailMain`)가 되면서([room-list/research.md D13](./research.md)), `RoomListMain`은 방 상세 진입 중에도 백스택에 그대로 남아 있고 그 화면의 `RoomListViewModel`(및 `sheetLevel`)도 NavHost가 보존한다. 별도 `sheetLevelOverride` 시작 인자나 result 계약이 필요 없다(2026-08-20 plan 1.2.0 설계였던 `sheetLevelOverride: BottomSheetLevel?` 시작 인자는 이 재검토로 폐기됐다). 실제 `RoomListUiState` 필드·Intent·SideEffect·상태 전이 규칙은 [contracts/room-list-main-contract.md](./contracts/room-list-main-contract.md) 참조.
+- **EC-007(방 상세 `[X]` 복귀 시 시트 상태 유지)은 시작 인자가 아니라 NavHost 백스택 보존으로 자연히 해결된다** — 방 상세([SCR-005])가 `:feature:room` 내부 nested Route(`RoomDetailMain`)가 되면서([room-list/research.md R-013](./research.md)), `RoomListMain`은 방 상세 진입 중에도 백스택에 그대로 남아 있고 그 화면의 `RoomListViewModel`(및 `sheetLevel`)도 NavHost가 보존한다. 별도 `sheetLevelOverride` 시작 인자나 result 계약이 필요 없다(2026-08-20 plan 1.2.0 설계였던 `sheetLevelOverride: BottomSheetLevel?` 시작 인자는 이 재검토로 폐기됐다). 실제 `RoomListUiState` 필드·Intent·SideEffect·상태 전이 규칙은 [contracts/room-list-main-contract.md](./contracts/room-list-main-contract.md) 참조.
 
 ---
 
