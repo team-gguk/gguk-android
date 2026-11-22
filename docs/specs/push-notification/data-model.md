@@ -43,9 +43,9 @@ data class PushMessage(
 | `type` | payload `type` → [`PushMessageType`](#1-pushmessagetype) 매핑. 모르는 문자열이면 `null` | EC-008 |
 | `title`·`body` | payload 그대로 | 서버가 완성해 보낸다(spec §4 가정) — 앱은 조립하지 않는다 |
 | `imageUrl` | payload `imageUrl`. 없으면 `null` | `SAVE_FAILED`·`NEARBY_PLACE_SUMMARY`·`ROOM_*`는 항상 `null`([contracts/push-payload-contract.md](contracts/push-payload-contract.md) §1) |
-| `targetId` | 장소 대상 알림은 `pinId`([research.md D2](research.md#d2-장소-대상-알림의-도착지-방은-payload의-pinid로-정한다)), 공동방 대상 알림은 `roomId`. 그 외 `null` | 실제 서버 필드명이 유형마다 다르므로(`pinId`/`roomId`) 파싱이 도메인 모델의 단일 필드로 흡수한다 |
+| `targetId` | 장소 대상 알림은 `pinId`([research.md R-002](research.md#r-002-장소-대상-알림의-도착지-방은-payload의-pinid로-정한다)), 공동방 대상 알림은 `roomId`. 그 외 `null` | 실제 서버 필드명이 유형마다 다르므로(`pinId`/`roomId`) 파싱이 도메인 모델의 단일 필드로 흡수한다 |
 
-`placeId`는 이 모델에 없다 — 도착지 판정에 쓰지 않으므로 도메인으로 올리지 않는다(D2). 파싱 시점에 버린다.
+`placeId`는 이 모델에 없다 — 도착지 판정에 쓰지 않으므로 도메인으로 올리지 않는다(R-002). 파싱 시점에 버린다.
 
 **파싱 책임**: `ParsePushMessageUseCase(data: Map<String, String>): PushMessage`(`core:domain/usecase`)가 `RemoteMessage.data`(Android SDK 타입을 이미 벗겨낸 순수 `Map<String, String>`)를 받아 위 규칙대로 변환한다. 필수 필드(`title`·`body`)가 없으면 예외가 아니라 빈 문자열로 채운다 — 파싱 실패로 알림을 통째로 버리는 대신 EC-008과 같은 "무시" 갈래는 `type == null`로만 표현한다.
 
@@ -90,4 +90,4 @@ interface PushRegistrationRepository {
 }
 ```
 
-서버 API 계약은 [`contracts/push-token-api.md`](contracts/push-token-api.md), 조회·등록을 묶는 구현 구조는 [research.md D5](research.md#d5-토큰-조회등록은-coredata에-기존-인증-제공자-패턴을-그대로-재사용한다)가 소유한다.
+서버 API 계약은 [`contracts/push-token-api.md`](contracts/push-token-api.md), 조회·등록을 묶는 구현 구조는 [research.md R-005](research.md#r-005-토큰-조회등록은-coredata에-기존-인증-제공자-패턴을-그대로-재사용한다)가 소유한다.
