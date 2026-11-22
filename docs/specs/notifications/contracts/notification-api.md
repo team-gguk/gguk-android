@@ -1,6 +1,6 @@
 # 계약: 알림함이 쓰는 서버 API
 
-**대상 스펙**: [spec.md](../spec.md) 7.0.0 · **계획**: [plan.md](../plan.md)
+**대상 스펙**: [spec.md](../spec.md) 7.0.0 · **계획**: [blueprint.md](../blueprint.md)
 
 **근거 문서**: `https://api.gguk.org/api-docs-json` (Team MINO API 1.0.0, 오퍼레이션 29개) · **조회 시점**: 2026-09-04T16:54:22+09:00 *(재조회 — 2026-09-01 조회분과 달라진 곳은 `payload`다)*
 
@@ -48,7 +48,7 @@ pagination: { pageSize: int, page: int, hasNext: bool }
 
 `payload`의 문서 설명은 **"이동 대상 식별자. 장소 대상은 `placeId`와 `pinId`, 방 대상은 `roomId`이며 저장 오류는 `null`이다. 장소 상세는 `pinId`로 연다."**
 
-**이 한 줄이 FR-022의 도착지 판정을 서버로 옮겼다.** 2026-09-01 조회에는 `pinId`가 없어 `placeId`에서 방을 역산하는 설계가 섰으나(구 research D6·D7), 지금은 서버가 핀을 지목해 준다. `placeId`도 함께 오지만 **도착지 판정에는 쓰지 않는다** — push-notification의 payload가 같은 구성이고 그쪽도 `placeId`를 버린다([push-payload-contract](../../push-notification/contracts/push-payload-contract.md)).
+**이 한 줄이 FR-022의 도착지 판정을 서버로 옮겼다.** 2026-09-01 조회에는 `pinId`가 없어 `placeId`에서 방을 역산하는 설계가 섰으나(구 research R-006·R-007), 지금은 서버가 핀을 지목해 준다. `placeId`도 함께 오지만 **도착지 판정에는 쓰지 않는다** — push-notification의 payload가 같은 구성이고 그쪽도 `placeId`를 버린다([push-payload-contract](../../push-notification/contracts/push-payload-contract.md)).
 
 ### 응답 401
 
@@ -59,10 +59,10 @@ pagination: { pageSize: int, page: int, hasNext: bool }
 | spec | 대응 |
 |---|---|
 | FR-001 최신순 | 서버가 정렬해 준다. 클라이언트는 받은 순서를 그대로 쓴다 |
-| FR-003 경과 시간 | `createdAt`에서 클라이언트가 계산([research.md D12](../research.md)) |
-| FR-022 도착지 방 | `payload.pinId` 그대로. 추가 조회가 없다([research.md D6·D7](../research.md)) |
-| FR-004 유형 문구 | `typeLabel` 그대로([research.md D4](../research.md)) |
-| FR-012 썸네일 | `thumbnailUrl` 그대로. 저장 오류만 유형으로 갈라 고정 아이콘을 쓴다([research.md D5](../research.md)) |
+| FR-003 경과 시간 | `createdAt`에서 클라이언트가 계산([research.md R-012](../research.md)) |
+| FR-022 도착지 방 | `payload.pinId` 그대로. 추가 조회가 없다([research.md R-006·R-007](../research.md)) |
+| FR-004 유형 문구 | `typeLabel` 그대로([research.md R-004](../research.md)) |
+| FR-012 썸네일 | `thumbnailUrl` 그대로. 저장 오류만 유형으로 갈라 고정 아이콘을 쓴다([research.md R-005](../research.md)) |
 | FR-014 위치 권한 | 서버가 걸러 내려준다. 클라이언트에 필터가 없다 |
 | FR-018 페이징 | `page` + `hasNext` |
 | FR-019 대표 알림 제외 | `type` enum에 대표 알림 값이 없어 구조적으로 실릴 수 없다 |
@@ -74,8 +74,8 @@ pagination: { pageSize: int, page: int, hasNext: bool }
 
 | API | 5.0.0까지 쓰려던 이유 | 지금 안 쓰는 이유 |
 |---|---|---|
-| `GET /api/v1/rooms` (인자 없이) | 공동방 참가 ①②의 방 썸네일을 `thumbnailList`·`color`로 합성 | spec 6.0.0 FR-012가 「서버가 준 `thumbnailUrl` 한 장」으로 바뀌었다([research.md D5](../research.md)) |
-| `GET /api/v1/rooms?showHasPlaceId=` | `placeId`에서 도착지 방을 역산 | spec 5.0.0 FR-022가 `payload.pinId`를 쓴다([research.md D6·D7](../research.md)) |
+| `GET /api/v1/rooms` (인자 없이) | 공동방 참가 ①②의 방 썸네일을 `thumbnailList`·`color`로 합성 | spec 6.0.0 FR-012가 「서버가 준 `thumbnailUrl` 한 장」으로 바뀌었다([research.md R-005](../research.md)) |
+| `GET /api/v1/rooms?showHasPlaceId=` | `placeId`에서 도착지 방을 역산 | spec 5.0.0 FR-022가 `payload.pinId`를 쓴다([research.md R-006·R-007](../research.md)) |
 | `GET /api/v1/pins/{pinId}` | 후보 방 중 「가장 최근에 저장한 방」 판정 | 같음 |
 
 **알림 탭이 부르는 서버 API는 §1 하나뿐이다.** 목록을 그리는 데도, 알림을 눌러 도착지를 정하는 데도 다른 요청이 없다.
@@ -99,6 +99,6 @@ pagination: { pageSize: int, page: int, hasNext: bool }
 
 ## 4. 대응 API가 없는 요구사항
 
-현재 없다. FR-005의 공동방 참가 ①② → [SCR-005] 방 상세 이동은 1.0.0에서 "화면이 없다"로 이 표에 올라 있었으나, 방 상세 화면과 `RoomDetailRequestHolder`가 저장소에 있어 해소되었다([research.md D10](../research.md)). 이 전환은 `payload.roomId`만 쓰고 추가 API를 부르지 않는다.
+현재 없다. FR-005의 공동방 참가 ①② → [SCR-005] 방 상세 이동은 1.0.0에서 "화면이 없다"로 이 표에 올라 있었으나, 방 상세 화면과 `RoomDetailRequestHolder`가 저장소에 있어 해소되었다([research.md R-010](../research.md)). 이 전환은 `payload.roomId`만 쓰고 추가 API를 부르지 않는다.
 
 요구사항은 모두 **§1 하나**로 덮인다. `index`에서 `일치하는 오퍼레이션 없음`으로 나온 항목은 없다.

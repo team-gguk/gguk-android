@@ -1,6 +1,6 @@
 # 계약: 도메인 레이어 (`:core:domain`)
 
-**대상 스펙**: [spec.md](../spec.md) 7.0.0 · **계획**: [plan.md](../plan.md)
+**대상 스펙**: [spec.md](../spec.md) 7.0.0 · **계획**: [blueprint.md](../blueprint.md)
 
 알림함이 세우는 도메인 계약이다. 기존 `RoomRepository`·`PlaceRepository`와 같은 규약을 따른다 — **`Flow`를 흘리지 않고 실패를 `Result`로 감싸지 않으며**, `MinoDomainException`으로 던지고 취소는 그대로 전파한다.
 
@@ -41,7 +41,7 @@ class ResolveNotificationDestinationUseCase @Inject constructor() {
 
 알림 하나를 실제로 열 화면으로 바꾼다. FR-005·FR-022가 이 안에서 판정된다.
 
-**`suspend`가 아니고 저장소를 주입받지 않는다.** spec 5.0.0에서 `payload`가 도착지 핀을 직접 주므로 조회할 것이 없다 — 유형과 대상만 보는 순수 매핑이다([research.md D8](../research.md)). `ResolvePushDestinationUseCase`(이슈 #275)가 푸시 쪽에서 같은 모양으로 서 있다.
+**`suspend`가 아니고 저장소를 주입받지 않는다.** spec 5.0.0에서 `payload`가 도착지 핀을 직접 주므로 조회할 것이 없다 — 유형과 대상만 보는 순수 매핑이다([research.md R-008](../research.md)). `ResolvePushDestinationUseCase`(이슈 #275)가 푸시 쪽에서 같은 모양으로 서 있다.
 
 ### 판정
 
@@ -50,16 +50,16 @@ class ResolveNotificationDestinationUseCase @Inject constructor() {
 | 대상 | 결과 |
 |---|---|
 | `None`(저장 오류) | `SaveErrorGuide` — 그래프 내부 전환(FR-010) |
-| `Room(roomId)` | `RoomDetail(roomId)` — 호출부가 `RoomDetailRequestHolder`로 배선한다([research.md D10](../research.md)) |
-| `Pin(pinId)` | `PlaceDetail(pinId)` — 호출부가 `PlaceDetailRequestHolder`로 배선한다([research.md D14](../research.md)) |
+| `Room(roomId)` | `RoomDetail(roomId)` — 호출부가 `RoomDetailRequestHolder`로 배선한다([research.md R-010](../research.md)) |
+| `Pin(pinId)` | `PlaceDetail(pinId)` — 호출부가 `PlaceDetailRequestHolder`로 배선한다([research.md R-014](../research.md)) |
 
 `Unreachable`을 두지 않는다. **spec 7.0.0이 대상 소멸 판정을 도착지 화면의 몫으로 옮겼기 때문이다**(spec UX-006·EC-009·EC-010·§3.2). 알림함은 이동 전에 대상이 살아 있는지 되묻지 않으므로, 이 UseCase가 낼 수 있는 갈래는 위 셋뿐이다. push-notification spec EC-010도 같은 결론이다.
 
-> **4.1.1까지 여기 있던 절차가 통째로 사라졌다.** `showHasPlaceId` 조회, 후보 방 필터링, 표시 기준 방 조회, 핀 상세 N+1 병렬 호출, 기본값 판정 다섯 단계가 `payload.pinId` 하나로 대체됐다([research.md D6·D7](../research.md)).
+> **4.1.1까지 여기 있던 절차가 통째로 사라졌다.** `showHasPlaceId` 조회, 후보 방 필터링, 표시 기준 방 조회, 핀 상세 N+1 병렬 호출, 기본값 판정 다섯 단계가 `payload.pinId` 하나로 대체됐다([research.md R-006·R-007](../research.md)).
 
 ### 이 UseCase가 하지 않는 것
 
-- **`recordAccess`를 부르지 않는다.** 「경과일 초기화 확인」은 [SCR-006]의 몫이다([research.md D9](../research.md)).
+- **`recordAccess`를 부르지 않는다.** 「경과일 초기화 확인」은 [SCR-006]의 몫이다([research.md R-009](../research.md)).
 - **표시 기준 방을 읽지 않는다.** spec 5.0.0이 그 판정을 서버로 옮겼다(spec §3.2).
 - **방 선택을 사용자에게 묻지 않는다.** FR-022가 방을 고르는 단계를 금지한다(SC-014).
 - **네트워크를 타지 않는다.** 그래서 EC-011의 중복 탭 방어는 "조회 중 재진입"이 아니라 **이동 요청이 두 번 나가는 것**만 막으면 된다([contracts/notification-ui.md §2](./notification-ui.md)).
@@ -73,7 +73,7 @@ class ResolveNotificationDestinationUseCase @Inject constructor() {
 |---|---|---|
 | — | — | — |
 
-**이 표는 비었다.** 1.0.0은 `RoomRepository.getRooms()` 확장과 `MinoRoomThumbnail`의 `size` 파라미터 둘을 요구했으나, spec 5.0.0(도착지 역산 제거)과 6.0.0(썸네일 합성 제거)이 두 근거를 차례로 없앴다([research.md D5·D6·D7·D13](../research.md)). **이 spec은 기존 모듈의 공개 계약을 바꾸지 않는다.**
+**이 표는 비었다.** 1.0.0은 `RoomRepository.getRooms()` 확장과 `MinoRoomThumbnail`의 `size` 파라미터 둘을 요구했으나, spec 5.0.0(도착지 역산 제거)과 6.0.0(썸네일 합성 제거)이 두 근거를 차례로 없앴다([research.md R-005·R-006·R-007·R-013](../research.md)). **이 spec은 기존 모듈의 공개 계약을 바꾸지 않는다.**
 
 ---
 

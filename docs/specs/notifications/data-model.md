@@ -1,6 +1,6 @@
 # 데이터 모델: 알림함 (Notifications)
 
-**대상 스펙**: [spec.md](./spec.md) 7.0.0 · **계획**: [plan.md](./plan.md)
+**대상 스펙**: [spec.md](./spec.md) 7.0.0 · **계획**: [blueprint.md](./blueprint.md)
 
 이 문서는 현재 설계의 타입만 담는다. 과거 형태는 남기지 않는다.
 
@@ -16,13 +16,13 @@ spec §2.3 「알림」에 대응한다. **읽음 여부 필드가 없다** — 
 |---|---|---|
 | `id` | `String` | 서버 UUID. 목록 키 |
 | `type` | `NotificationType` | 도착지와 썸네일 갈래를 정한다 |
-| `typeLabel` | `String` | 화면에 그대로 그리는 유형 문구. 서버가 완성해 준다([research.md D4](./research.md)) |
+| `typeLabel` | `String` | 화면에 그대로 그리는 유형 문구. 서버가 완성해 준다([research.md R-004](./research.md)) |
 | `targetName` | `String` | 대상 이름(장소명 또는 공동방 이름). 저장 오류는 `잠시 후 다시 시도해주세요` |
-| `thumbnailUrl` | `String?` | 장소 대상 3종의 썸네일. 그 밖의 유형에서는 쓰지 않는다([research.md D5](./research.md)) |
+| `thumbnailUrl` | `String?` | 장소 대상 3종의 썸네일. 그 밖의 유형에서는 쓰지 않는다([research.md R-005](./research.md)) |
 | `target` | `NotificationTarget` | 이동 대상 참조 |
 | `createdAt` | `Instant` | 발생 시각. FR-003의 경과 시간 계산 원천 |
 
-`createdAt`을 `Instant`로 든다. 표기 문자열로 미리 바꾸지 않는 것은 계산 시점을 화면이 정하기 때문이다(EC-005, [research.md D12](./research.md)).
+`createdAt`을 `Instant`로 든다. 표기 문자열로 미리 바꾸지 않는 것은 계산 시점을 화면이 정하기 때문이다(EC-005, [research.md R-012](./research.md)).
 
 ### 1.2 `NotificationType` — 유형 6종
 
@@ -62,12 +62,12 @@ NotificationPage(items: List<Notification>, hasNext: Boolean)
 
 ### 1.5 `NotificationDestination` — 해석된 도착지
 
-[research.md D8](./research.md)의 UseCase가 돌려준다. **알림의 대상 참조와 다르다** — 이쪽은 실제로 열 화면이 정해진 결과다.
+[research.md R-008](./research.md)의 UseCase가 돌려준다. **알림의 대상 참조와 다르다** — 이쪽은 실제로 열 화면이 정해진 결과다.
 
 ```
 sealed interface NotificationDestination
-  PlaceDetail(pinId: String)   — 장소 대상 3종([research.md D14])
-  RoomDetail(roomId: String)   — 공동방 참가 ①②([research.md D10])
+  PlaceDetail(pinId: String)   — 장소 대상 3종([research.md R-014])
+  RoomDetail(roomId: String)   — 공동방 참가 ①②([research.md R-010])
   SaveErrorGuide               — 그래프 내부 전환
 ```
 
@@ -90,7 +90,7 @@ sealed interface NotificationDestination
 | `id` | `String` | `Notification.id` |
 | `typeLabel` | `String` | 그대로 |
 | `targetName` | `String` | 그대로 |
-| `elapsed` | `ElapsedTime` | `createdAt`을 FR-003의 네 구간 중 하나로 끊은 결과([research.md D12](./research.md)). 아래 |
+| `elapsed` | `ElapsedTime` | `createdAt`을 FR-003의 네 구간 중 하나로 끊은 결과([research.md R-012](./research.md)). 아래 |
 | `thumbnail` | `NotificationThumbnail` | 아래 |
 
 ### 2.1.1 `ElapsedTime` — 경과 시간 네 구간
@@ -109,7 +109,7 @@ sealed interface ElapsedTime
 
 **문자열을 화면 모델에 담지 않는 이유**는 둘이다. 문구를 만들려면 문자열 리소스가 필요하고, 그러면 ViewModel이 `Context`를 잡아 UI 문구를 조립하게 된다. 그리고 판정만 순수 함수로 남겨야 SC-005의 경계값 6개를 기기 없이 확인할 수 있다 — `:feature:notifications`에 Robolectric이 없다. 문구는 `NotificationRow`가 이 갈래를 받아 모듈의 `res/values/strings.xml`에서 꺼낸다 — 규칙은 공용이고 표기는 화면이 소유한다. 알림함은 `year`를 쓰지 않는다(연도를 쓰는 코멘트 쪽 때문에 타입이 들고 있을 뿐이다).
 
-`type`과 `target`을 화면 모델에 남기지 않는다. 화면이 하는 일은 행을 그리고 탭을 알리는 것뿐이고, 도착지 판정은 UseCase가 한다(D8). 탭 Intent는 `id`만 싣는다.
+`type`과 `target`을 화면 모델에 남기지 않는다. 화면이 하는 일은 행을 그리고 탭을 알리는 것뿐이고, 도착지 판정은 UseCase가 한다(R-008). 탭 Intent는 `id`만 싣는다.
 
 ### 2.2 `NotificationThumbnail` — 썸네일 두 갈래
 
@@ -125,7 +125,7 @@ sealed interface NotificationThumbnail
 
 `SaveError`를 `Image(null)`로 합치지 않는다. 저장 오류는 **고정 오류 아이콘**을 그리고 나머지의 `null`은 **플레이스홀더**를 그려 서로 다른 그림이며, 서버가 저장 오류에 이미지를 실어 보내더라도 이 유형은 그것을 쓰지 않는다.
 
-> 5.0.0까지는 세 갈래(`Place`·`Room`·`SaveError`)였고 `Room`이 `ImmutableList<String>`과 `MinoRoomColor?`를 함께 들었다. 방 목록에서 찾아 합성하던 값인데, spec 6.0.0이 그 합성을 걷어냈다([research.md D5](./research.md)).
+> 5.0.0까지는 세 갈래(`Place`·`Room`·`SaveError`)였고 `Room`이 `ImmutableList<String>`과 `MinoRoomColor?`를 함께 들었다. 방 목록에서 찾아 합성하던 값인데, spec 6.0.0이 그 합성을 걷어냈다([research.md R-005](./research.md)).
 
 ### 2.3 `NotificationUiState`
 
@@ -168,6 +168,6 @@ sealed interface NotificationThumbnail
 
 | 대상 | 저장소 | 소유 |
 |---|---|---|
-| 장소별 표시 기준 방 | DataStore Preferences | `:core:data`([research.md D6](./research.md)) |
+| 장소별 표시 기준 방 | DataStore Preferences | `:core:data`([research.md R-006](./research.md)) |
 
 알림 목록은 저장하지 않는다 — spec §4가 "사용자는 온라인 상태에서 알림함을 연다"로 오프라인 캐시를 전제에서 뺐다.
