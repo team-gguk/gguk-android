@@ -164,7 +164,7 @@ const val PROFILE_ENTRY_POINT_EDIT = "edit"
 
 ## R-010. 익명 세션 확보 — `anonymous-auth-session` 스펙의 계약을 소비한다
 
-**결정 (plan 2.0.0)**: 스플래시는 세션 계약을 **만들지 않는다.** `feature/176-firebase-anonymous-auth`의 [`anonymous-auth-session`](https://github.com/mash-up-kr/Team-MINO-Android/issues/176) 스펙이 확정한 `EnsureAnonymousSessionUseCase`를 주입받아 호출하기만 한다.
+**결정 (plan 2.0.0)**: 스플래시는 세션 계약을 **만들지 않는다.** `feature/176-firebase-anonymous-auth`의 [`anonymous-auth-session`](https://github.com/team-gguk/gguk-android/issues/176) 스펙이 확정한 `EnsureAnonymousSessionUseCase`를 주입받아 호출하기만 한다.
 
 ```kotlin
 // core:domain — anonymous-auth-session 스펙 소유
@@ -195,7 +195,7 @@ data class AnonymousSession(val userId: String)
 **결정 (plan 2.0.0)**: `MinoDomainException.Network` → 네트워크 연결 에러 토스트(FR-008), **`MinoDomainException.Auth`** → 일시적 오류 토스트(FR-009·FR-007).
 
 **근거**:
-- `Auth` 리프는 `anonymous-auth-session` 스펙의 [`domain-exception-auth-leaf.md`](https://github.com/mash-up-kr/Team-MINO-Android/issues/176)가 신설해 소유한다. R-005는 그 리프의 존재를 몰라 `Http`로 잡았다.
+- `Auth` 리프는 `anonymous-auth-session` 스펙의 [`domain-exception-auth-leaf.md`](https://github.com/team-gguk/gguk-android/issues/176)가 신설해 소유한다. R-005는 그 리프의 존재를 몰라 `Http`로 잡았다.
 - 그쪽 예외 매핑 계약이 인증 제공자 예외를 **연결 실패 → `Network` / 발급 실패 → `Auth`** 두 갈래로만 화이트리스트 매핑한다. 스플래시의 2분기와 정확히 1:1이다.
 - 그 밖의 `Throwable`은 매핑하지 않고 CEH로 간다 → R-013 참조.
 

@@ -12,7 +12,7 @@
 
 **버전**: 5.0.0
 
-**입력**: 사용자 설명: "스플래시 화면 구현합니다. [스플래시 화면 시안](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=2314-134659) 해당 피그마를 보고 화면을 구현합니다. [스플래시 디자인 정책](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=2314-134725) 해당 피그마에 적힌 디자인 정책을 보고 기능을 구현합니다." (최초 작성 입력: GitHub 이슈 [#149](https://github.com/mash-up-kr/Team-MINO-Android/issues/149) "스플래시 화면 구현 (SCR-001)" / 3.0.0에서 PRD 5.0.0 `[SCR-001]` Flow A~E와 대조해 정합화)
+**입력**: 사용자 설명: "스플래시 화면 구현합니다. [스플래시 화면 시안](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=2314-134659) 해당 피그마를 보고 화면을 구현합니다. [스플래시 디자인 정책](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=2314-134725) 해당 피그마에 적힌 디자인 정책을 보고 기능을 구현합니다." (최초 작성 입력: GitHub 이슈 [#149](https://github.com/team-gguk/gguk-android/issues/149) "스플래시 화면 구현 (SCR-001)" / 3.0.0에서 PRD 5.0.0 `[SCR-001]` Flow A~E와 대조해 정합화)
 
 **개정 입력(4.0.0)**: 사용자 설명: "프로필 없음 부분 개정해줘" — 앱 진입 판정의 근거를 `프로필 없음` 하나에서 **`프로필 등록 여부`와 `온보딩 완료 표시` 둘**로 바꿨다. 프로필을 저장한 뒤 온보딩을 끝내지 못한 사용자가 메인 탭으로 밀려나 남은 스텝을 영영 보지 못하던 것을 막는다.
 

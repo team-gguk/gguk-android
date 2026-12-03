@@ -57,7 +57,7 @@
 
 ### room-list ↔ room-detail 연결 배선 (D2 — Activity Launcher 스텁 제거)
 
-> room-list plan 2.0.0([room-list/research.md D13·D14](../room-list/research.md))이 D5(`RoomDetailLauncher` 기반 Activity 전환)를 폐기했다. `feature/154-room-list/task-docs`(PR #228)의 T028 메모가 이 정리를 room-detail의 tasks.md 몫으로 위임해 뒀다([PR #248 리뷰 스레드](https://github.com/mash-up-kr/Team-MINO-Android/pull/248) 참고). 아래 T012~T017이 그 정리 작업이다.
+> room-list plan 2.0.0([room-list/research.md D13·D14](../room-list/research.md))이 D5(`RoomDetailLauncher` 기반 Activity 전환)를 폐기했다. `feature/154-room-list/task-docs`(PR #228)의 T028 메모가 이 정리를 room-detail의 tasks.md 몫으로 위임해 뒀다([PR #248 리뷰 스레드](https://github.com/team-gguk/gguk-android/pull/248) 참고). 아래 T012~T017이 그 정리 작업이다.
 
 - [X] T012 `feature/room/src/main/java/team/mino/feature/room/main/screen/RoomListRoute.kt`의 `NavigateToRoomDetail` 처리를 `navController.navigate(RoomDetailMain(effect.roomId))` 직접 호출로 교체 — 기존 `viewModel.roomDetailLauncher.launch(activity) { putExtra(EXTRA_ROOM_DETAIL_ROOM_ID, effect.roomId) }` 제거(T011 의존)
 - [X] T013 `feature/room/src/main/java/team/mino/feature/room/main/vm/RoomListViewModel.kt`에서 `roomDetailLauncher: RoomDetailLauncher` 생성자 주입 제거(T012 의존)

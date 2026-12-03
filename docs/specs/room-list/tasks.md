@@ -10,7 +10,7 @@
 
 **사전 조건**: [plan.md](./plan.md)(필수), [spec.md](./spec.md)(사용자 스토리), [research.md](./research.md), [data-model.md](./data-model.md), [contracts/](./contracts/), [ADR 2026-08-18](../../adr/2026-08-18-room-card-components-in-design-system.md)
 
-**테스트**: 최초 작성 시 "자동 테스트 작업을 포함하지 않는다"로 확정했었다 — 이 저장소에 CI가 없고 Compose 테스트 관행이 정립되지 않았다는 게 근거였다. **2026-08-25 정정**: 같은 날 merge된 [PR #231](https://github.com/mash-up-kr/Team-MINO-Android/pull/231)([SYS-011] 프로필)이 도메인 UseCase·데이터 레이어·ViewModel 단위 테스트를 포함해 merge되며 그 전제가 깨졌다. room-list도 뒤늦게 `RoomListViewModelTest`(21케이스)·`RoomMapperTest`(8케이스)·`RoomRepositoryImplTest`(3케이스)를 추가했다. 검증은 여전히 [quickstart.md](./quickstart.md)의 수동 시나리오와 최소 게이트(`./gradlew :app:assembleQaDebug`, `docs/constitution.md` 「검증 장치의 한계」)를 병행한다.
+**테스트**: 최초 작성 시 "자동 테스트 작업을 포함하지 않는다"로 확정했었다 — 이 저장소에 CI가 없고 Compose 테스트 관행이 정립되지 않았다는 게 근거였다. **2026-08-25 정정**: 같은 날 merge된 [PR #231](https://github.com/team-gguk/gguk-android/pull/231)([SYS-011] 프로필)이 도메인 UseCase·데이터 레이어·ViewModel 단위 테스트를 포함해 merge되며 그 전제가 깨졌다. room-list도 뒤늦게 `RoomListViewModelTest`(21케이스)·`RoomMapperTest`(8케이스)·`RoomRepositoryImplTest`(3케이스)를 추가했다. 검증은 여전히 [quickstart.md](./quickstart.md)의 수동 시나리오와 최소 게이트(`./gradlew :app:assembleQaDebug`, `docs/constitution.md` 「검증 장치의 한계」)를 병행한다.
 
 **구성 방식**: `spec.md`의 유저 플로우 4개를 사용자 스토리(US1~US4)로 그대로 매핑해 각 스토리를 독립적으로 구현·검증할 수 있게 묶는다.
 
@@ -74,7 +74,7 @@
 - [X] T018 `core/data/src/main/java/team/mino/core/data/repository/RoomRepositoryImpl.kt` 작성 — `observeMyRooms()`·`getRoom()` 구현(T010, T015, T017 의존)
 - [X] T019 [P] `core/data/src/main/java/team/mino/core/data/repository/di/RoomRepositoryModule.kt` — `@Binds @Singleton`(T018 의존)
 
-> **구현 편차 기록**: `RoomApiService`는 상대 경로(`api/v1/rooms`)로 호출하므로 `NetworkModule`의 `HttpClient` baseUrl이 실제 서버로 교체되면 그대로 동작한다. 단, `feature/154-room-list/base`가 develop 대비 24커밋 뒤처져 있어(`develop`에 이미 머지된 [PR #208](https://github.com/mash-up-kr/Team-MINO-Android/pull/208) — GitHub 스캐폴딩 제거·`NetworkModule` baseUrl을 `BuildConfig.API_BASE_URL`로 교체) 지금 이 브랜치의 `NetworkModule`은 여전히 `https://api.github.com/`으로 하드코딩돼 있고 `Github*` 파일 8개가 `:core:data`에 남아 있다. room-list 구현과는 충돌 없이 공존하며 별개 이슈(사용자 확인 완료, 나중에 base→develop 머지로 자연 해소)로 남긴다.
+> **구현 편차 기록**: `RoomApiService`는 상대 경로(`api/v1/rooms`)로 호출하므로 `NetworkModule`의 `HttpClient` baseUrl이 실제 서버로 교체되면 그대로 동작한다. 단, `feature/154-room-list/base`가 develop 대비 24커밋 뒤처져 있어(`develop`에 이미 머지된 [PR #208](https://github.com/team-gguk/gguk-android/pull/208) — GitHub 스캐폴딩 제거·`NetworkModule` baseUrl을 `BuildConfig.API_BASE_URL`로 교체) 지금 이 브랜치의 `NetworkModule`은 여전히 `https://api.github.com/`으로 하드코딩돼 있고 `Github*` 파일 8개가 `:core:data`에 남아 있다. room-list 구현과는 충돌 없이 공존하며 별개 이슈(사용자 확인 완료, 나중에 base→develop 머지로 자연 해소)로 남긴다.
 > **구현 편차 기록**: `observeMyRooms()`는 서버에 realtime 채널이 없어(`contracts/room-repository.md`도 이 한계를 명시) `Flow { emit(getRooms()) }` 형태의 단발성 방출로 구현됨 — 다른 화면에서 방 정보가 바뀌어도 재구독 없이는 반영되지 않는다(재진입 시에는 반영됨). 실시간 반영이 필요해지면 서버 realtime 지원 이후 재구현 대상.
 
 ### 디자인 시스템 승격 (`:core:design-system`) — [ADR 2026-08-18](../../adr/2026-08-18-room-card-components-in-design-system.md), [research.md D4](./research.md)

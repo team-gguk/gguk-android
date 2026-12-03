@@ -8,7 +8,7 @@
 
 `MinoCategory`는 가로 스크롤 탭이고 항목이 칩 모양이다. 구현 초기부터 파일 내부에 `private CategoryChip`을 두고 `MinoChip`과 무관하게 패딩·셰이프·타이포를 하드코딩해 왔다.
 
-이슈 [#120](https://github.com/mash-up-kr/Team-MINO-Android/issues/120) 갭 조사에서 이 중복이 문제로 잡혔다. Category에 크기(4종)·변형(2종)을 도입하려면 항목 칩의 치수 체계가 필요한데, 그 값을 Category가 또 한 벌 갖는 것이 맞는지 먼저 정해야 했다(갭 문서의 "구현 전 결정이 필요한 항목" 3번).
+이슈 [#120](https://github.com/team-gguk/gguk-android/issues/120) 갭 조사에서 이 중복이 문제로 잡혔다. Category에 크기(4종)·변형(2종)을 도입하려면 항목 칩의 치수 체계가 필요한데, 그 값을 Category가 또 한 벌 갖는 것이 맞는지 먼저 정해야 했다(갭 문서의 "구현 전 결정이 필요한 항목" 3번).
 
 Figma 실측 결과는 다음과 같다.
 

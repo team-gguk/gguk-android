@@ -6,7 +6,7 @@
 
 ## 컨텍스트
 
-[mino-implement는 배정을 잘게 쪼개 병렬로 돌리고, Figma 값은 착수 시점에 한 번만 추출해 공유한다](2026-08-16-implement-chunking-parallelism-figma-value-sheet.md)의 **결정 4**는 검수 시점을 이렇게 정했다 — *"검수 시점은 Phase 종료를 유지하되, 배리어 제거로 크리티컬 패스에서 빼낸다."* 같은 ADR의 §고려한 대안은 **컴포넌트 단위로 앞당기는 안**(이슈 [#150](https://github.com/mash-up-kr/Team-MINO-Android/issues/150) 원안)을 명시적으로 기각했고, 기각 근거는 *"검수 인스턴스가 컴포넌트 수만큼 늘어 Figma 호출과 토큰이 되레 증가한다"* 였다.
+[mino-implement는 배정을 잘게 쪼개 병렬로 돌리고, Figma 값은 착수 시점에 한 번만 추출해 공유한다](2026-08-16-implement-chunking-parallelism-figma-value-sheet.md)의 **결정 4**는 검수 시점을 이렇게 정했다 — *"검수 시점은 Phase 종료를 유지하되, 배리어 제거로 크리티컬 패스에서 빼낸다."* 같은 ADR의 §고려한 대안은 **컴포넌트 단위로 앞당기는 안**(이슈 [#150](https://github.com/team-gguk/gguk-android/issues/150) 원안)을 명시적으로 기각했고, 기각 근거는 *"검수 인스턴스가 컴포넌트 수만큼 늘어 Figma 호출과 토큰이 되레 증가한다"* 였다.
 
 **두 라운드가 그 방식으로 검수를 크리티컬 패스에서 빼내지 못했다.** [Round 2](../measurements/2026-08-17-implement-round2.md)에서 사슬 65.5분 중 `design-auditor`가 31.1분(47.6%)이었다. Phase 종료에 붙어 있는 한, 배리어를 없애도 검수는 그 Phase의 모든 산출물을 한 인스턴스가 훑는 구조라 사슬에서 빠지지 않는다.
 

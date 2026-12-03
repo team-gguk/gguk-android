@@ -140,5 +140,5 @@ SHA-1을 등록하면 Firebase가 Android OAuth 클라이언트를 자동 생성
 ## 후속 과제
 
 - 서비스계정 JSON 키 대신 Workload Identity Federation(GitHub OIDC)으로 전환 — 조직 정책 취지에 맞지만 fastlane `supply`의 ADC 인증 검증 필요
-- 디스코드 버튼으로 ② 트리거 — 별도 서버리스 중계 ([#21](https://github.com/mash-up-kr/Team-MINO-Android/issues/21))
+- 디스코드 버튼으로 ② 트리거 — 별도 서버리스 중계 ([#21](https://github.com/team-gguk/gguk-android/issues/21))
 - 배포 단계 스킬화 (`/release-*`)
