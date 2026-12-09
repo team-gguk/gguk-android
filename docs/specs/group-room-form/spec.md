@@ -2,7 +2,7 @@
 version: 1.0.0
 status: created
 based_on:
-  prd: { version: 1.0.0, items: [SCR-002, SYS-001, SYS-003, SYS-009] }
+  proposal: { version: 1.0.0, items: [SCR-002, SYS-001, SYS-003, SYS-009] }
 created: 2026-11-22
 updated: 2026-11-22
 ---

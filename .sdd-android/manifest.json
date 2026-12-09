@@ -1,8 +1,8 @@
 {
-  "version": "0.5.0",
+  "version": "0.7.0",
   "files": {
     ".claude/skills/analyze/SKILL.md": {
-      "sha256": "4f3663d6b65e115a0066fda71027e6a3d16fe5ce8d5fec7466b49e3872cc02e8"
+      "sha256": "5cea94d4adc507ad6e37568054b0257abdfc8d27e4165f8ed5535af8775dd44c"
     },
     ".claude/skills/blueprint/SKILL.md": {
       "sha256": "ea5da7877b7b6c5d37458f256ba302a991f38a5aff8bdb493311c6cb04ece023"
@@ -11,43 +11,43 @@
       "sha256": "2f3556bec277071f1f4df9900905331563e0c7de7a250ce66751bf2bca903778"
     },
     ".claude/skills/clarify/SKILL.md": {
-      "sha256": "e7f7f2f33f50e56c2892c37e487401f0ca4ddb6c48d7b9c176ef9a0b3190d74a"
+      "sha256": "e4b2cc0917e1d1eb9099a079fef4c2baf1ed6a45f05aa7aefd72e01925dd226d"
     },
     ".claude/skills/constitution/SKILL.md": {
-      "sha256": "108a94b07e453e64564074d02b51111a2443d27320c4d8f90fda932bc4192c4e"
+      "sha256": "3bd2956ee28da8a10af0523e1c1794605f6426956d9d8a32e107b0bb3a39c9f1"
     },
     ".claude/skills/create-logic/SKILL.md": {
-      "sha256": "d44c8cfadbbba2e2ede258828a8d26602e04e85084616f84bfdd801329bda01f"
+      "sha256": "e3e0b603002e2e0a201f02221ab16af37d11e861a57876e396c146868e217b02"
     },
     ".claude/skills/create-structure/SKILL.md": {
-      "sha256": "aa99c05f1284d5f7befe288d1109c956392689e7adb538253cccadddb3d3be54"
+      "sha256": "31185142ac17caf3a3adf9ef7d4ed1e5f9e53fb1f7963dbc5e46afe92093de28"
     },
     ".claude/skills/create-test/SKILL.md": {
-      "sha256": "848d44d86c7c8f99d4e27e59f2da50f0c0c7d840ec86eecc890385ac5b339678"
+      "sha256": "7f288e15424f82a52e295083ae1ff7e91e96f8da0bcb1e385436605cfe7bf6fc"
     },
     ".claude/skills/create-ui/SKILL.md": {
-      "sha256": "ae896b7b68ae0fcc2e522dcac9647035650bd0a8f4780efdd87c6e9646d6bf35"
+      "sha256": "e34f5ad0ef7ddc0481a45ff9ed737d29e0cd3bdabbaa639638a3d64010672d62"
     },
     ".claude/skills/design-inspector/SKILL.md": {
       "sha256": "a25d0e8bdf23e60806e210f8598c05280cfd06cb1fbbaebb819c89a1982eaba2"
     },
     ".claude/skills/fix/SKILL.md": {
-      "sha256": "b197cf82105055768538b96b6db55f72256d8ceb9b7491e6dce11967ec4503f2"
+      "sha256": "299a8fc6c9fa64a46251e01474c39b013daf90f006d993711798caa208bd4116"
     },
     ".claude/skills/heal-build/SKILL.md": {
-      "sha256": "4c804494e5d9e418c3bd8af44df6ba3eea4812098e70e6682f2db61d589a68a3"
+      "sha256": "83f52940559a2de21dfde5d27b388099ac26021fe17ccfb85bda9e236d12226a"
     },
     ".claude/skills/heal-test/SKILL.md": {
-      "sha256": "1c1959690982d3b8458ac83d7123f0ff7a4cb53207bd67e30343c1e88086c60a"
+      "sha256": "e9d0c21213e50c668503c834e4a60487e9065457fac5a0345b1d0061857b41be"
     },
     ".claude/skills/impl-orchestrator/SKILL.md": {
       "sha256": "d54d209075482a58eb0938b90e1084f45bb619ce46bd12375f23471b7da3e0ac"
     },
-    ".claude/skills/prd/SKILL.md": {
-      "sha256": "a2a02a77d4a5f1a5feafcb496a2ddf0d1f20b100b337d05a0e849519234866b1"
+    ".claude/skills/proposal/SKILL.md": {
+      "sha256": "ba79d662244c96d975e36041c996daba704354d211b556e74ecea2c10637eae0"
     },
     ".claude/skills/spec/SKILL.md": {
-      "sha256": "a3199e26553beef06a941140ab946429b2459ca98eb970f8f99b1fdab0ab9bae"
+      "sha256": "8367c5e5447f8fcd347832342dea7d93bb31fff9bf1c9318d9328e4dfd871a56"
     },
     ".claude/skills/sync-rules/SKILL.md": {
       "sha256": "0f030443a2110e22baeb21ab5a72f404f8c47cc87b42d5f4f0a43e40d9ac41ac"
@@ -71,7 +71,7 @@
       "sha256": "220cdebff8f521868ac6bca875d2868244622b35134f18103c9ad9cc214122a0"
     },
     ".sdd-android/bin/sdd-android.mjs": {
-      "sha256": "347c2ea195dea4baa95bf8eac611db80fad8ca07ed52f25e3d2739d8f1dd03ba"
+      "sha256": "43450a0a4fa076655777727a79e7e4cfa48ef7c85c73c7e6a37cc54b4bc0d4e7"
     },
     ".sdd-android/templates/blueprint.md": {
       "sha256": "45ba19c880b015a4adaa7007c6f742007bbaed5d4a034d227c95131d3d9fbeed"
@@ -85,14 +85,14 @@
     ".sdd-android/templates/constitution.md": {
       "sha256": "aeeea7a7e9e9501adab87e0057e599678fae667733f8ca1d129fc573ea0533fb"
     },
-    ".sdd-android/templates/prd.md": {
-      "sha256": "b424fffbc00eb399d7e07715494efe312941ccacf33d9c79351faf19715f757a"
+    ".sdd-android/templates/project-proposal.md": {
+      "sha256": "1d4d3b8921121d4e1f3856d9d1331148e6674ba305b2bd5acbae0fd0b3c4be9c"
     },
     ".sdd-android/templates/research.md": {
       "sha256": "9e602e2509d0aa9da4ad7bc975be3cc5d6b90e3960b1422cd2c203d6eb43335c"
     },
     ".sdd-android/templates/spec.md": {
-      "sha256": "33fd2317a17565bb4bd3267f397295068ac6a9dc663d2c3c1e84ec935e961eb5"
+      "sha256": "8b013b39e5cadac1150d5781e491c347b216d4e2a720a0f74eeea82b036b2ed0"
     }
   }
 }
