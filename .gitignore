@@ -124,6 +124,7 @@ $RECYCLE.BIN/
 
 # Generated files
 bin/
+!.sdd-android/bin/
 gen/
 out/
 
