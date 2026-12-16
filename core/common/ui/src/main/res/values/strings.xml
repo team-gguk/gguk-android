@@ -7,4 +7,18 @@
     <string name="room_picker_header_subtitle">장소를 저장할 방을 선택해주세요.</string>
     <string name="room_picker_room_place_count">장소 %1$d개</string>
     <string name="room_picker_action_save">저장하기</string>
+
+    <!-- 로그인 시트·소셜 로그인 버튼 (이슈 #320, Figma 014-1) -->
+    <string name="login_sheet_create_room_title">공동방을 만들려면\n로그인이 필요해요</string>
+    <string name="login_sheet_create_room_description">친구와 함께 쓰는 기능이라 계정이 필요해요.\n로그인 후 만들기를 이어갈 수 있어요.</string>
+    <string name="login_sheet_join_room_title">공동방에 참여하려면\n로그인이 필요해요</string>
+    <string name="login_sheet_join_room_description">초대받은 공동방은 계정이 있어야 참여할 수 있어요.\n로그인 후 참여를 이어갈 수 있어요.</string>
+    <string name="login_sheet_sign_in_title">로그인 또는 회원가입</string>
+    <string name="login_sheet_sign_in_description">어떤 방법으로 로그인해도 같은 계정이에요.</string>
+    <string name="login_sheet_add_method_title">로그인 방법 추가</string>
+    <string name="login_sheet_add_method_description">연결하면 이 방법으로도 같은 계정에 로그인할 수 있어요.</string>
+    <string name="login_sheet_later">나중에 할게요</string>
+    <string name="login_sheet_cancel">취소</string>
+    <string name="social_login_kakao">카카오 로그인</string>
+    <string name="social_login_google">Google로 로그인</string>
 </resources>
