@@ -12,6 +12,10 @@ import team.mino.core.navigation.screen.Route
 @Serializable
 internal data object OnboardingRelay : Route
 
+/** 첫 로그인 화면. 프로필 스텝 앞에서 한 번 보이며 진입 인자가 없다. 이 화면은 스텝이 아니라 프로필 스텝의 관문이다. */
+@Serializable
+internal data object OnboardingLogin : Route
+
 /**
  * 친구 초대 스텝.
  *
