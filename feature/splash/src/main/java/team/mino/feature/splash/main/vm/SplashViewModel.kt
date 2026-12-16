@@ -2,6 +2,7 @@ package team.mino.feature.splash.main.vm
 
 import androidx.lifecycle.ViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -45,9 +46,14 @@ internal class SplashViewModel @Inject constructor(
      */
     private var pushTokenRegistration: Job? = null
 
+    /** 로그인 시트가 떠 있는 동안 [awaitLogin]이 기다리는 사용자의 결정. 로그인하면 `true`, 닫으면 `false`. */
+    private var loginDecision: CompletableDeferred<Boolean>? = null
+
     fun processIntent(intent: SplashIntent) {
         when (intent) {
             is SplashIntent.Start -> start(intent.inviteCode)
+            is SplashIntent.SocialLoginClicked -> signIn()
+            SplashIntent.LoginSheetDismissed -> loginDecision?.complete(false)
         }
     }
 
@@ -71,8 +77,10 @@ internal class SplashViewModel @Inject constructor(
             val entry = async { awaitEntry() }
 
             val resolvedEntry = entry.await()
-            val destination = resolveDestination(resolvedEntry, inviteCode)
+            // 지연 안내는 진입 지점 확보를 기다리는 동안의 것이다. 로그인 시트에서 사용자를 기다리는 시간에
+            // 스피너가 뜨거나 "대기를 접었다"는 안내가 나가면 안 되므로 확보 직후 거둔다.
             progress.cancel()
+            val destination = resolveDestination(resolvedEntry, inviteCode)
             minimumExposure.await()
 
             updateState { copy(isSpinnerVisible = false) }
@@ -92,9 +100,28 @@ internal class SplashViewModel @Inject constructor(
         inviteCode: String?,
     ): SplashEntry {
         if (entry != SplashEntry.Main || inviteCode == null) return entry
+        // 비회원은 참여 전에 로그인 시트를 통과해야 한다. 닫으면 참여하지 않고 평소 진입으로 간다.
+        if (!state.value.isMember && !awaitLogin()) return entry
 
         val roomId = runCatching { joinRoomByInviteCode(inviteCode) }.getOrNull() ?: return entry
         return SplashEntry.InvitedRoom(roomId)
+    }
+
+    /** 로그인 시트를 띄우고 사용자가 로그인하거나 닫을 때까지 기다린다. 로그인했으면 `true`. */
+    private suspend fun awaitLogin(): Boolean {
+        val decision = CompletableDeferred<Boolean>().also { loginDecision = it }
+        updateState { copy(isLoginSheetVisible = true) }
+        val loggedIn = decision.await()
+        loginDecision = null
+        updateState { copy(isLoginSheetVisible = false) }
+        return loggedIn
+    }
+
+    // ponytail: 실제 로그인 연동 때 provider별 로그인 UseCase 호출과 실패 처리로 교체한다.
+    private fun signIn() {
+        val decision = loginDecision ?: return
+        updateState { copy(isMember = true) }
+        decision.complete(true)
     }
 
     /**
