@@ -2,15 +2,32 @@ package team.mino.feature.roomform.form.screen
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import team.mino.core.common.ui.component.login.LoginSheetContent
+import team.mino.core.common.ui.component.login.LoginSheetPurpose
 import team.mino.core.designsystem.theme.MinoAndroidAppTheme
 import team.mino.core.designsystem.theme.MinoAndroidTheme
 import team.mino.core.designsystem.util.preview.UiModePreviews
 import team.mino.core.domain.model.RoomColor
 import team.mino.core.domain.model.RoomNameValidation
+import team.mino.feature.roomform.R
 import team.mino.feature.roomform.form.model.RoomFormMode
 import team.mino.feature.roomform.form.vm.RoomFormUiState
 import team.mino.feature.roomform.form.vm.RoomFormValues
@@ -61,10 +78,83 @@ private fun RoomFormScreenEditPreview() {
     )
 }
 
+/**
+ * 비회원이 생성 CTA를 눌러 로그인 시트가 올라온 상태(Figma `014-1a`). 시트는 별도 창이라 프리뷰에서
+ * 렌더링되지 않으므로, 딤과 시트 본체를 폼 위에 직접 겹쳐 재현한다.
+ */
+@UiModePreviews
+@Composable
+private fun RoomFormScreenLoginSheetPreview() {
+    RoomFormScreenPreviewContainer(
+        RoomFormUiState(
+            values = FILLED_VALUES,
+            nameValidation = RoomNameValidation.Valid,
+            isLoginSheetVisible = true,
+        ),
+    ) {
+        LoginSheetOverlay()
+    }
+}
+
+/**
+ * 로그인에 실패해 시트를 유지한 채 안내가 뜬 상태(Figma `014-1a` 로그인 실패).
+ * 안내는 시트 안 맨 위에 그려진다. 프리뷰에서 안내가 보이지 않으면 인터랙티브 모드로 열면 나타난다.
+ */
+@UiModePreviews
+@Composable
+private fun RoomFormScreenLoginFailedPreview() {
+    val message = stringResource(R.string.roomform_login_failed)
+    val snackbarHostState = remember { SnackbarHostState() }
+    LaunchedEffect(Unit) { snackbarHostState.showSnackbar(message) }
+    RoomFormScreenPreviewContainer(
+        RoomFormUiState(
+            values = FILLED_VALUES,
+            nameValidation = RoomNameValidation.Valid,
+            isLoginSheetVisible = true,
+        ),
+    ) {
+        LoginSheetOverlay(snackbarHostState = snackbarHostState)
+    }
+}
+
+@Composable
+private fun BoxScope.LoginSheetOverlay(snackbarHostState: SnackbarHostState? = null) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.52f)),
+    )
+    Column(
+        modifier = Modifier
+            .align(Alignment.BottomCenter)
+            .fillMaxWidth()
+            .background(
+                MinoAndroidTheme.colors.backgroundElevatedNormal,
+                RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
+            ),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            modifier = Modifier
+                .padding(top = 12.dp, bottom = 24.dp)
+                .width(38.dp)
+                .height(4.dp)
+                .background(MinoAndroidTheme.colors.lineSolidNormal, RoundedCornerShape(2.dp)),
+        )
+        LoginSheetContent(
+            purpose = LoginSheetPurpose.CreateRoom,
+            onSocialLoginClick = {},
+            onDismissRequest = {},
+            snackbarHostState = snackbarHostState,
+        )
+    }
+}
+
 @Composable
 private fun RoomFormScreenPreviewContainer(
     state: RoomFormUiState,
     modifier: Modifier = Modifier,
+    overlay: @Composable BoxScope.() -> Unit = {},
 ) {
     MinoAndroidAppTheme {
         Box(
@@ -77,6 +167,7 @@ private fun RoomFormScreenPreviewContainer(
                 descriptionState = rememberTextFieldState(state.values.description),
                 onIntent = {},
             )
+            overlay()
         }
     }
 }

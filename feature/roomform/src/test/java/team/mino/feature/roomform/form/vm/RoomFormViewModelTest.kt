@@ -21,6 +21,7 @@ import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import team.mino.core.common.ui.component.login.SocialProvider
 import team.mino.core.domain.model.RoomColor
 import team.mino.core.domain.model.RoomDraft
 import team.mino.core.domain.model.RoomNameValidation
@@ -588,6 +589,75 @@ class RoomFormViewModelTest {
             assertEquals(0, roomRepository.createCallCount)
         }
 
+    @Test
+    fun `비회원의 생성 CTA는 확인 모달이 아니라 로그인 시트를 띄운다`() =
+        runTest {
+            val viewModel = createViewModel(asMember = false)
+            val sideEffects = collectSideEffects(viewModel)
+            fillForm(viewModel)
+
+            viewModel.processIntent(RoomFormIntent.SubmitClicked)
+            advanceUntilIdle()
+
+            val state = viewModel.state.value
+            assertTrue(state.isLoginSheetVisible)
+            assertNull(state.dialog)
+            assertEquals(0, roomRepository.createCallCount)
+            assertTrue(sideEffects.isEmpty())
+        }
+
+    @Test
+    fun `로그인 실패는 시트를 유지한 채 실패만 알린다`() =
+        runTest {
+            val viewModel = createViewModel(asMember = false)
+            val sideEffects = collectSideEffects(viewModel)
+            fillForm(viewModel)
+            viewModel.processIntent(RoomFormIntent.SubmitClicked)
+
+            viewModel.processIntent(RoomFormIntent.SocialLoginClicked(SocialProvider.Google))
+            advanceUntilIdle()
+
+            val state = viewModel.state.value
+            assertTrue(state.isLoginSheetVisible)
+            assertFalse(state.isMember)
+            assertNull(state.dialog)
+            assertEquals(listOf(RoomFormSideEffect.LoginFailed), sideEffects)
+        }
+
+    @Test
+    fun `로그인 성공은 시트를 닫고 저장 확인 모달로 이어진다`() =
+        runTest {
+            val viewModel = createViewModel(asMember = false)
+            val sideEffects = collectSideEffects(viewModel)
+            fillForm(viewModel)
+            viewModel.processIntent(RoomFormIntent.SubmitClicked)
+
+            viewModel.processIntent(RoomFormIntent.SocialLoginClicked(SocialProvider.Kakao))
+            advanceUntilIdle()
+
+            val state = viewModel.state.value
+            assertFalse(state.isLoginSheetVisible)
+            assertTrue(state.isMember)
+            assertEquals(RoomFormDialog.Save, state.dialog)
+            assertEquals(listOf(RoomFormSideEffect.LoginSucceeded), sideEffects)
+        }
+
+    @Test
+    fun `로그인 시트를 닫아도 입력값은 남는다`() =
+        runTest {
+            val viewModel = createViewModel(asMember = false)
+            fillForm(viewModel)
+            viewModel.processIntent(RoomFormIntent.SubmitClicked)
+
+            viewModel.processIntent(RoomFormIntent.LoginSheetDismissed)
+            advanceUntilIdle()
+
+            val state = viewModel.state.value
+            assertFalse(state.isLoginSheetVisible)
+            assertFalse(state.isMember)
+            assertEquals(VALID_NAME, state.values.name)
+        }
+
     /**
      * **진입 인자는 통제되지 않는다 — ViewModel이 보는 라우트는 언제나 `RoomForm()`의 기본값이다.**
      *
@@ -599,13 +669,16 @@ class RoomFormViewModelTest {
      * 진입 맥락별 분기를 검증하려면 ViewModel을 거치지 말고 [RoomFormUiState]를 직접 세워라 —
      * `편집 상태는 방 식별자를 담은 Edit 모드로 생성과 구분된다`가 그 방식이다.
      */
-    private fun createViewModel(): RoomFormViewModel =
+    private fun createViewModel(asMember: Boolean = true): RoomFormViewModel =
         RoomFormViewModel(
             savedStateHandle = SavedStateHandle(),
             roomRepository = roomRepository,
             validateRoomName = validateRoomName,
             createRoom = createRoom,
-        )
+        ).also {
+            // 기존 케이스는 생성 CTA가 곧장 확인 모달로 가는 회원 흐름을 본다. 시트 밖의 로그인은 회원 표시만 바꾼다.
+            if (asMember) it.processIntent(RoomFormIntent.SocialLoginClicked(SocialProvider.Kakao))
+        }
 
     /** 세 입력을 모두 채워 저장할 수 있는 폼을 만든다. 생성 케이스의 공통 준비다. */
     private fun fillForm(viewModel: RoomFormViewModel) {
