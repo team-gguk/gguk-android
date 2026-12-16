@@ -14,6 +14,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import team.mino.core.common.ui.architecture.CollectSideEffect
+import team.mino.core.common.ui.component.login.LoginSheet
+import team.mino.core.common.ui.component.login.LoginSheetPurpose
 import team.mino.core.common.ui.error.CollectDomainError
 import team.mino.core.domain.model.SplashEntry
 import team.mino.core.errorhandling.DomainErrorEmitter
@@ -100,6 +102,15 @@ internal fun SplashRoute(
         modifier = modifier,
         toastMessage = toastMessage,
     )
+
+    // 초대 링크로 들어온 비회원에게만 뜬다. 새 유저는 온보딩 첫 로그인 화면이 같은 선택지를 준다.
+    if (uiState.isLoginSheetVisible) {
+        LoginSheet(
+            purpose = LoginSheetPurpose.JoinRoom,
+            onSocialLoginClick = { viewModel.processIntent(SplashIntent.SocialLoginClicked(it)) },
+            onDismissRequest = { viewModel.processIntent(SplashIntent.LoginSheetDismissed) },
+        )
+    }
 }
 
 /**
