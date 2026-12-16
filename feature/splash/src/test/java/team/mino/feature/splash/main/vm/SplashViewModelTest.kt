@@ -25,6 +25,7 @@ import team.mino.core.domain.model.InvitationPreview
 import team.mino.core.domain.model.OnboardingProgress
 import team.mino.core.domain.model.OnboardingStep
 import team.mino.core.domain.model.SplashEntry
+import team.mino.core.common.ui.component.login.SocialProvider
 import team.mino.core.domain.repository.AnonymousAuthRepository
 import team.mino.core.domain.repository.OnboardingProgressRepository
 import team.mino.core.domain.repository.ProfileRegistrationRepository
@@ -194,6 +195,62 @@ class SplashViewModelTest {
             }
         }
 
+    /** 초대 링크로 들어온 기존 유저(비회원 mock)는 참여 전에 로그인 시트를 만난다. 시트가 떠 있는 동안 전환도 참여도 없다. */
+    @Test
+    fun `초대 링크로 들어온 기존 유저에게 로그인 시트를 띄우고 전환을 보류한다`() =
+        runTest(testDispatcher) {
+            splash(inviteCode = INVITE_CODE) { recording ->
+                advanceTimeBy(MINIMUM_EXPOSURE + TICK)
+
+                assertTrue(recording.isLoginSheetVisible)
+                assertTrue(recording.effects.isEmpty())
+                assertEquals(0, recording.joinCallCount)
+            }
+        }
+
+    @Test
+    fun `로그인하면 시트를 닫고 초대받은 방으로 참여해 전환한다`() =
+        runTest(testDispatcher) {
+            splash(inviteCode = INVITE_CODE) { recording ->
+                advanceTimeBy(MINIMUM_EXPOSURE + TICK)
+
+                recording.viewModel.processIntent(SplashIntent.SocialLoginClicked(SocialProvider.Kakao))
+                advanceTimeBy(MINIMUM_EXPOSURE + TICK)
+
+                assertFalse(recording.isLoginSheetVisible)
+                assertEquals(1, recording.joinCallCount)
+                assertEquals(SplashEntry.InvitedRoom(INVITED_ROOM_ID), recording.navigatedEntry)
+            }
+        }
+
+    @Test
+    fun `시트를 닫으면 참여하지 않고 평소 진입으로 간다`() =
+        runTest(testDispatcher) {
+            splash(inviteCode = INVITE_CODE) { recording ->
+                advanceTimeBy(MINIMUM_EXPOSURE + TICK)
+
+                recording.viewModel.processIntent(SplashIntent.LoginSheetDismissed)
+                advanceTimeBy(MINIMUM_EXPOSURE + TICK)
+
+                assertFalse(recording.isLoginSheetVisible)
+                assertEquals(0, recording.joinCallCount)
+                assertEquals(SplashEntry.Main, recording.navigatedEntry)
+            }
+        }
+
+    /** 로그인 시트를 기다리는 시간은 확보 지연이 아니다 — 스피너도 "대기를 접었다"는 안내도 나가면 안 된다. */
+    @Test
+    fun `로그인 시트를 오래 기다려도 지연 안내가 나가지 않는다`() =
+        runTest(testDispatcher) {
+            splash(inviteCode = INVITE_CODE) { recording ->
+                advanceTimeBy(MINIMUM_EXPOSURE + SPINNER_TIMEOUT + SPINNER_TIMEOUT)
+
+                assertTrue(recording.isLoginSheetVisible)
+                assertTrue(recording.states.none { it.isSpinnerVisible })
+                assertEquals(0, recording.timeoutNotices)
+            }
+        }
+
     /**
      * ViewModel을 세우고 [SplashIntent.Start]까지 보낸 뒤 [assertions]를 부른다.
      *
@@ -205,9 +262,11 @@ class SplashViewModelTest {
         session: suspend () -> AnonymousSession = { AnonymousSession(USER_ID) },
         isRegistered: suspend () -> Boolean = { true },
         isOnboardingCompleted: suspend () -> Boolean = { true },
+        inviteCode: String? = null,
         assertions: (Recording) -> Unit,
     ) {
         val authRepository = FakeAnonymousAuthRepository(session)
+        val invitations = FakeRoomInvitationRepository()
         val viewModel =
             SplashViewModel(
                 ensureAnonymousSession = EnsureAnonymousSessionUseCase(authRepository),
@@ -216,7 +275,7 @@ class SplashViewModelTest {
                         profileRegistrationRepository = FakeProfileRegistrationRepository(isRegistered),
                         onboardingProgressRepository = FakeOnboardingProgressRepository(isOnboardingCompleted),
                     ),
-                joinRoomByInviteCode = JoinRoomByInviteCodeUseCase(FakeRoomInvitationRepository()),
+                joinRoomByInviteCode = JoinRoomByInviteCodeUseCase(invitations),
                 registerPushToken = RegisterPushTokenUseCase(FakePushRegistrationRepository()),
             )
 
@@ -227,20 +286,25 @@ class SplashViewModelTest {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.sideEffect.toList(effects) }
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.domainErrors.toList(domainErrors) }
 
-        viewModel.processIntent(SplashIntent.Start())
+        viewModel.processIntent(SplashIntent.Start(inviteCode))
         try {
-            assertions(Recording(states, effects, domainErrors, authRepository))
+            assertions(Recording(viewModel, states, effects, domainErrors, authRepository, invitations))
         } finally {
             viewModel.viewModelScope.cancel()
         }
     }
 
     private class Recording(
+        val viewModel: SplashViewModel,
         val states: List<SplashUiState>,
         val effects: List<SplashSideEffect>,
         val domainErrors: List<MinoDomainException>,
         private val authRepository: FakeAnonymousAuthRepository,
+        private val invitations: FakeRoomInvitationRepository,
     ) {
+        val joinCallCount: Int get() = invitations.joinCount
+        val isLoginSheetVisible: Boolean get() = states.last().isLoginSheetVisible
+
         val isSpinnerVisible: Boolean get() = states.last().isSpinnerVisible
 
         /** 리프는 값 비교가 되지 않으므로 타입으로 본다. 문구 매핑은 Route가 갖는다. */
@@ -290,23 +354,26 @@ class SplashViewModelTest {
 
         override suspend fun setCreatedRoomId(roomId: String) = error("스플래시는 진행 상태를 쓰지 않는다")
 
+        override suspend fun setInvitedRoomId(roomId: String) = error("스플래시는 진행 상태를 쓰지 않는다")
+
         override suspend fun markCompleted() = error("스플래시는 진행 상태를 쓰지 않는다")
     }
 
-    /**
-     * 이 화면의 관심사는 확보·지연·실패이지 딥링크 자동 참여가 아니다(그건 별도 테스트가 다룬다).
-     * 여기 있는 모든 케이스가 `inviteCode = null`로 시작하므로 호출되면 오히려 버그다.
-     */
+    /** 초대 코드가 있는 케이스만 참여를 부른다. 미리보기는 항상 [INVITED_ROOM_ID]로 돌려준다. */
     private class FakeRoomInvitationRepository : RoomInvitationRepository {
+        var joinCount: Int = 0
+            private set
+
         override suspend fun issueInviteCode(roomId: String): String = error("이 테스트는 초대 코드 발급을 부르지 않는다")
 
-        override suspend fun previewInvitation(inviteCode: String): InvitationPreview =
-            error("이 테스트는 inviteCode 없이 시작해 미리보기를 부르지 않는다")
+        override suspend fun previewInvitation(inviteCode: String): InvitationPreview = InvitationPreview(INVITED_ROOM_ID)
 
         override suspend fun joinRoom(
             roomId: String,
             inviteCode: String,
-        ) = error("이 테스트는 inviteCode 없이 시작해 참여를 부르지 않는다")
+        ) {
+            joinCount++
+        }
     }
 
     /**
@@ -326,6 +393,8 @@ class SplashViewModelTest {
         val MINIMUM_EXPOSURE = 3.seconds
         val SPINNER_TIMEOUT = 10.seconds
         val RETRY_INTERVAL = 3.seconds
+        const val INVITED_ROOM_ID = "invited-room"
+        const val INVITE_CODE = "code"
 
         /** 임계에 걸린 작업이 실행되도록 경계를 막 넘기는 최소 전진. */
         val TICK = 1.milliseconds
