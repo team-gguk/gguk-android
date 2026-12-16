@@ -15,4 +15,8 @@
     <string name="onboarding_tutorial_step_3_guide">앱 목록을 쓸어넘겨\n더보기 버튼 눌러주기</string>
     <string name="onboarding_tutorial_step_4_guide">앱 목록을 쓸어내려\n꾹 앱 눌러주기</string>
     <string name="onboarding_tutorial_step_5_guide">꾹에 공유하기만 하면\n지도에 추가 완료</string>
+
+    <string name="onboarding_login_wordmark_description">gguk</string>
+    <string name="onboarding_login_tagline">가고 싶던 곳이 다시 떠오르게, 꾹</string>
+    <string name="onboarding_login_browse">로그인 없이 둘러보기</string>
 </resources>
