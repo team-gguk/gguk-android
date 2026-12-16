@@ -10,6 +10,9 @@ import team.mino.core.common.android.architecture.SideEffect
  * `contracts/onboarding-flow-ui.md` §2.3).
  */
 internal sealed interface OnboardingFlowSideEffect : SideEffect {
+    /** 온보딩 그래프의 첫 로그인 화면으로 이동한다. 프로필 스텝의 관문이다. */
+    data object NavigateToLogin : OnboardingFlowSideEffect
+
     /** 프로필 Activity를 결과 받는 형태로 연다. */
     data object LaunchProfile : OnboardingFlowSideEffect
 
