@@ -7,6 +7,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import team.mino.core.common.android.architecture.MviContainer
 import team.mino.core.common.android.architecture.mviContainer
 import team.mino.core.common.android.extension.launchSafely
+import team.mino.core.common.ui.component.login.SocialProvider
 import team.mino.core.domain.model.RoomColor
 import team.mino.core.domain.model.RoomDraft
 import team.mino.core.domain.repository.RoomRepository
@@ -79,6 +80,8 @@ internal class RoomFormViewModel
                 RoomFormIntent.DialogDismissed -> dismissDialog()
                 RoomFormIntent.SkipClicked -> finish(RoomFormOutcome.Skipped)
                 RoomFormIntent.RetryLoad -> loadRoomForEdit()
+                is RoomFormIntent.SocialLoginClicked -> signIn(intent.provider)
+                RoomFormIntent.LoginSheetDismissed -> updateState { copy(isLoginSheetVisible = false) }
             }
         }
 
@@ -155,7 +158,13 @@ internal class RoomFormViewModel
             val current = state.value
             if (!current.canSubmit) return
             when (val mode = current.mode) {
-                RoomFormMode.Create -> updateState { copy(dialog = RoomFormDialog.Save) }
+                RoomFormMode.Create ->
+                    // 비회원은 확인 모달 앞에서 로그인 시트를 한 번 통과해야 한다.
+                    if (current.isMember) {
+                        updateState { copy(dialog = RoomFormDialog.Save) }
+                    } else {
+                        updateState { copy(isLoginSheetVisible = true) }
+                    }
                 is RoomFormMode.Edit -> saveEditedRoom(mode.roomId)
             }
         }
@@ -207,6 +216,30 @@ internal class RoomFormViewModel
                     .onDomainFailure(::emitDomainError)
                 updateState { copy(isSubmitting = false) }
             }
+        }
+
+        /**
+         * 소셜 로그인 mock. 실제 SDK·토큰은 연결 전이라 결과를 수단으로 정한다 —
+         * 카카오는 성공, Google은 실패라 한 화면에서 두 흐름을 모두 확인할 수 있다.
+         * ponytail: 실제 로그인 연동 때 이 분기를 로그인 UseCase 호출로 교체한다.
+         *
+         * 시트가 떠 있었다면(생성 CTA가 막혀 온 경우) 실패는 시트를 유지한 채 안내만 내보내고,
+         * 성공은 시트를 닫고 막혔던 저장 확인 모달로 이어간다. 시트 밖에서 불린 성공은 회원 표시만 바꾼다.
+         */
+        private fun signIn(provider: SocialProvider) {
+            val gated = state.value.isLoginSheetVisible
+            if (provider == SocialProvider.Google) {
+                if (gated) launchSafely { postSideEffect(RoomFormSideEffect.LoginFailed) }
+                return
+            }
+            updateState {
+                copy(
+                    isMember = true,
+                    isLoginSheetVisible = false,
+                    dialog = if (gated) RoomFormDialog.Save else dialog,
+                )
+            }
+            if (gated) launchSafely { postSideEffect(RoomFormSideEffect.LoginSucceeded) }
         }
 
         /**
