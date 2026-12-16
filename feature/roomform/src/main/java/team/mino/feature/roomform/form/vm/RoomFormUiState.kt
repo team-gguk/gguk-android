@@ -34,6 +34,9 @@ internal data class RoomFormValues(
  * @property nameValidation 필드의 오류 표시와 CTA를 가른다. 미리보기가 읽는 [values]에는 관여하지 않는다.
  * @property loadError 편집 진입 조회 실패. 채워지면 화면 전체가 재시도 가능한 오류로 바뀐다.
  * @property dialog 확인 모달의 단일 슬롯. 종류별 플래그를 나열하지 않아 둘 이상이 동시에 뜰 수 없다.
+ * @property isMember 회원 여부. 실제 로그인이 붙기 전까지는 소셜 버튼을 누르면 참이 되는 mock이다(#320).
+ * @property isLoginSheetVisible 생성 CTA를 비회원이 눌러 로그인 시트가 떠 있는지. 확인 모달과 달리
+ *  로그인 시트는 통과해야 확인 모달로 이어지므로 같은 슬롯에 넣지 않는다.
  */
 @Immutable
 internal data class RoomFormUiState(
@@ -46,6 +49,8 @@ internal data class RoomFormUiState(
     val isSubmitting: Boolean = false,
     val loadError: MinoDomainException? = null,
     val dialog: RoomFormDialog? = null,
+    val isMember: Boolean = false,
+    val isLoginSheetVisible: Boolean = false,
 ) : UiState {
     /** 방 설명과 대표 색상은 선택 입력이라 이름만 유효하면 저장할 수 있다. */
     val canSubmit: Boolean

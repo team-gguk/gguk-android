@@ -1,6 +1,7 @@
 package team.mino.feature.roomform.form.vm
 
 import team.mino.core.common.android.architecture.Intent
+import team.mino.core.common.ui.component.login.SocialProvider
 import team.mino.core.domain.model.RoomColor
 
 /**
@@ -46,4 +47,12 @@ internal sealed interface RoomFormIntent : Intent {
 
     /** 편집 진입 조회 실패 화면의 재시도. */
     data object RetryLoad : RoomFormIntent
+
+    /** 로그인 시트의 소셜 버튼. 실제 로그인은 연결 전이라 결과를 mock으로 정한다. */
+    data class SocialLoginClicked(
+        val provider: SocialProvider,
+    ) : RoomFormIntent
+
+    /** 로그인 시트의 [나중에 할게요]·딤 탭·뒤로가기. 시트만 닫고 입력값은 남긴다. */
+    data object LoginSheetDismissed : RoomFormIntent
 }

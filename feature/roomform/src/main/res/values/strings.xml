@@ -23,4 +23,7 @@
 
     <string name="roomform_error_save_failed">방을 저장하지 못했어요. 잠시 후 다시 시도해주세요.</string>
     <string name="roomform_error_retry">다시 시도</string>
+
+    <string name="roomform_login_failed">로그인에 실패했어요. 다시 시도해주세요.</string>
+    <string name="roomform_login_succeeded">로그인되었어요. 만들기를 이어갈게요.</string>
 </resources>
