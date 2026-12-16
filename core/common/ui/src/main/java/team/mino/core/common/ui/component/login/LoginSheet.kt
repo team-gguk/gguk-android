@@ -104,9 +104,12 @@ fun LoginSheet(
     }
 }
 
-/** 시트 없이도 그릴 수 있는 본체. 프리뷰가 이걸 쓴다. */
+/**
+ * 시트 창 없이 그리는 본체. `ModalBottomSheet`은 별도 창이라 `@Preview`에서 렌더링되지 않으므로, 화면 위에
+ * 딤과 함께 겹쳐 시트 모습을 재현하는 프리뷰가 이걸 쓴다. 실제 화면은 [LoginSheet]를 쓴다.
+ */
 @Composable
-internal fun LoginSheetContent(
+fun LoginSheetContent(
     purpose: LoginSheetPurpose,
     onSocialLoginClick: (SocialProvider) -> Unit,
     onDismissRequest: () -> Unit,
