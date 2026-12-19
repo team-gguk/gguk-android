@@ -39,6 +39,13 @@ Jetpack Compose 코드 품질을 [Slack Compose Lint](https://slackhq.github.io/
 2. **lint.xml에서 severity 조정** — 팀 합의 후 `error` → `warning`으로 완화하거나 룰을 비활성화(`severity="ignore"`). 변경 사유는 PR 본문에 남긴다.
 3. **baseline 동결 (최후 수단)** — 위반이 누적되어 단기 해소가 어려울 때만. 모듈 단위 `lint-baseline.xml`을 생성하고 점진 제거 계획을 함께 둔다.
 
+## 알려진 오탐과 억제
+
+룰이 의도와 다르게 걸리는 아래 경우에만 함수 단위 `@Suppress`를 허용한다. 같은 줄에 사유 주석을 단다.
+
+- **다른 모듈의 멀티프리뷰 애너테이션** — Slack lint는 애너테이션 클래스에 붙은 `@Preview`를 따라가 프리뷰를 판별하는데, 다른 모듈에서 컴파일된 `@UiModePreviews`에서는 이를 찾지 못해 프리뷰 함수를 일반 컴포저블로 검사한다. 정의 모듈(`core:design-system`) 밖의 프리뷰에 `ComposeModifierMissing`이 걸리면 `@Suppress("ComposeModifierMissing") // 프리뷰 함수는 modifier가 불필요`로 억제한다.
+- **UI `Modifier`를 받을 노드가 없는 컴포저블** — `@GoogleMapComposable`처럼 UI 레이아웃이 아닌 applier에 노드를 내보내는 함수는 `ComposeModifierMissing`을 억제한다.
+
 ## 룰 추가·조정
 
 새 룰 도입이나 severity 변경은 **lint.xml만 수정**하면 된다. 컨벤션 플러그인이 모든 Compose 모듈로 전파한다.
@@ -71,7 +78,7 @@ Jetpack Compose 코드 품질을 [Slack Compose Lint](https://slackhq.github.io/
 - `ComposeM2Api` — Material2 API 사용 경고 (Material3 환경)
 
 ### Compose Naming
-- `ComposableLambdaParameterNaming` — trailing 람다는 `content`, 그 외 슬롯은 의미명
+- `ComposableLambdaParameterNaming` — 컴포저블 람다 파라미터가 하나뿐이면 위치·의미와 무관하게 이름을 `content`로 요구한다. M3 컴포넌트 패턴의 의미명 슬롯(`icon`·`trailingContent` 등)과 충돌한다
 
 ### Compose Modifier
 - `ModifierFactoryReturnType` — Modifier 팩토리 반환 타입은 `Modifier`
