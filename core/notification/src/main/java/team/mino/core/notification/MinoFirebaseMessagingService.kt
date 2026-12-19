@@ -1,5 +1,6 @@
 package team.mino.core.notification
 
+import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.content.Intent
 import androidx.core.app.NotificationManagerCompat
@@ -55,7 +56,13 @@ class MinoFirebaseMessagingService : FirebaseMessagingService() {
         runBlocking { registerPushToken() }
     }
 
-    /** `notification` 페이로드는 읽지 않는다 — 서버는 data-only 메시지를 보낸다(research.md D1). */
+    /**
+     * `notification` 페이로드는 읽지 않는다 — 서버는 data-only 메시지를 보낸다(research.md D1).
+     *
+     * `MissingPermission` 억제: `POST_NOTIFICATIONS`는 `:app` 매니페스트가 선언하고 런타임 거부는 아래
+     * `SecurityException`으로 처리한다. 라이브러리 모듈 lint는 병합 결과를 보지 못한다.
+     */
+    @SuppressLint("MissingPermission")
     override fun onMessageReceived(remoteMessage: RemoteMessage) {
         val message = parsePushMessage(remoteMessage.data)
         // 모르는 유형은 조용히 버린다(EC-008, contracts/push-payload-contract.md §4).
