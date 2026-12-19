@@ -223,6 +223,7 @@ private fun rememberPlaceDetailSheetLevel(
     ),
 ): PlaceSheetLevel {
     val sheetLevelFlow = remember(viewModel) { viewModel.state.map { it.sheetLevel }.distinctUntilChanged() }
-    val sheetLevel by sheetLevelFlow.collectAsStateWithLifecycle(viewModel.state.value.sheetLevel)
+    val initialSheetLevel = remember(viewModel) { viewModel.state.value.sheetLevel }
+    val sheetLevel by sheetLevelFlow.collectAsStateWithLifecycle(initialSheetLevel)
     return sheetLevel
 }

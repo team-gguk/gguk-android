@@ -15,7 +15,18 @@ import androidx.navigation.compose.currentBackStackEntryAsState
  */
 @Composable
 fun TrackScreenViews(navController: NavHostController) {
-    val viewModel: ScreenViewTrackerViewModel = hiltViewModel()
+    ScreenViewTracker(navController = navController)
+}
+
+/**
+ * compose-lints `ViewModels` 규칙 — `hiltViewModel()`은 본문이 아니라 기본 파라미터 자리에 둔다. 트래커 VM은
+ * 모듈 밖에 노출하지 않으므로 공개 함수 대신 이 internal 함수의 시그니처에 둔다.
+ */
+@Composable
+internal fun ScreenViewTracker(
+    navController: NavHostController,
+    viewModel: ScreenViewTrackerViewModel = hiltViewModel(),
+) {
     val backStackEntry by navController.currentBackStackEntryAsState()
 
     LaunchedEffect(backStackEntry) {

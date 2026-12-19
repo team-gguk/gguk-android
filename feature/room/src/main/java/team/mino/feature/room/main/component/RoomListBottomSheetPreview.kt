@@ -51,8 +51,8 @@ private fun RoomListBottomSheetFullNudgePreview() {
 @Composable
 private fun RoomListBottomSheetPreviewContainer(
     sheetLevel: BottomSheetLevel,
-    showNudge: Boolean = false,
     modifier: Modifier = Modifier,
+    showNudge: Boolean = false,
 ) {
     MinoAndroidAppTheme {
         Box(

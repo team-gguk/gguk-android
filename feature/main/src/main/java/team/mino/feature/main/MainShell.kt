@@ -24,8 +24,8 @@ internal fun MainShell(
     onNavigateToRoomForm: () -> Unit,
     onNavigateToProfileEdit: () -> Unit,
     roomFormEntryPoint: RoomFormEntryPoint,
-    initialRoomId: String? = null,
     modifier: Modifier = Modifier,
+    initialRoomId: String? = null,
     // 콜드 진입은 시작 목적지로, 웜 진입(onNewIntent)은 이미 떠 있는 NavHost에 명령형으로 탭을 옮긴다
     // (→ docs/specs/push-notification/contracts/push-deeplink-contract.md §5).
     startTab: MainTab = MainTab.HOME,
