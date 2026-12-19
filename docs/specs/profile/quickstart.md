@@ -31,10 +31,8 @@ Phase 1 산출물. 이 기능이 엔드투엔드로 동작함을 확인하는 �
 **이 재조회가 사실을 뒤집은 것이 세 번째다** — `avatar.color`의 `enum` 확정(4.0.0), 옛 트리 대조(4.3.0), 그리고 `nickname.pattern`에서 공백이 빠진 것(5.1.0, [R-052](research.md#r-052-서버-문서-재조회2026-08-31--닉네임-pattern에서-공백이-빠졌다)). 착수 직전에 한 번 돌리는 값이 실측으로 증명됐다. **API 문서뿐 아니라 `:core:data` 트리도 함께 대조한다.**
 
 ```bash
-S=".claude/skills/mino-plan/scripts/openapi_digest.py"
-DOC=$(mktemp -t openapi)
-python3 "$S" fetch "$DOC"
-python3 "$S" show "$DOC" /api/v1/users:post /api/v1/users/me:get /api/v1/users/me:patch
+SDD="$(git rev-parse --show-toplevel)/.sdd-android/bin/sdd-android"
+sh "$SDD" openapi show "POST /api/v1/users" "GET /api/v1/users/me" "PATCH /api/v1/users/me"
 ```
 
 계약이 달라져 있으면 이 문서가 아니라 **API 계약과 plan을 먼저 고친다.**
@@ -42,7 +40,7 @@ python3 "$S" show "$DOC" /api/v1/users:post /api/v1/users/me:get /api/v1/users/m
 **같은 시점에 `:core:data` 트리도 훑는다** — 여러 feature가 이 모듈을 동시에 넓히고 있어, 만들려던 타입이 이미 있을 수 있다. `MinoResponse<T>`가 실제로 그랬고([R-047](research.md#r-047-develop-재대조--420의-대조가-옛-트리를-근거로-했다)), 그다음엔 **엔드포인트 자체**가 그랬다 — splash-screen이 `UserApiService`로 `GET /api/v1/users/me`를 먼저 쓰고 있었다([R-049](research.md#r-049-develop-통합-재대조--user-태그-엔드포인트의-소유자는-userapiservice-하나다)).
 
 ```bash
-python3 "$S" index "$DOC" --tag user     # 이 feature가 쓰는 오퍼레이션의 태그
+sh "$SDD" openapi operations --filter user   # 이 feature가 쓰는 오퍼레이션의 태그
 grep -rn "api/v1/users" core/data/src/main --include=*.kt   # 그 경로를 이미 부르는 코드
 ```
 
