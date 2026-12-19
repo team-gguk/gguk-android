@@ -64,11 +64,11 @@ internal fun BoxScope.PlaceDetailRoute(
     onCurrentLocationClick: () -> Unit,
     onSwitchRoom: (pinId: String, roomId: String) -> Unit,
     modifier: Modifier = Modifier,
-) {
-    val viewModel: PlaceDetailViewModel = hiltViewModel<PlaceDetailViewModel, PlaceDetailViewModel.Factory>(
+    viewModel: PlaceDetailViewModel = hiltViewModel<PlaceDetailViewModel, PlaceDetailViewModel.Factory>(
         key = pinId,
         creationCallback = { factory -> factory.create(pinId) },
-    )
+    ),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = LocalSnackbarHostState.current
     val scope = rememberCoroutineScope()

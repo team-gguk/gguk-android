@@ -122,6 +122,7 @@ private fun MenuItemControl(
     variant: MenuItemVariant,
     active: Boolean,
     colors: MinoMenuItemColors,
+    modifier: Modifier = Modifier,
 ) {
     val containerColor = if (active) colors.activeControlColor else Color.Transparent
     val borderColor = if (active) colors.activeControlColor else colors.controlBorderColor
@@ -129,7 +130,7 @@ private fun MenuItemControl(
     when (variant) {
         MenuItemVariant.Radio ->
             Box(
-                modifier = Modifier
+                modifier = modifier
                     .padding(
                         end = MenuTokens.ControlEndPadding,
                         top = MenuTokens.RadioVerticalPadding,
@@ -154,7 +155,7 @@ private fun MenuItemControl(
 
         MenuItemVariant.Checkbox ->
             Box(
-                modifier = Modifier
+                modifier = modifier
                     .padding(end = MenuTokens.ControlEndPadding)
                     .padding(
                         horizontal = MenuTokens.CheckboxHorizontalPadding,

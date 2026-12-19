@@ -138,10 +138,13 @@ private fun entryPointComparisonState(entryPoint: ProfileEntryPoint) =
     )
 
 @Composable
-private fun ProfileScreenPreviewContainer(content: @Composable () -> Unit) {
+private fun ProfileScreenPreviewContainer(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
     MinoAndroidAppTheme {
         Box(
-            modifier = Modifier
+            modifier = modifier
                 .fillMaxSize()
                 .background(MinoAndroidTheme.colors.backgroundNormalNormal),
         ) {

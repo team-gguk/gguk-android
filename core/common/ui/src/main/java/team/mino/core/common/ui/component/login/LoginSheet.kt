@@ -92,7 +92,7 @@ fun LoginSheet(
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         shape = SheetShape,
         containerColor = MinoAndroidTheme.colors.backgroundElevatedNormal,
-        scrimColor = Color.Black.copy(alpha = ScrimAlpha),
+        scrimColor = Color.Black.copy(alpha = SCRIM_ALPHA),
         dragHandle = { SheetHandle() },
     ) {
         LoginSheetContent(
@@ -171,7 +171,7 @@ private fun SheetHandle(modifier: Modifier = Modifier) {
     )
 }
 
-private const val ScrimAlpha = 0.52f
+private const val SCRIM_ALPHA = 0.52f
 
 private val SheetShape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
 private val HandleWidth = 38.dp

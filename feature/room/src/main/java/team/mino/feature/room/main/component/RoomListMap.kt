@@ -120,6 +120,7 @@ internal fun RoomListMap(
  * [RoomListViewModel][team.mino.feature.room.main.vm.RoomListViewModel]이 `OnPlaceSelected`로 카메라까지
  * 함께 옮기므로, 기본 동작이 먼저 끼어들면 그 사이에 지도가 한 번 더 움직이는 중간 상태가 보인다.
  */
+@Suppress("ComposeModifierMissing") // GoogleMap 노드라 UI Modifier를 받을 곳이 없다
 @Composable
 @GoogleMapComposable
 private fun PlacePin(

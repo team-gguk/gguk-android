@@ -26,8 +26,8 @@ internal fun MainNavHost(
     onNavigateToRoomForm: () -> Unit,
     onNavigateToProfileEdit: () -> Unit,
     roomFormEntryPoint: RoomFormEntryPoint,
-    initialRoomId: String? = null,
     modifier: Modifier = Modifier,
+    initialRoomId: String? = null,
     startTab: MainTab = MainTab.HOME,
 ) {
     MinoNavHost(
