@@ -11,6 +11,7 @@ import team.mino.core.designsystem.theme.MinoAndroidTheme
 import team.mino.core.designsystem.util.preview.UiModePreviews
 
 /** [RoomGhostCard]의 유일한 상태 — 클릭 가능한 CTA 카드라 상태 분기가 없다. */
+@Suppress("ComposeModifierMissing") // 프리뷰 함수는 modifier가 불필요
 @UiModePreviews
 @Composable
 private fun RoomGhostCardPreview() {

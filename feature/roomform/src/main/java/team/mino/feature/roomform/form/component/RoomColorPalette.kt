@@ -81,6 +81,7 @@ private val RowSpacing = 10.dp
 private val ChipRows: List<List<Pair<RoomColor, MinoRoomColor>>> =
     RoomColor.selectable.mapNotNull { color -> color.chip?.let { color to it } }.chunked(COLUMN_COUNT)
 
+@Suppress("ComposeModifierMissing") // 프리뷰 함수는 modifier가 불필요
 @UiModePreviews
 @Composable
 private fun RoomColorPalettePreview() {

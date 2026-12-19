@@ -21,6 +21,7 @@ import kotlin.time.ExperimentalTime
  * 없이도 레이아웃을 바로 확인할 수 있게 둔다. `RoomListBottomSheetPreview`와 같은 패턴
  * ([UiModePreviews] + [MinoAndroidAppTheme] 래핑).
  */
+@Suppress("ComposeModifierMissing") // 프리뷰 함수는 modifier가 불필요
 @UiModePreviews
 @Composable
 private fun PlaceCardListPreview() {
@@ -37,6 +38,7 @@ private fun PlaceCardListPreview() {
 }
 
 /** 카드 한 장만 놓고 여백·타이포를 확대해 보는 프리뷰. */
+@Suppress("ComposeModifierMissing") // 프리뷰 함수는 modifier가 불필요
 @UiModePreviews
 @Composable
 private fun PlaceListItemPreview() {

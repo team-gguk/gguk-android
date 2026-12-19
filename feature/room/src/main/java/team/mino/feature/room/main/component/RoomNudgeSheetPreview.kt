@@ -11,6 +11,7 @@ import team.mino.core.designsystem.theme.MinoAndroidTheme
 import team.mino.core.designsystem.util.preview.UiModePreviews
 
 /** [RoomNudgeSheet]의 유일한 상태 — 문구·버튼 하나뿐인 정적 화면이라 상태 분기가 없다. */
+@Suppress("ComposeModifierMissing") // 프리뷰 함수는 modifier가 불필요
 @UiModePreviews
 @Composable
 private fun RoomNudgeSheetPreview() {
@@ -26,6 +27,7 @@ private fun RoomNudgeSheetPreview() {
 }
 
 /** [RoomNudgeAutoSheet]의 유일한 상태 — 딤·핸들·문구·버튼 2개뿐인 정적 화면이라 상태 분기가 없다. */
+@Suppress("ComposeModifierMissing") // 프리뷰 함수는 modifier가 불필요
 @UiModePreviews
 @Composable
 private fun RoomNudgeAutoSheetPreview() {
