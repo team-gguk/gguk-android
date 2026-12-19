@@ -1,10 +1,10 @@
 ---
-version: 1.0.0
+version: 1.0.1
 status: created
 based_on:
   blueprint: { version: 1.0.0 }
 created: 2026-11-22
-updated: 2026-11-22
+updated: 2026-12-19
 ---
 # 작업 목록: 방 상세 (Room Detail)
 
@@ -71,7 +71,7 @@ updated: 2026-11-22
 
 ### room-list ↔ room-detail 연결 배선 — Activity Launcher 스텁 제거, [R-002](research.md#r-002-화면-전환--navcontrollernavigatepopbackstackifresumed-roomdetaillauncher는-두지-않는다)
 
-> room-list가 Activity 기반 방 상세 전환([room-list R-005](../room-list/research.md))을 폐기하고 nested Route로 바꿨다([room-list R-013·R-014](../room-list/research.md)). 그 정리를 room-detail이 맡기로 했다([PR #248 리뷰 스레드](https://github.com/mash-up-kr/Team-MINO-Android/pull/248)). T011 이후에 진행해 정리와 신설이 동시에 컴파일 불가 상태를 만들지 않게 한다.
+> room-list가 Activity 기반 방 상세 전환([room-list R-005](../room-list/research.md))을 폐기하고 nested Route로 바꿨다([room-list R-013·R-014](../room-list/research.md)). 그 정리를 room-detail이 맡기로 했다([PR #248 리뷰 스레드](https://github.com/team-gguk/gguk-android/pull/248)). T011 이후에 진행해 정리와 신설이 동시에 컴파일 불가 상태를 만들지 않게 한다.
 
 - [x] T012 `NavigateToRoomDetail` 처리를 `navController.navigate(RoomDetailMain(effect.roomId))` 직접 호출로 바꾸고 기존 `roomDetailLauncher.launch(...)` 호출을 지운다(T011 의존) `feature/room/src/main/java/team/mino/feature/room/main/screen/RoomListRoute.kt`
 - [x] T013 `roomDetailLauncher: RoomDetailLauncher` 생성자 주입을 지운다(T012 의존) `feature/room/src/main/java/team/mino/feature/room/main/vm/RoomListViewModel.kt`
