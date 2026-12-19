@@ -17,7 +17,7 @@ import team.mino.feature.main.placeholder.RoomFormEntryPoint
  * 방 폼을 세 갈래(생성 · 온보딩 생성 · 직전에 만든 방 편집)로 열어 보고 돌아온 결과를 확인하는 임시 화면.
  *
  * 실제 진입점 feature가 생기면 [RoomFormEntryPoint]와 함께 제거한다
- * (→ `docs/specs/group-room-form/plan.md` §범위 경계).
+ * (→ `docs/specs/group-room-form/breakdown.md` §임시 검증 진입점).
  */
 @Composable
 internal fun RoomFormEntryPlaceholderScreen(
