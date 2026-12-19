@@ -10,7 +10,7 @@
 
 **결정**: 신규 진입형 feature 모듈 `:feature:onboarding`을 만들고, 공개 표면은 `OnboardingActivity` 하나와 `:core:navigation`의 `OnboardingLauncher` 계약이다.
 
-**근거**: [`feature-module.md`](../../architecture/feature-module.md) 1장의 구분 기준이 그대로 적용된다 — 온보딩은 탭 셸의 그래프에 편입되는 화면이 아니라 Activity로 독립 진입하는 플로우이고, 바텀 네비게이션을 노출하지 않는다(FR-005). 같은 문서가 "온보딩·로그인은 호출자가 하나여도 진입형"이라고 예시로 못박고 있다. [스플래시 계획](https://github.com/mash-up-kr/Team-MINO-Android/issues/149)이 남긴 `TBD-P4`(온보딩 feature 부재 → `OnboardingLauncher` 대상 없음)를 이 결정이 닫는다.
+**근거**: [`feature-module.md`](../../architecture/feature-module.md) 1장의 구분 기준이 그대로 적용된다 — 온보딩은 탭 셸의 그래프에 편입되는 화면이 아니라 Activity로 독립 진입하는 플로우이고, 바텀 네비게이션을 노출하지 않는다(FR-005). 같은 문서가 "온보딩·로그인은 호출자가 하나여도 진입형"이라고 예시로 못박고 있다. [스플래시 계획](https://github.com/team-gguk/gguk-android/issues/149)이 남긴 `TBD-P4`(온보딩 feature 부재 → `OnboardingLauncher` 대상 없음)를 이 결정이 닫는다.
 
 **검토한 대안**:
 - `:feature:main`에 온보딩 화면을 얹는다 — 탭 셸과 생애주기가 섞이고, 온보딩 중 바텀 네비를 감추기 위해 셸에 조건 분기가 생긴다. 기각.
@@ -20,7 +20,7 @@
 
 ## R-002 프로필 설정·공동방 생성 스텝은 만들지 않고 두 feature의 진입 계약으로 위임한다
 
-**결정**: 온보딩은 프로필 설정 화면과 공동방 생성 폼을 직접 그리지 않는다. `:core:navigation`의 [`ProfileLauncher`](https://github.com/mash-up-kr/Team-MINO-Android/issues/159)·[`RoomFormLauncher`](https://github.com/mash-up-kr/Team-MINO-Android/issues/146)를 주입받아 결과를 받는 Activity 전환으로 두 스텝을 소비한다.
+**결정**: 온보딩은 프로필 설정 화면과 공동방 생성 폼을 직접 그리지 않는다. `:core:navigation`의 [`ProfileLauncher`](https://github.com/team-gguk/gguk-android/issues/159)·[`RoomFormLauncher`](https://github.com/team-gguk/gguk-android/issues/146)를 주입받아 결과를 받는 Activity 전환으로 두 스텝을 소비한다.
 
 | 스텝 | 계약 | 진입 인자 | 소비하는 결과 |
 |---|---|---|---|

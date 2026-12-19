@@ -158,7 +158,7 @@ const val PROFILE_ENTRY_POINT_EDIT = "edit"
 
 ## R-010 익명 세션 확보 — `anonymous-auth-session` 스펙의 계약을 소비한다
 
-**결정**: 스플래시는 세션 계약을 **만들지 않는다.** `feature/176-firebase-anonymous-auth`의 [`anonymous-auth-session`](https://github.com/mash-up-kr/Team-MINO-Android/issues/176) 스펙이 확정한 `EnsureAnonymousSessionUseCase`를 주입받아 호출하기만 한다.
+**결정**: 스플래시는 세션 계약을 **만들지 않는다.** `feature/176-firebase-anonymous-auth`의 [`anonymous-auth-session`](https://github.com/team-gguk/gguk-android/issues/176) 스펙이 확정한 `EnsureAnonymousSessionUseCase`를 주입받아 호출하기만 한다.
 
 ```kotlin
 // core:domain — anonymous-auth-session 스펙 소유

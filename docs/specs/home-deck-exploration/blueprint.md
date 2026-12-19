@@ -2,7 +2,7 @@
 version: 1.0.0
 status: created
 based_on:
-  spec: { version: 1.0.0 }
+  spec: { version: 1.0.1 }
   constitution: { version: 1.0.0 }
 created: 2026-11-22
 updated: 2026-11-22
