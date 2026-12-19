@@ -92,8 +92,12 @@ class RoomListViewModel @Inject constructor(
      */
     private var locationPermissionRequested = false
 
-    /** [onScreenEntered] 디바운스 기준 시각(issue #300) — [SystemClock.elapsedRealtime] 사용. */
-    private var lastScreenEnteredAtElapsedRealtime = 0L
+    /**
+     * [onScreenEntered] 디바운스 기준 시각(issue #300) — [SystemClock.elapsedRealtime] 사용. `null`은 아직 진입한 적
+     * 없음이다. `0L`로 두면 첫 진입의 통과가 「부팅 뒤 디바운스 폭 이상 지났다」는 가정에 기대게 되고, 프레임워크
+     * 스텁이 `0`을 돌려주는 단위 테스트에서는 첫 진입부터 버려진다.
+     */
+    private var lastScreenEnteredAtElapsedRealtime: Long? = null
 
     init {
         observeMyRooms()
@@ -380,7 +384,8 @@ class RoomListViewModel @Inject constructor(
      */
     private fun onScreenEntered() {
         val now = SystemClock.elapsedRealtime()
-        if (now - lastScreenEnteredAtElapsedRealtime < SCREEN_ENTERED_DEBOUNCE_MILLIS) return
+        val last = lastScreenEnteredAtElapsedRealtime
+        if (last != null && now - last < SCREEN_ENTERED_DEBOUNCE_MILLIS) return
         lastScreenEnteredAtElapsedRealtime = now
 
         launchSafely {
