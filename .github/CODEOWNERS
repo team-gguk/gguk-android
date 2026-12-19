@@ -8,5 +8,5 @@
 
 *       @JaesungLeee @simeunseok @KateteDeveloper
 
-# SDD 스펙 문서 — MASC 대시보드가 자동 생성하는 PR (docs/specs/{slug}/spec.md·plan.md)
+# SDD 문서 — feature별 spec·blueprint·breakdown (docs/specs/{feature}/)
 docs/specs/**   @JaesungLeee @simeunseok @KateteDeveloper
