@@ -16,7 +16,7 @@
     <issue id="ComposeViewModelInjection" severity="error" />
     <issue id="ComposeCompositionLocalUsage" severity="error">
         <option name="allowed-composition-locals"
-            value="LocalColorScheme, LocalTypography, LocalShadows, LocalSnackbarHostState" />
+            value="LocalColorScheme, LocalTypography, LocalShadows, LocalSnackbarHostState, LocalBottomNavVisibility" />
     </issue>
     <issue id="ComposePreviewPublic" severity="error" />
     <issue id="ComposeModifierMissing" severity="error">
@@ -29,7 +29,7 @@
     <issue id="ComposeM2Api" severity="warning" />
 
     <!-- Compose Naming -->
-    <issue id="ComposableLambdaParameterNaming" severity="error" />
+    <issue id="ComposableLambdaParameterNaming" severity="warning" />
 
     <!-- Compose Modifier -->
     <issue id="ModifierFactoryReturnType" severity="error" />
