@@ -290,6 +290,8 @@ class SplashViewModelTest {
 
         override suspend fun setCreatedRoomId(roomId: String) = error("스플래시는 진행 상태를 쓰지 않는다")
 
+        override suspend fun setInvitedRoomId(roomId: String) = error("스플래시는 진행 상태를 쓰지 않는다")
+
         override suspend fun markCompleted() = error("스플래시는 진행 상태를 쓰지 않는다")
     }
 
