@@ -15,7 +15,7 @@ import javax.inject.Inject
  * 최신순 그대로다(FR-001).
  *
  * **목록을 기기에 저장하지 않는다.** 오프라인 캐시를 두지 않기로 한 결정이라 로컬 DataSource가 없고,
- * 원격 출처 하나만 주입받는다(`docs/specs/notifications/plan.md` §범위 경계).
+ * 원격 출처 하나만 주입받는다(`docs/specs/notifications/blueprint.md` §구성 요소).
  *
  * 예외를 잡지 않는다 — 매핑은 `HttpClient`의 `convertDomainException`이 전역 수행하고 실패는
  * `MinoDomainException`으로 전파된다(`core/data/README.md` §6). 빈 묶음으로 수렴시키지 않는 것은 spec

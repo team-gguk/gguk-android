@@ -42,7 +42,7 @@ import javax.inject.Inject
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     // 실제 진입점 feature가 생기면 폼 진입·결과 수신 배선을 그쪽으로 옮기고 여기서 걷어낸다
-    // (→ docs/specs/group-room-form/plan.md §범위 경계).
+    // (→ docs/specs/group-room-form/breakdown.md §임시 검증 진입점).
     @Inject
     lateinit var roomFormLauncher: RoomFormLauncher
 

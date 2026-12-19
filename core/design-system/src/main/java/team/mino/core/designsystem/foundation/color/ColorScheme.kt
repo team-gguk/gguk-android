@@ -665,7 +665,7 @@ private val LightColorScheme = lightColorScheme()
 
 /**
  * 앱은 라이트 테마 하나로만 동작한다 — OS 다크 모드를 따라가지 않는다
- * (`docs/prd.md` §비목표, PRD 4.1.0에서 다크모드 설정을 철회).
+ * (`docs/project-proposal.md` 2장 비목표 「다크 모드와 테마 선택」).
  *
  * 다크 토큰과 [darkColorScheme]은 남겨 둔다. 다크 지원이 다시 목표가 되면 여기서 갈래를 되살리면 된다.
  */

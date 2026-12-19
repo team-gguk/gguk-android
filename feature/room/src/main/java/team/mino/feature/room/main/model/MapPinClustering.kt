@@ -7,8 +7,8 @@ import kotlin.math.cos
 import kotlin.math.pow
 
 /**
- * 지도 위에서 겹치는 핀을 하나로 묶은 결과(PRD Flow C, `docs/prd.md`
- * "지도 축소 시: 핀이 겹치는 구간을 클러스터로 묶는다").
+ * 지도 위에서 겹치는 핀을 하나로 묶은 결과(`docs/project-proposal.md` [SYS-004] Flow E —
+ * "지도를 축소해 핀이 겹치면 2곳부터 하나로 묶는다").
  *
  * [pins]가 1개면 클러스터링되지 않은 낱개 핀이다 — 호출부([RoomListMap])가 그 경우
  * [team.mino.core.common.ui.component.RoomMapPin]으로, 2개 이상이면
