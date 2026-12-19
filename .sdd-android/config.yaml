@@ -29,3 +29,5 @@ openapi:
   sources:
     - name: gguk
       url: https://api.gguk.org/api-docs-json
+proposal:
+  source: https://raw.githubusercontent.com/team-gguk/gguk-wiki/main/proposal/project-proposal.md
