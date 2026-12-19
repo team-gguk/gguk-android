@@ -189,6 +189,7 @@ private val ButtonsDismissSpacing = 12.dp
 // Figma raw #7C7E85 — 같은 값의 토큰이 없다.
 private val DescriptionColor = Color(0xFF7C7E85)
 
+@Suppress("ComposeModifierMissing") // 프리뷰 함수는 modifier가 불필요
 @UiModePreviews
 @Composable
 private fun LoginSheetContentPreview() {

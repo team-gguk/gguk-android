@@ -17,6 +17,7 @@ import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
 /** [PlaceCardGrid]/[PlaceGridItem] 프리뷰 — [PlaceCardListPreview]와 같은 패턴. */
+@Suppress("ComposeModifierMissing") // 프리뷰 함수는 modifier가 불필요
 @UiModePreviews
 @Composable
 private fun PlaceCardGridPreview() {

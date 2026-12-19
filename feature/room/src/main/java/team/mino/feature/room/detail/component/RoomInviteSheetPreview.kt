@@ -22,6 +22,7 @@ import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
 /** [RoomInviteSheet] 프리뷰 — 초대 코드 발급 완료 상태, 참여자 3명. */
+@Suppress("ComposeModifierMissing") // 프리뷰 함수는 modifier가 불필요
 @UiModePreviews
 @Composable
 private fun RoomInviteSheetPreview() {
@@ -45,6 +46,7 @@ private fun RoomInviteSheetPreview() {
 }
 
 /** [RoomInviteSheet] 프리뷰 — 초대 코드 발급 중 상태(버튼 비활성). */
+@Suppress("ComposeModifierMissing") // 프리뷰 함수는 modifier가 불필요
 @UiModePreviews
 @Composable
 private fun RoomInviteSheetIssuingPreview() {

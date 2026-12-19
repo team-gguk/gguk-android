@@ -96,6 +96,7 @@ private val ThumbnailShape = RoundedCornerShape(14.dp)
 
 private val TextSpacing = 4.dp
 
+@Suppress("ComposeModifierMissing") // 프리뷰 함수는 modifier가 불필요
 @UiModePreviews
 @Composable
 private fun RoomPreviewCardPreview() {

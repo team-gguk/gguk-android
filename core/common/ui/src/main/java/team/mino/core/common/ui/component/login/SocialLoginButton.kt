@@ -99,6 +99,7 @@ private val ButtonCornerRadius = 12.dp
 private val IconSize = 24.dp
 private val IconLabelSpacing = 8.dp
 
+@Suppress("ComposeModifierMissing") // 프리뷰 함수는 modifier가 불필요
 @UiModePreviews
 @Composable
 private fun SocialLoginButtonPreview() {
