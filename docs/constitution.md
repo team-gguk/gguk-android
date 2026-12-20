@@ -1,14 +1,17 @@
 ---
-version: 1.1.0
+version: 1.2.0
 status: created
 created: 2026-11-20
-updated: 2026-12-19
+updated: 2026-12-20
 revisions:
   - version: 1.0.0
     date: 2026-11-20
   - version: 1.1.0
     date: 2026-12-19
     items: { "*": minor }
+  - version: 1.2.0
+    date: 2026-12-20
+    items: { P-004: minor }
 ---
 
 # MinoAndroid 헌법
@@ -72,21 +75,28 @@ revisions:
 
 ### [P-004] 명세가 구현에 선행한다(Spec-First)
 
-기능 작업은 **헌법 → PRD → 명세(spec) → 설계(blueprint) → 작업 목록(breakdown) → 구현** 순서로 진행한다.
+기능 작업은 **헌법 → 기획서 → 명세(spec) → 설계(blueprint) → 작업 목록(breakdown) → 구현** 순서로 진행한다.
+기획서는 위키에서 플랫폼 공용으로 만들고, 이 저장소는 그 기획서로 sdd-android 단계 문서를 만든다.
 
 - 각 단계의 산출물은 사람의 컨펌을 받은 뒤에만 다음 단계의 입력이 된다. 컨펌 없이 다음 단계로 넘어가지
   않는다. (MUST)
 - 상위 문서가 개정되어 뒤처진 문서로는 다음 단계를 시작하지 않는다. (MUST)
+- [`project-proposal.md`](project-proposal.md)는 위키 기획서의 사본이다. 직접 고치지 않고 위키에서 개정한 뒤
+  `/proposal import`로 가져온다. (MUST)
+- 사용자 시나리오, 정책, 동작을 정하는 수치(기간·거리·글자 수·횟수·노출 시간)는 기획서를 따른다. 문구와 화면
+  표현의 값(크기·간격·색·타이포)은 Figma를 따른다. Figma 화면이 없으면 기획서 문구를 쓰고 가정으로 기록한다. (MUST)
+- Figma나 서버 API가 기획서와 다른 동작을 보이면 기획서를 따르고, 그 차이는 위키에 올린다. (MUST)
 - 명세는 **무엇을·왜**만 다룬다. 기술 스택·API·코드 구조 같은 **어떻게**는 설계 단계의 몫이다. (MUST)
 - 요구사항은 테스트 가능해야 한다 — 그 문장만 읽고 통과·실패를 판정할 수 있어야 한다. (MUST)
-- 근거가 없는 빈틈은 지어내지 않는다. 합리적 기본값을 쓸 수 있으면 그 가정을 명세에 기록하고, 선택이 범위나
-  사용자 경험을 가르는 지점이면 `TBD:`로 표시해 사람에게 되묻는다. (MUST)
+- 근거가 없는 빈틈은 지어내지 않는다. 기획서가 정하지 않은 정책(사용자 시나리오·화면 전환·권한·데이터 처리
+  규칙)은 `TBD:`로 남겨 위키에서 결정을 받는다. 정책이 아닌 구체화(예외 처리·빈 상태·OS 관례)는 합리적 기본값을
+  쓰고 가정으로 기록한다. (MUST)
 - 단계 산출물은 `docs/specs/{feature-name}/` 아래에 모으고, feature 이름은 영문 kebab-case로 고정한다. (MUST)
 
 에이전트가 만드는 산출물에서 가장 비싼 실패는 잘못된 코드가 아니라 잘못된 전제 위에 쌓인 코드다.
 컨펌 게이트와 `TBD:`는 그 전제를 사람이 확인하는 유일한 지점이다.
 
-**근거**: [`adr/2026-11-20-sdd-android-cli-adoption.md`](adr/2026-11-20-sdd-android-cli-adoption.md) · 단계별 산출물 구성과 착수 게이트는 sdd-android 단계 스킬(`../.claude/skills/`)과 [`../.sdd-android/`](../.sdd-android/)
+**근거**: [`adr/2026-11-20-sdd-android-cli-adoption.md`](adr/2026-11-20-sdd-android-cli-adoption.md) · 단계별 산출물 구성과 착수 게이트는 sdd-android 단계 스킬(`../.claude/skills/`)과 [`../.sdd-android/`](../.sdd-android/) · 기획서 출처: [`../.sdd-android/config.yaml`](../.sdd-android/config.yaml)의 `proposal.source` · 사람의 결정(#327)
 **검사**: 감사
 
 ### [P-005] 컨벤션은 권고가 아니라 게이트
