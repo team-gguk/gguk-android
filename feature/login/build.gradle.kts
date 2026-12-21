@@ -5,3 +5,7 @@ plugins {
 android {
     namespace = "team.mino.feature.login"
 }
+
+dependencies {
+    testImplementation(libs.kotlinx.coroutines.test)
+}
