@@ -2,6 +2,7 @@ package team.mino.feature.login.main.vm
 
 import androidx.lifecycle.ViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import team.mino.core.common.android.architecture.MviContainer
 import team.mino.core.common.android.architecture.mviContainer
 import team.mino.core.common.android.extension.launchSafely
@@ -24,6 +25,12 @@ internal class LoginViewModel @Inject constructor(
 ) : ViewModel(),
     MviContainer<LoginUiState, LoginSideEffect> by mviContainer(LoginUiState()),
     DomainErrorEmitter by domainErrorEmitter() {
+    /**
+     * 진행 중인 세션 확보. 응답을 기다리는 동안 온 탭은 무시한다 — 버튼별 단일 클릭 모디파이어는 다른 버튼으로
+     * 번갈아 누르거나 응답 대기 중 다시 누르는 것을 막지 못해, 막지 않으면 실패 안내가 탭 수만큼 쌓인다.
+     */
+    private var sessionJob: Job? = null
+
     fun processIntent(intent: LoginIntent) {
         when (intent) {
             is LoginIntent.SocialLoginClicked -> signIn()
@@ -39,7 +46,9 @@ internal class LoginViewModel @Inject constructor(
 
     // ponytail: 로그인·둘러보기 모두 익명 세션이다. 실제 연동 때 둘러보기는 게스트 세션(`POST /auth/guest`) 발급으로 바뀐다.
     private fun startSession() {
-        launchSafely {
+        if (sessionJob?.isActive == true) return
+
+        sessionJob = launchSafely {
             runCatchingDomain { ensureAnonymousSession() }
                 .onSuccess { postSideEffect(LoginSideEffect.Finish) }
                 .onDomainFailure { emitDomainError(it) }
