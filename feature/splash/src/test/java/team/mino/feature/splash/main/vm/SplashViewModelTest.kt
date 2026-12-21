@@ -196,6 +196,47 @@ class SplashViewModelTest {
             }
         }
 
+    @Test
+    fun `세션이 없으면 확보하지 않고 최소 노출 뒤 로그인 화면으로 보낸다`() =
+        runTest(testDispatcher) {
+            splash(hasSession = false) { recording ->
+                advanceTimeBy(MINIMUM_EXPOSURE + TICK)
+
+                assertEquals(listOf<SplashSideEffect>(SplashSideEffect.NavigateToLogin), recording.effects)
+                assertEquals(0, recording.sessionCallCount)
+            }
+        }
+
+    /** 로그인 화면이 세션을 확보하고 돌아오면 브랜드 화면을 다시 3초 붙잡지 않고 판정을 이어간다. */
+    @Test
+    fun `로그인에서 돌아오면 최소 노출 없이 판정을 이어간다`() =
+        runTest(testDispatcher) {
+            splash(hasSession = false, isRegistered = { false }) { recording ->
+                advanceTimeBy(MINIMUM_EXPOSURE + TICK)
+
+                recording.viewModel.processIntent(SplashIntent.LoginFinished())
+                advanceTimeBy(TICK)
+
+                assertEquals(SplashEntry.Onboarding, recording.navigatedEntry)
+                assertEquals(1, recording.sessionCallCount)
+            }
+        }
+
+    /**
+     * 로그인 화면 아래에서 프로세스가 죽었다 살아나면 새 ViewModel에 Start와 LoginFinished가 함께 온다.
+     * 세션이 이미 있어 Start도 진입을 돌리므로, 둘 다 돌면 전환이 두 번 나간다.
+     */
+    @Test
+    fun `진입이 돌고 있을 때 온 로그인 완료는 무시한다`() =
+        runTest(testDispatcher) {
+            splash { recording ->
+                recording.viewModel.processIntent(SplashIntent.LoginFinished())
+                advanceTimeBy(MINIMUM_EXPOSURE + TICK)
+
+                assertEquals(1, recording.effects.count { it is SplashSideEffect.NavigateTo })
+            }
+        }
+
     /** 초대 링크로 들어온 기존 유저(비회원 mock)는 참여 전에 로그인 시트를 만난다. 시트가 떠 있는 동안 전환도 참여도 없다. */
     @Test
     fun `초대 링크로 들어온 기존 유저에게 로그인 시트를 띄우고 전환을 보류한다`() =
@@ -280,15 +321,17 @@ class SplashViewModelTest {
      */
     private fun TestScope.splash(
         session: suspend () -> AnonymousSession = { AnonymousSession(USER_ID) },
+        hasSession: Boolean = true,
         isRegistered: suspend () -> Boolean = { true },
         isOnboardingCompleted: suspend () -> Boolean = { true },
         inviteCode: String? = null,
         assertions: (Recording) -> Unit,
     ) {
-        val authRepository = FakeAnonymousAuthRepository(session)
+        val authRepository = FakeAnonymousAuthRepository(session, hasSession)
         val invitations = FakeRoomInvitationRepository()
         val viewModel =
             SplashViewModel(
+                anonymousAuthRepository = authRepository,
                 ensureAnonymousSession = EnsureAnonymousSessionUseCase(authRepository),
                 resolveSplashEntry =
                     ResolveSplashEntryUseCase(
@@ -341,6 +384,7 @@ class SplashViewModelTest {
 
     private class FakeAnonymousAuthRepository(
         private val session: suspend () -> AnonymousSession,
+        private val hasSession: Boolean,
     ) : AnonymousAuthRepository {
         var callCount: Int = 0
             private set
@@ -350,8 +394,8 @@ class SplashViewModelTest {
             return session()
         }
 
-        override suspend fun currentSession(): AnonymousSession? =
-            error("스플래시는 세션을 확보한다 — 조회만 하는 currentSession()은 쓰지 않는다(research.md R-012).")
+        /** 세션 유무만 본다 — 확보 실패·지연 시나리오는 [ensureSession]이 맡는다. */
+        override suspend fun currentSession(): AnonymousSession? = if (hasSession) AnonymousSession(USER_ID) else null
     }
 
     private class FakeProfileRegistrationRepository(
