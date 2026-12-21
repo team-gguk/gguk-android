@@ -71,7 +71,7 @@ class OnboardingFlowViewModelTest {
      * 그래서 [Call.GetProgress] 한 건 말고는 아무 호출도 없어야 한다.
      */
     @Test
-    fun `Start는 프로필 스텝이면 첫 로그인 화면을 열고 아무것도 저장하지 않는다`() =
+    fun `Start는 저장된 스텝을 열고 아무것도 저장하지 않는다`() =
         runTest {
             progressRepository.progress = OnboardingProgress(lastStep = OnboardingStep.PROFILE)
             val viewModel = createViewModel()
@@ -83,57 +83,8 @@ class OnboardingFlowViewModelTest {
             assertFalse(state.isLoading)
             assertEquals(OnboardingStep.PROFILE, state.step)
             assertNull(state.createdRoomId)
-            assertEquals(listOf(OnboardingFlowSideEffect.NavigateToLogin), effects)
+            assertEquals(listOf(OnboardingFlowSideEffect.LaunchProfile), effects)
             assertEquals(listOf(Call.GetProgress), progressRepository.calls)
-        }
-
-    /** 로그인 화면은 스텝이 아니라 관문이라, 마치면 스텝 저장 없이 프로필만 연다. */
-    @Test
-    fun `첫 로그인 화면을 마치면 프로필을 연다`() =
-        runTest {
-            progressRepository.progress = OnboardingProgress(lastStep = OnboardingStep.PROFILE)
-            val viewModel = createViewModel()
-            val effects = collectSideEffects(viewModel)
-            viewModel.processIntent(OnboardingFlowIntent.Start())
-
-            viewModel.processIntent(OnboardingFlowIntent.LoginFinished)
-
-            assertEquals(
-                listOf(OnboardingFlowSideEffect.NavigateToLogin, OnboardingFlowSideEffect.LaunchProfile),
-                effects,
-            )
-            assertEquals(OnboardingStep.PROFILE, viewModel.state.value.step)
-            assertEquals(listOf(Call.GetProgress), progressRepository.calls)
-        }
-
-    /** 프로필을 취소하고 로그인 화면으로 돌아와도 다시 눌러 프로필을 열 수 있어야 한다. */
-    @Test
-    fun `프로필을 취소하고 돌아와 로그인 화면을 다시 마쳐도 프로필이 열린다`() =
-        runTest {
-            progressRepository.progress = OnboardingProgress(lastStep = OnboardingStep.PROFILE)
-            val viewModel = createViewModel()
-            val effects = collectSideEffects(viewModel)
-            viewModel.processIntent(OnboardingFlowIntent.Start())
-
-            viewModel.processIntent(OnboardingFlowIntent.LoginFinished)
-            viewModel.processIntent(OnboardingFlowIntent.LoginFinished)
-
-            assertEquals(2, effects.count { it == OnboardingFlowSideEffect.LaunchProfile })
-        }
-
-    /** 프로필 이후 스텝에 머무를 때 늦게 도착한 로그인 조작은 아무 일도 하지 않는다. */
-    @Test
-    fun `프로필 이후 스텝에서 온 로그인 완료는 무시한다`() =
-        runTest {
-            progressRepository.progress = OnboardingProgress(lastStep = OnboardingStep.TUTORIAL)
-            val viewModel = createViewModel()
-            val effects = collectSideEffects(viewModel)
-            viewModel.processIntent(OnboardingFlowIntent.Start())
-            effects.clear()
-
-            viewModel.processIntent(OnboardingFlowIntent.LoginFinished)
-
-            assertEquals(emptyList<OnboardingFlowSideEffect>(), effects)
         }
 
     @Test
