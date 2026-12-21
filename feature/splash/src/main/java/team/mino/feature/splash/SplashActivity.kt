@@ -58,9 +58,20 @@ class SplashActivity : ComponentActivity() {
     private var pushDestinationType: String? = null
     private var pushDestinationId: String? = null
 
+    /**
+     * 이 스플래시가 로그인 화면을 열었는지. 열었다면 나갈 때 태스크를 비운다.
+     *
+     * 로그인 화면이 떠 있는 채 초대 링크로 다시 들어오면 새 스플래시·로그인이 그 위에 쌓인다. 비우지 않으면
+     * 아래 남은 예전 로그인 화면이 세션이 생긴 뒤에도 뒤로가기로 다시 보이고, 거기서 누르면 전환이 한 번 더
+     * 나간다. 로그인을 거치지 않은 진입(푸시 우회·기존 유저의 초대 링크)은 지금 태스크를 그대로 둔다.
+     * 로그인 화면 아래에서 프로세스가 죽어도 남도록 상태로 저장한다.
+     */
+    private var clearTaskOnExit = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         readPushDestination(intent)
+        clearTaskOnExit = savedInstanceState?.getBoolean(KEY_CLEAR_TASK_ON_EXIT) ?: false
 
         val inviteCode = intent.data?.lastPathSegment
 
@@ -75,10 +86,16 @@ class SplashActivity : ComponentActivity() {
                     // 스플래시를 다시 지나며 그 시점에 켜진다(push-deeplink-contract.md §3)
                     onNavigateToOnboarding = {
                         onboardingLauncher.launch(this, withFinish = true) {
-                            apply { inviteCode?.let { putExtra(EXTRA_ONBOARDING_INVITE_CODE, it) } }
+                            apply {
+                                inviteCode?.let { putExtra(EXTRA_ONBOARDING_INVITE_CODE, it) }
+                                clearTaskIfLoggedIn()
+                            }
                         }
                     },
-                    onNavigateToLogin = { loginLauncher.launch(this, resultLauncher = it) },
+                    onNavigateToLogin = {
+                        clearTaskOnExit = true
+                        loginLauncher.launch(this, resultLauncher = it)
+                    },
                     onLoginCanceled = ::finish,
                     modifier = Modifier.fillMaxSize(),
                 )
@@ -91,6 +108,11 @@ class SplashActivity : ComponentActivity() {
      * 재생성 대신 여기로 온다. 진행 중인 세션 확보·최소 노출은 그대로 두고 전환 시점에 실을 도착지만
      * 바꾼다 — `SplashViewModel`은 건드리지 않는다(D16).
      */
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(KEY_CLEAR_TASK_ON_EXIT, clearTaskOnExit)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -110,8 +132,13 @@ class SplashActivity : ComponentActivity() {
                 invitedRoomId?.let { putExtra(EXTRA_MAIN_ROOM_ID, it) }
                 pushDestinationType?.let { putExtra(EXTRA_PUSH_DESTINATION_TYPE, it) }
                 pushDestinationId?.let { putExtra(EXTRA_PUSH_DESTINATION_ID, it) }
+                clearTaskIfLoggedIn()
             }
         }
+    }
+
+    private fun Intent.clearTaskIfLoggedIn() {
+        if (clearTaskOnExit) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
     }
 
     // type이 있을 때만 갱신한다 — 알림 없는 Intent가 이미 받아 둔 도착지를 지우지 않도록
@@ -120,5 +147,9 @@ class SplashActivity : ComponentActivity() {
             pushDestinationType = it
             pushDestinationId = intent.getStringExtra(EXTRA_PUSH_DESTINATION_ID)
         }
+    }
+
+    private companion object {
+        const val KEY_CLEAR_TASK_ON_EXIT = "clear_task_on_exit"
     }
 }
