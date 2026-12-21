@@ -1,4 +1,4 @@
-package team.mino.feature.onboarding.login.vm
+package team.mino.feature.login.main.vm
 
 import team.mino.core.common.android.architecture.Intent
 import team.mino.core.common.ui.component.login.SocialProvider
@@ -9,6 +9,6 @@ internal sealed interface LoginIntent : Intent {
         val provider: SocialProvider,
     ) : LoginIntent
 
-    /** [로그인 없이 둘러보기]. 기존 프로필 설정으로 이어간다. */
+    /** [로그인 없이 둘러보기]. 게스트 세션으로 이어간다. */
     data object BrowseClicked : LoginIntent
 }

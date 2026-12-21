@@ -64,7 +64,6 @@ internal class OnboardingFlowViewModel @Inject constructor(
     fun processIntent(intent: OnboardingFlowIntent) {
         when (intent) {
             is OnboardingFlowIntent.Start -> start(intent.pendingInviteCode)
-            OnboardingFlowIntent.LoginFinished -> onLoginFinished()
             OnboardingFlowIntent.ProfileSaved -> onProfileSaved()
             is OnboardingFlowIntent.RoomCreated -> onRoomCreated(intent.roomId)
             OnboardingFlowIntent.RoomFormSkipped -> onRoomFormSkipped()
@@ -97,28 +96,8 @@ internal class OnboardingFlowViewModel @Inject constructor(
                     invitedRoomId = progress.invitedRoomId,
                 )
             }
-            // 프로필 스텝은 첫 로그인 화면을 먼저 거친다. 로그인 화면은 스텝이 아니라 관문이라 저장하지 않으며,
-            // 프로필에서 중단한 설치도 다시 이 화면부터 본다.
-            postSideEffect(
-                if (resumedStep == OnboardingStep.PROFILE) {
-                    OnboardingFlowSideEffect.NavigateToLogin
-                } else {
-                    resumedStep.entryEffect(progress.createdRoomId)
-                },
-            )
+            postSideEffect(resumedStep.entryEffect(progress.createdRoomId))
         }
-    }
-
-    /**
-     * 첫 로그인 화면을 마쳤다. 프로필 스텝에 머무를 때만 프로필을 연다.
-     *
-     * 중복 조작 가드를 두지 않는다 — 프로필 Activity를 취소하고 돌아오면 이 화면이 다시 보이고, 거기서 다시
-     * 눌러 열 수 있어야 한다. 버튼 연타는 화면의 단일 클릭 모디파이어가 막는다.
-     */
-    private fun onLoginFinished() {
-        if (state.value.step != OnboardingStep.PROFILE) return
-
-        launchSafely { postSideEffect(OnboardingFlowSideEffect.LaunchProfile) }
     }
 
     /**

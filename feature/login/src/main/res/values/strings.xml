@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="login_wordmark_description">gguk</string>
+    <string name="login_tagline">가고 싶던 곳이 다시 떠오르게, 꾹</string>
+    <string name="login_browse">로그인 없이 둘러보기</string>
+</resources>

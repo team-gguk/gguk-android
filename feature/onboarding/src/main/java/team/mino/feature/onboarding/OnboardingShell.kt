@@ -58,7 +58,6 @@ internal fun OnboardingShell(
 
     CollectSideEffect(viewModel.sideEffect) { effect ->
         when (effect) {
-            OnboardingFlowSideEffect.NavigateToLogin -> navController.replaceWith(OnboardingLogin)
             OnboardingFlowSideEffect.LaunchProfile -> onLaunchProfile()
             OnboardingFlowSideEffect.LaunchRoomForm -> onLaunchRoomForm()
             is OnboardingFlowSideEffect.NavigateToInvite -> navController.replaceWith(OnboardingInvite(effect.roomId))
@@ -83,7 +82,6 @@ internal fun OnboardingShell(
         OnboardingNavHost(
             navController = navController,
             onShareInviteLink = onShareInviteLink,
-            onLoginFinished = { viewModel.processIntent(OnboardingFlowIntent.LoginFinished) },
             onInviteClosed = { viewModel.processIntent(OnboardingFlowIntent.InviteClosed) },
             onTutorialFinished = { viewModel.processIntent(OnboardingFlowIntent.TutorialFinished) },
             modifier = Modifier.padding(innerPadding),
