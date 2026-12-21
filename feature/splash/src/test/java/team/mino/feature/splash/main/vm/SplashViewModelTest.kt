@@ -5,6 +5,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -248,6 +249,25 @@ class SplashViewModelTest {
                 assertTrue(recording.isLoginSheetVisible)
                 assertTrue(recording.states.none { it.isSpinnerVisible })
                 assertEquals(0, recording.timeoutNotices)
+            }
+        }
+
+    /** 확보가 늦어 스피너가 이미 올라온 뒤에 로그인 시트가 열리면, 스피너가 시트 뒤에 남지 않아야 한다. */
+    @Test
+    fun `스피너가 뜬 뒤 로그인 시트가 열리면 스피너를 내린다`() =
+        runTest(testDispatcher) {
+            splash(
+                session = {
+                    delay(MINIMUM_EXPOSURE + TICK)
+                    AnonymousSession(USER_ID)
+                },
+                inviteCode = INVITE_CODE,
+            ) { recording ->
+                advanceTimeBy(MINIMUM_EXPOSURE + TICK * 2)
+
+                assertTrue(recording.states.any { it.isSpinnerVisible })
+                assertTrue(recording.isLoginSheetVisible)
+                assertFalse(recording.isSpinnerVisible)
             }
         }
 
