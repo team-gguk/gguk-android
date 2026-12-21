@@ -21,12 +21,12 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import team.mino.core.common.ui.component.login.SocialProvider
 import team.mino.core.domain.model.AnonymousSession
 import team.mino.core.domain.model.InvitationPreview
 import team.mino.core.domain.model.OnboardingProgress
 import team.mino.core.domain.model.OnboardingStep
 import team.mino.core.domain.model.SplashEntry
-import team.mino.core.common.ui.component.login.SocialProvider
 import team.mino.core.domain.repository.AnonymousAuthRepository
 import team.mino.core.domain.repository.OnboardingProgressRepository
 import team.mino.core.domain.repository.ProfileRegistrationRepository
@@ -386,7 +386,8 @@ class SplashViewModelTest {
 
         override suspend fun issueInviteCode(roomId: String): String = error("이 테스트는 초대 코드 발급을 부르지 않는다")
 
-        override suspend fun previewInvitation(inviteCode: String): InvitationPreview = InvitationPreview(INVITED_ROOM_ID)
+        override suspend fun previewInvitation(inviteCode: String): InvitationPreview =
+            InvitationPreview(INVITED_ROOM_ID)
 
         override suspend fun joinRoom(
             roomId: String,
