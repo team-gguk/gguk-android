@@ -110,7 +110,8 @@ internal class SplashViewModel @Inject constructor(
     /** 로그인 시트를 띄우고 사용자가 로그인하거나 닫을 때까지 기다린다. 로그인했으면 `true`. */
     private suspend fun awaitLogin(): Boolean {
         val decision = CompletableDeferred<Boolean>().also { loginDecision = it }
-        updateState { copy(isLoginSheetVisible = true) }
+        // 확보가 늦어 스피너가 이미 올라왔다면 지연 안내 작업이 취소돼도 스피너는 남는다. 시트 뒤에 두지 않는다.
+        updateState { copy(isSpinnerVisible = false, isLoginSheetVisible = true) }
         val loggedIn = decision.await()
         loginDecision = null
         updateState { copy(isLoginSheetVisible = false) }
