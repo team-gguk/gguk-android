@@ -1,5 +1,10 @@
 package team.mino.feature.splash.main.screen
 
+import android.app.Activity
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -31,6 +36,10 @@ import team.mino.feature.splash.main.vm.SplashViewModel
  * 전환 신호만 콜백으로 올려보내고 `Launcher`를 직접 부르지 않는다 — Activity 전환은 Activity가
  * 시작한다(feature-navigation.md 1장). 어떤 사용자 조작도 받지 않아 Screen으로 내려보낼 콜백이 없다.
  *
+ * 로그인만 결과를 받아 판정을 이어가야 해서 결과 수신은 여기 두고, 그 런처를 [onNavigateToLogin]에 실어
+ * 올린다. 결과를 받을 ViewModel이 이 그래프 엔트리의 것이라 Activity에서는 닿지 않기 때문이다.
+ * 세션 없이 돌아오면(뒤로가기) [onLoginCanceled]로 올린다.
+ *
  * 오류 안내는 일회성 신호로 오므로 통로 둘로 받는다 — 도메인 예외는 [CollectDomainError], 시간
  * 임계로 대기를 접은 것은 [SplashSideEffect.EntryTimedOut]이다(에러 처리 규약 §5). 어느 쪽이든
  * 지금 띄울 문구 하나로 합쳐 화면에 내려보내고, 표출 시간이 지나면 여기서 내린다.
@@ -48,12 +57,23 @@ internal fun SplashRoute(
     onNavigateToMain: () -> Unit,
     onNavigateToInvitedRoom: (String) -> Unit,
     onNavigateToOnboarding: () -> Unit,
+    onNavigateToLogin: (ActivityResultLauncher<Intent>) -> Unit,
+    onLoginCanceled: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SplashViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.state.collectAsStateWithLifecycle()
     val resources = LocalResources.current
     var toastMessage by remember { mutableStateOf<String?>(null) }
+
+    val loginResultLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            if (result.resultCode == Activity.RESULT_OK) {
+                viewModel.processIntent(SplashIntent.LoginFinished(inviteCode))
+            } else {
+                onLoginCanceled()
+            }
+        }
 
     // 진입 신호는 화면이 보이는 순간 한 번. 중복 진입 방어는 ViewModel이 갖는다.
     LaunchedEffect(viewModel) {
@@ -68,6 +88,8 @@ internal fun SplashRoute(
                     is SplashEntry.InvitedRoom -> onNavigateToInvitedRoom(entry.roomId)
                     SplashEntry.Onboarding -> onNavigateToOnboarding()
                 }
+
+            SplashSideEffect.NavigateToLogin -> onNavigateToLogin(loginResultLauncher)
 
             SplashSideEffect.EntryTimedOut ->
                 toastMessage = resources.getString(R.string.splash_error_temporary)
@@ -103,7 +125,7 @@ internal fun SplashRoute(
         toastMessage = toastMessage,
     )
 
-    // 초대 링크로 들어온 비회원에게만 뜬다. 새 유저는 온보딩 첫 로그인 화면이 같은 선택지를 준다.
+    // 초대 링크로 들어온 비회원에게만 뜬다. 새 유저는 로그인 화면이 같은 선택지를 준다.
     if (uiState.isLoginSheetVisible) {
         LoginSheet(
             purpose = LoginSheetPurpose.JoinRoom,

@@ -12,6 +12,9 @@ internal sealed interface SplashIntent : Intent {
      */
     data class Start(val inviteCode: String? = null) : SplashIntent
 
+    /** 로그인 화면이 세션을 확보하고 닫혔다. [inviteCode]는 [Start]와 같은 값이다. */
+    data class LoginFinished(val inviteCode: String? = null) : SplashIntent
+
     /** 공동방 참여 로그인 시트의 소셜 버튼. 실제 로그인은 연결 전이라 수단과 무관하게 성공으로 본다. */
     data class SocialLoginClicked(val provider: SocialProvider) : SplashIntent
 

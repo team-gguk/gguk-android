@@ -13,6 +13,7 @@ import team.mino.core.navigation.activity.launcher.EXTRA_MAIN_ROOM_ID
 import team.mino.core.navigation.activity.launcher.EXTRA_ONBOARDING_INVITE_CODE
 import team.mino.core.navigation.activity.launcher.EXTRA_PUSH_DESTINATION_ID
 import team.mino.core.navigation.activity.launcher.EXTRA_PUSH_DESTINATION_TYPE
+import team.mino.core.navigation.activity.launcher.LoginLauncher
 import team.mino.core.navigation.activity.launcher.MainLauncher
 import team.mino.core.navigation.activity.launcher.OnboardingLauncher
 import team.mino.core.navigation.entry.MainEntryGate
@@ -32,8 +33,12 @@ import javax.inject.Inject
  * `SplashViewModel`이 자동 참여하고, 신규 유저는 온보딩의 프로필 저장 시점까지 그대로 들고 가야 하므로
  * [onNavigateToOnboarding]에서만 [EXTRA_ONBOARDING_INVITE_CODE]로 넘긴다.
  *
- * 세 전환 모두 `withFinish = true`다 — 스플래시로 되돌아올 수 있으면 판정이 끝난 뒤 다시 대기 화면이
- * 뜬다. 종료된 Activity는 결과를 받을 수 없어 `resultLauncher`와 함께 쓰지 않는다.
+ * 메인·초대방·온보딩 전환은 `withFinish = true`다 — 스플래시로 되돌아올 수 있으면 판정이 끝난 뒤 다시
+ * 대기 화면이 뜬다. 종료된 Activity는 결과를 받을 수 없어 `resultLauncher`와 함께 쓰지 않는다.
+ *
+ * **로그인만 예외다.** 세션이 없으면 로그인 화면을 결과 받는 형태로 열고 스플래시는 그 아래 남는다 —
+ * 로그인 뒤의 행선지(온보딩·메인·초대방)와 게이트·푸시 extra·초대 코드 전달을 이 한 자리가 그대로
+ * 이어 맡기 위해서다. 세션 없이 돌아오면(뒤로가기) 앱을 닫는다.
  */
 @AndroidEntryPoint
 class SplashActivity : ComponentActivity() {
@@ -42,6 +47,9 @@ class SplashActivity : ComponentActivity() {
 
     @Inject
     lateinit var onboardingLauncher: OnboardingLauncher
+
+    @Inject
+    lateinit var loginLauncher: LoginLauncher
 
     @Inject
     lateinit var mainEntryGate: MainEntryGate
@@ -70,6 +78,8 @@ class SplashActivity : ComponentActivity() {
                             apply { inviteCode?.let { putExtra(EXTRA_ONBOARDING_INVITE_CODE, it) } }
                         }
                     },
+                    onNavigateToLogin = { loginLauncher.launch(this, resultLauncher = it) },
+                    onLoginCanceled = ::finish,
                     modifier = Modifier.fillMaxSize(),
                 )
             }

@@ -3,4 +3,6 @@
     <string name="login_wordmark_description">gguk</string>
     <string name="login_tagline">가고 싶던 곳이 다시 떠오르게, 꾹</string>
     <string name="login_browse">로그인 없이 둘러보기</string>
+    <string name="login_error_network">네트워크 연결을 확인해주세요</string>
+    <string name="login_error_temporary">일시적인 오류가 발생했어요</string>
 </resources>
