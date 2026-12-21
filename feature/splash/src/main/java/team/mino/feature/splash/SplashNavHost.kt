@@ -1,5 +1,7 @@
 package team.mino.feature.splash
 
+import android.content.Intent
+import androidx.activity.result.ActivityResultLauncher
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -20,6 +22,8 @@ internal fun SplashNavHost(
     onNavigateToMain: () -> Unit,
     onNavigateToInvitedRoom: (String) -> Unit,
     onNavigateToOnboarding: () -> Unit,
+    onNavigateToLogin: (ActivityResultLauncher<Intent>) -> Unit,
+    onLoginCanceled: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     MinoNavHost(
@@ -33,6 +37,8 @@ internal fun SplashNavHost(
                 onNavigateToMain = onNavigateToMain,
                 onNavigateToInvitedRoom = onNavigateToInvitedRoom,
                 onNavigateToOnboarding = onNavigateToOnboarding,
+                onNavigateToLogin = onNavigateToLogin,
+                onLoginCanceled = onLoginCanceled,
                 modifier = Modifier.fillMaxSize(),
             )
         }

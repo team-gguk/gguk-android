@@ -4,10 +4,12 @@ import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -49,6 +51,9 @@ internal fun RoomFormRoute(
     val snackbarHostState = LocalSnackbarHostState.current
     val scope = rememberCoroutineScope()
     val resources = LocalResources.current
+
+    // 로그인 시트는 별도 창이라 셸의 스낵바가 딤 뒤로 가려진다. 시트가 떠 있는 동안의 안내는 이 호스트로 시트 안에 그린다.
+    val loginSnackbarHostState = remember { SnackbarHostState() }
 
     // 방 설명의 편집 버퍼는 화면이 아니라 여기가 든다. 상한을 자르는 것은 입력 컴포넌트라
     // 버퍼가 이미 잘린 값을 갖고 있고, 그 변화를 그대로 ViewModel로 옮긴다.
@@ -103,6 +108,14 @@ internal fun RoomFormRoute(
     CollectSideEffect(viewModel.sideEffect) { effect ->
         when (effect) {
             is RoomFormSideEffect.Finish -> onFinish(effect.outcome)
+            RoomFormSideEffect.LoginFailed ->
+                scope.launch {
+                    loginSnackbarHostState.showSnackbar(resources.getString(R.string.roomform_login_failed))
+                }
+            RoomFormSideEffect.LoginSucceeded ->
+                scope.launch {
+                    snackbarHostState.showSnackbar(resources.getString(R.string.roomform_login_succeeded))
+                }
         }
     }
 
@@ -118,6 +131,7 @@ internal fun RoomFormRoute(
         descriptionState = descriptionState,
         onIntent = viewModel::processIntent,
         modifier = modifier,
+        loginSnackbarHostState = loginSnackbarHostState,
     )
 }
 

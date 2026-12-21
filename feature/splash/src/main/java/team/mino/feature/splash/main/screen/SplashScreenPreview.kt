@@ -2,10 +2,22 @@ package team.mino.feature.splash.main.screen
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import team.mino.core.common.ui.component.login.LoginSheetContent
+import team.mino.core.common.ui.component.login.LoginSheetPurpose
 import team.mino.core.designsystem.theme.MinoAndroidAppTheme
 import team.mino.core.designsystem.theme.MinoAndroidTheme
 import team.mino.core.designsystem.util.preview.UiModePreviews
@@ -39,11 +51,51 @@ private fun SplashScreenToastPreview() {
     SplashScreenPreviewContainer(toastMessage = stringResource(R.string.splash_error_network))
 }
 
+/**
+ * 초대 링크로 들어온 기존 유저에게 공동방 참여 로그인 시트가 올라온 상태(Figma `009-2`).
+ * 시트는 별도 창이라 프리뷰에서 렌더링되지 않으므로, 딤과 시트 본체를 화면 위에 직접 겹쳐 재현한다.
+ */
+@UiModePreviews
+@Composable
+private fun SplashScreenLoginSheetPreview() {
+    SplashScreenPreviewContainer {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.52f)),
+        )
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .background(
+                    MinoAndroidTheme.colors.backgroundElevatedNormal,
+                    RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
+                ),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Box(
+                modifier = Modifier
+                    .padding(top = 12.dp, bottom = 24.dp)
+                    .width(38.dp)
+                    .height(4.dp)
+                    .background(MinoAndroidTheme.colors.lineSolidNormal, RoundedCornerShape(2.dp)),
+            )
+            LoginSheetContent(
+                purpose = LoginSheetPurpose.JoinRoom,
+                onSocialLoginClick = {},
+                onDismissRequest = {},
+            )
+        }
+    }
+}
+
 @Composable
 private fun SplashScreenPreviewContainer(
     modifier: Modifier = Modifier,
     isSpinnerVisible: Boolean = false,
     toastMessage: String? = null,
+    overlay: @Composable BoxScope.() -> Unit = {},
 ) {
     MinoAndroidAppTheme {
         Box(
@@ -52,6 +104,7 @@ private fun SplashScreenPreviewContainer(
                 .background(MinoAndroidTheme.colors.backgroundNormalNormal),
         ) {
             SplashScreen(isSpinnerVisible = isSpinnerVisible, toastMessage = toastMessage)
+            overlay()
         }
     }
 }

@@ -5,6 +5,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -20,6 +21,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import team.mino.core.common.ui.component.login.SocialProvider
 import team.mino.core.domain.model.AnonymousSession
 import team.mino.core.domain.model.InvitationPreview
 import team.mino.core.domain.model.OnboardingProgress
@@ -194,6 +196,122 @@ class SplashViewModelTest {
             }
         }
 
+    @Test
+    fun `세션이 없으면 확보하지 않고 최소 노출 뒤 로그인 화면으로 보낸다`() =
+        runTest(testDispatcher) {
+            splash(hasSession = false) { recording ->
+                advanceTimeBy(MINIMUM_EXPOSURE + TICK)
+
+                assertEquals(listOf<SplashSideEffect>(SplashSideEffect.NavigateToLogin), recording.effects)
+                assertEquals(0, recording.sessionCallCount)
+            }
+        }
+
+    /** 로그인 화면이 세션을 확보하고 돌아오면 브랜드 화면을 다시 3초 붙잡지 않고 판정을 이어간다. */
+    @Test
+    fun `로그인에서 돌아오면 최소 노출 없이 판정을 이어간다`() =
+        runTest(testDispatcher) {
+            splash(hasSession = false, isRegistered = { false }) { recording ->
+                advanceTimeBy(MINIMUM_EXPOSURE + TICK)
+
+                recording.viewModel.processIntent(SplashIntent.LoginFinished())
+                advanceTimeBy(TICK)
+
+                assertEquals(SplashEntry.Onboarding, recording.navigatedEntry)
+                assertEquals(1, recording.sessionCallCount)
+            }
+        }
+
+    /**
+     * 로그인 화면 아래에서 프로세스가 죽었다 살아나면 새 ViewModel에 Start와 LoginFinished가 함께 온다.
+     * 세션이 이미 있어 Start도 진입을 돌리므로, 둘 다 돌면 전환이 두 번 나간다.
+     */
+    @Test
+    fun `진입이 돌고 있을 때 온 로그인 완료는 무시한다`() =
+        runTest(testDispatcher) {
+            splash { recording ->
+                recording.viewModel.processIntent(SplashIntent.LoginFinished())
+                advanceTimeBy(MINIMUM_EXPOSURE + TICK)
+
+                assertEquals(1, recording.effects.count { it is SplashSideEffect.NavigateTo })
+            }
+        }
+
+    /** 초대 링크로 들어온 기존 유저(비회원 mock)는 참여 전에 로그인 시트를 만난다. 시트가 떠 있는 동안 전환도 참여도 없다. */
+    @Test
+    fun `초대 링크로 들어온 기존 유저에게 로그인 시트를 띄우고 전환을 보류한다`() =
+        runTest(testDispatcher) {
+            splash(inviteCode = INVITE_CODE) { recording ->
+                advanceTimeBy(MINIMUM_EXPOSURE + TICK)
+
+                assertTrue(recording.isLoginSheetVisible)
+                assertTrue(recording.effects.isEmpty())
+                assertEquals(0, recording.joinCallCount)
+            }
+        }
+
+    @Test
+    fun `로그인하면 시트를 닫고 초대받은 방으로 참여해 전환한다`() =
+        runTest(testDispatcher) {
+            splash(inviteCode = INVITE_CODE) { recording ->
+                advanceTimeBy(MINIMUM_EXPOSURE + TICK)
+
+                recording.viewModel.processIntent(SplashIntent.SocialLoginClicked(SocialProvider.Kakao))
+                advanceTimeBy(MINIMUM_EXPOSURE + TICK)
+
+                assertFalse(recording.isLoginSheetVisible)
+                assertEquals(1, recording.joinCallCount)
+                assertEquals(SplashEntry.InvitedRoom(INVITED_ROOM_ID), recording.navigatedEntry)
+            }
+        }
+
+    @Test
+    fun `시트를 닫으면 참여하지 않고 평소 진입으로 간다`() =
+        runTest(testDispatcher) {
+            splash(inviteCode = INVITE_CODE) { recording ->
+                advanceTimeBy(MINIMUM_EXPOSURE + TICK)
+
+                recording.viewModel.processIntent(SplashIntent.LoginSheetDismissed)
+                advanceTimeBy(MINIMUM_EXPOSURE + TICK)
+
+                assertFalse(recording.isLoginSheetVisible)
+                assertEquals(0, recording.joinCallCount)
+                assertEquals(SplashEntry.Main, recording.navigatedEntry)
+            }
+        }
+
+    /** 로그인 시트를 기다리는 시간은 확보 지연이 아니다 — 스피너도 "대기를 접었다"는 안내도 나가면 안 된다. */
+    @Test
+    fun `로그인 시트를 오래 기다려도 지연 안내가 나가지 않는다`() =
+        runTest(testDispatcher) {
+            splash(inviteCode = INVITE_CODE) { recording ->
+                advanceTimeBy(MINIMUM_EXPOSURE + SPINNER_TIMEOUT + SPINNER_TIMEOUT)
+
+                assertTrue(recording.isLoginSheetVisible)
+                assertTrue(recording.states.none { it.isSpinnerVisible })
+                assertEquals(0, recording.timeoutNotices)
+            }
+        }
+
+    /** 확보가 늦어 스피너가 이미 올라온 뒤에 로그인 시트가 열리면, 스피너가 시트 뒤에 남지 않아야 한다. */
+    @Test
+    fun `스피너가 뜬 뒤 로그인 시트가 열리면 스피너를 내린다`() =
+        runTest(testDispatcher) {
+            splash(
+                session = {
+                    delay(MINIMUM_EXPOSURE + TICK)
+                    AnonymousSession(USER_ID)
+                },
+                inviteCode = INVITE_CODE,
+            ) { recording ->
+                advanceTimeBy(MINIMUM_EXPOSURE + TICK * 2)
+
+                assertTrue(recording.states.any { it.isSpinnerVisible })
+                assertTrue(recording.isLoginSheetVisible)
+                assertFalse(recording.isSpinnerVisible)
+            }
+        }
+
     /**
      * ViewModel을 세우고 [SplashIntent.Start]까지 보낸 뒤 [assertions]를 부른다.
      *
@@ -203,20 +321,24 @@ class SplashViewModelTest {
      */
     private fun TestScope.splash(
         session: suspend () -> AnonymousSession = { AnonymousSession(USER_ID) },
+        hasSession: Boolean = true,
         isRegistered: suspend () -> Boolean = { true },
         isOnboardingCompleted: suspend () -> Boolean = { true },
+        inviteCode: String? = null,
         assertions: (Recording) -> Unit,
     ) {
-        val authRepository = FakeAnonymousAuthRepository(session)
+        val authRepository = FakeAnonymousAuthRepository(session, hasSession)
+        val invitations = FakeRoomInvitationRepository()
         val viewModel =
             SplashViewModel(
+                anonymousAuthRepository = authRepository,
                 ensureAnonymousSession = EnsureAnonymousSessionUseCase(authRepository),
                 resolveSplashEntry =
                     ResolveSplashEntryUseCase(
                         profileRegistrationRepository = FakeProfileRegistrationRepository(isRegistered),
                         onboardingProgressRepository = FakeOnboardingProgressRepository(isOnboardingCompleted),
                     ),
-                joinRoomByInviteCode = JoinRoomByInviteCodeUseCase(FakeRoomInvitationRepository()),
+                joinRoomByInviteCode = JoinRoomByInviteCodeUseCase(invitations),
                 registerPushToken = RegisterPushTokenUseCase(FakePushRegistrationRepository()),
             )
 
@@ -227,20 +349,25 @@ class SplashViewModelTest {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.sideEffect.toList(effects) }
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.domainErrors.toList(domainErrors) }
 
-        viewModel.processIntent(SplashIntent.Start())
+        viewModel.processIntent(SplashIntent.Start(inviteCode))
         try {
-            assertions(Recording(states, effects, domainErrors, authRepository))
+            assertions(Recording(viewModel, states, effects, domainErrors, authRepository, invitations))
         } finally {
             viewModel.viewModelScope.cancel()
         }
     }
 
     private class Recording(
+        val viewModel: SplashViewModel,
         val states: List<SplashUiState>,
         val effects: List<SplashSideEffect>,
         val domainErrors: List<MinoDomainException>,
         private val authRepository: FakeAnonymousAuthRepository,
+        private val invitations: FakeRoomInvitationRepository,
     ) {
+        val joinCallCount: Int get() = invitations.joinCount
+        val isLoginSheetVisible: Boolean get() = states.last().isLoginSheetVisible
+
         val isSpinnerVisible: Boolean get() = states.last().isSpinnerVisible
 
         /** 리프는 값 비교가 되지 않으므로 타입으로 본다. 문구 매핑은 Route가 갖는다. */
@@ -257,6 +384,7 @@ class SplashViewModelTest {
 
     private class FakeAnonymousAuthRepository(
         private val session: suspend () -> AnonymousSession,
+        private val hasSession: Boolean,
     ) : AnonymousAuthRepository {
         var callCount: Int = 0
             private set
@@ -266,8 +394,8 @@ class SplashViewModelTest {
             return session()
         }
 
-        override suspend fun currentSession(): AnonymousSession? =
-            error("스플래시는 세션을 확보한다 — 조회만 하는 currentSession()은 쓰지 않는다(research.md R-012).")
+        /** 세션 유무만 본다 — 확보 실패·지연 시나리오는 [ensureSession]이 맡는다. */
+        override suspend fun currentSession(): AnonymousSession? = if (hasSession) AnonymousSession(USER_ID) else null
     }
 
     private class FakeProfileRegistrationRepository(
@@ -295,20 +423,22 @@ class SplashViewModelTest {
         override suspend fun markCompleted() = error("스플래시는 진행 상태를 쓰지 않는다")
     }
 
-    /**
-     * 이 화면의 관심사는 확보·지연·실패이지 딥링크 자동 참여가 아니다(그건 별도 테스트가 다룬다).
-     * 여기 있는 모든 케이스가 `inviteCode = null`로 시작하므로 호출되면 오히려 버그다.
-     */
+    /** 초대 코드가 있는 케이스만 참여를 부른다. 미리보기는 항상 [INVITED_ROOM_ID]로 돌려준다. */
     private class FakeRoomInvitationRepository : RoomInvitationRepository {
+        var joinCount: Int = 0
+            private set
+
         override suspend fun issueInviteCode(roomId: String): String = error("이 테스트는 초대 코드 발급을 부르지 않는다")
 
         override suspend fun previewInvitation(inviteCode: String): InvitationPreview =
-            error("이 테스트는 inviteCode 없이 시작해 미리보기를 부르지 않는다")
+            InvitationPreview(INVITED_ROOM_ID)
 
         override suspend fun joinRoom(
             roomId: String,
             inviteCode: String,
-        ) = error("이 테스트는 inviteCode 없이 시작해 참여를 부르지 않는다")
+        ) {
+            joinCount++
+        }
     }
 
     /**
@@ -328,6 +458,8 @@ class SplashViewModelTest {
         val MINIMUM_EXPOSURE = 3.seconds
         val SPINNER_TIMEOUT = 10.seconds
         val RETRY_INTERVAL = 3.seconds
+        const val INVITED_ROOM_ID = "invited-room"
+        const val INVITE_CODE = "code"
 
         /** 임계에 걸린 작업이 실행되도록 경계를 막 넘기는 최소 전진. */
         val TICK = 1.milliseconds

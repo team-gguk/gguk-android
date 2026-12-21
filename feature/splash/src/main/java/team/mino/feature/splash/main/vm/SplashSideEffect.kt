@@ -6,6 +6,9 @@ import team.mino.core.domain.model.SplashEntry
 internal sealed interface SplashSideEffect : SideEffect {
     data class NavigateTo(val entry: SplashEntry) : SplashSideEffect
 
+    /** 세션이 없다. 로그인 화면을 결과 받는 형태로 연다 — 세션을 확보하고 돌아오면 판정을 이어간다. */
+    data object NavigateToLogin : SplashSideEffect
+
     /**
      * 확보를 기다리는 시간이 임계를 넘겨 대기를 접었다.
      *

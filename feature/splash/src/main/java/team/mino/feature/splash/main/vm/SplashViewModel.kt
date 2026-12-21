@@ -2,14 +2,17 @@ package team.mino.feature.splash.main.vm
 
 import androidx.lifecycle.ViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import team.mino.core.common.android.architecture.MviContainer
 import team.mino.core.common.android.architecture.mviContainer
 import team.mino.core.common.android.extension.launchSafely
 import team.mino.core.domain.model.SplashEntry
+import team.mino.core.domain.repository.AnonymousAuthRepository
 import team.mino.core.domain.usecase.EnsureAnonymousSessionUseCase
 import team.mino.core.domain.usecase.JoinRoomByInviteCodeUseCase
 import team.mino.core.domain.usecase.RegisterPushTokenUseCase
@@ -19,10 +22,12 @@ import team.mino.core.errorhandling.domainErrorEmitter
 import team.mino.core.errorhandling.onDomainFailure
 import team.mino.core.errorhandling.runCatchingDomain
 import javax.inject.Inject
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 @HiltViewModel
 internal class SplashViewModel @Inject constructor(
+    private val anonymousAuthRepository: AnonymousAuthRepository,
     private val ensureAnonymousSession: EnsureAnonymousSessionUseCase,
     private val resolveSplashEntry: ResolveSplashEntryUseCase,
     private val joinRoomByInviteCode: JoinRoomByInviteCodeUseCase,
@@ -45,10 +50,49 @@ internal class SplashViewModel @Inject constructor(
      */
     private var pushTokenRegistration: Job? = null
 
+    /** 로그인 시트가 떠 있는 동안 [awaitLogin]이 기다리는 사용자의 결정. 로그인하면 `true`, 닫으면 `false`. */
+    private var loginDecision: CompletableDeferred<Boolean>? = null
+
     fun processIntent(intent: SplashIntent) {
         when (intent) {
             is SplashIntent.Start -> start(intent.inviteCode)
+            is SplashIntent.LoginFinished -> onLoginFinished(intent.inviteCode)
+            is SplashIntent.SocialLoginClicked -> signIn()
+            SplashIntent.LoginSheetDismissed -> loginDecision?.complete(false)
         }
+    }
+
+    /**
+     * **세션이 없으면 확보하지 않고 로그인 화면으로 보낸다**(PRD SYS-012·SCR-001 Flow A). 세션은 로그인
+     * 화면이 확보하고, 돌아오면 [onLoginFinished]가 판정을 이어간다. 세션이 있으면 온보딩을 마치지
+     * 않았어도 로그인을 다시 보이지 않는다 — 둘러보기 뒤 앱을 껐다 켜면 온보딩부터 이어진다.
+     *
+     * 세션 조회는 로컬만 보고 던지지 않으므로 재시도 루프([awaitEntry]) 밖에 둔다.
+     */
+    private fun start(inviteCode: String?) {
+        if (startJob != null) return
+
+        startJob = launchSafely {
+            if (anonymousAuthRepository.currentSession() == null) {
+                delay(MINIMUM_EXPOSURE)
+                postSideEffect(SplashSideEffect.NavigateToLogin)
+            } else {
+                enter(inviteCode, MINIMUM_EXPOSURE)
+            }
+        }
+    }
+
+    /**
+     * 로그인 화면에서 돌아왔다. 브랜드 화면은 이미 한 번 보였으므로 최소 노출 없이 판정을 이어간다.
+     *
+     * 진입 작업이 아직 돌고 있으면 아무것도 하지 않는다 — 로그인 화면 아래에서 프로세스가 죽었다 살아나면
+     * 새 ViewModel에 [SplashIntent.Start]와 이 Intent가 함께 오는데, 세션이 이미 있어 [start]도 진입을
+     * 돌리므로 둘 다 돌면 전환이 두 번 나간다.
+     */
+    private fun onLoginFinished(inviteCode: String?) {
+        if (startJob?.isActive == true) return
+
+        startJob = launchSafely { enter(inviteCode, Duration.ZERO) }
     }
 
     /**
@@ -62,22 +106,23 @@ internal class SplashViewModel @Inject constructor(
      * 자동으로 마치고 그 방으로 바로 들어간다([resolveDestination]). 이 자동 참여는 실패해도 삼킨다 —
      * 딥링크가 앱을 여는 것을 막지 않는 것이 우선이고, 별도 에러 UI 요구사항도 아직 없다.
      */
-    private fun start(inviteCode: String?) {
-        if (startJob != null) return
+    private suspend fun enter(
+        inviteCode: String?,
+        minimumExposureDuration: Duration,
+    ) = coroutineScope {
+        val minimumExposure = async { delay(minimumExposureDuration) }
+        val progress = launch { indicateProgress() }
+        val entry = async { awaitEntry() }
 
-        startJob = launchSafely {
-            val minimumExposure = async { delay(MINIMUM_EXPOSURE) }
-            val progress = launch { indicateProgress() }
-            val entry = async { awaitEntry() }
+        val resolvedEntry = entry.await()
+        // 지연 안내는 진입 지점 확보를 기다리는 동안의 것이다. 로그인 시트에서 사용자를 기다리는 시간에
+        // 스피너가 뜨거나 "대기를 접었다"는 안내가 나가면 안 되므로 확보 직후 거둔다.
+        progress.cancel()
+        val destination = resolveDestination(resolvedEntry, inviteCode)
+        minimumExposure.await()
 
-            val resolvedEntry = entry.await()
-            val destination = resolveDestination(resolvedEntry, inviteCode)
-            progress.cancel()
-            minimumExposure.await()
-
-            updateState { copy(isSpinnerVisible = false) }
-            postSideEffect(SplashSideEffect.NavigateTo(destination))
-        }
+        updateState { copy(isSpinnerVisible = false) }
+        postSideEffect(SplashSideEffect.NavigateTo(destination))
     }
 
     /**
@@ -92,9 +137,29 @@ internal class SplashViewModel @Inject constructor(
         inviteCode: String?,
     ): SplashEntry {
         if (entry != SplashEntry.Main || inviteCode == null) return entry
+        // 비회원은 참여 전에 로그인 시트를 통과해야 한다. 닫으면 참여하지 않고 평소 진입으로 간다.
+        if (!state.value.isMember && !awaitLogin()) return entry
 
         val roomId = runCatching { joinRoomByInviteCode(inviteCode) }.getOrNull() ?: return entry
         return SplashEntry.InvitedRoom(roomId)
+    }
+
+    /** 로그인 시트를 띄우고 사용자가 로그인하거나 닫을 때까지 기다린다. 로그인했으면 `true`. */
+    private suspend fun awaitLogin(): Boolean {
+        val decision = CompletableDeferred<Boolean>().also { loginDecision = it }
+        // 확보가 늦어 스피너가 이미 올라왔다면 지연 안내 작업이 취소돼도 스피너는 남는다. 시트 뒤에 두지 않는다.
+        updateState { copy(isSpinnerVisible = false, isLoginSheetVisible = true) }
+        val loggedIn = decision.await()
+        loginDecision = null
+        updateState { copy(isLoginSheetVisible = false) }
+        return loggedIn
+    }
+
+    // ponytail: 실제 로그인 연동 때 provider별 로그인 UseCase 호출과 실패 처리로 교체한다.
+    private fun signIn() {
+        val decision = loginDecision ?: return
+        updateState { copy(isMember = true) }
+        decision.complete(true)
     }
 
     /**
