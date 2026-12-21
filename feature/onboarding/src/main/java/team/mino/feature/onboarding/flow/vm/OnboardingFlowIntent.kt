@@ -23,9 +23,6 @@ internal sealed interface OnboardingFlowIntent : Intent {
      */
     data class Start(val pendingInviteCode: String? = null) : OnboardingFlowIntent
 
-    /** 첫 로그인 화면에서 로그인하거나 [로그인 없이 둘러보기]를 눌렀다. 프로필 스텝을 연다. */
-    data object LoginFinished : OnboardingFlowIntent
-
     /** 프로필 Activity가 `RESULT_OK`로 끝났다. */
     data object ProfileSaved : OnboardingFlowIntent
 

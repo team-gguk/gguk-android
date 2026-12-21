@@ -62,7 +62,7 @@ FCM — `FirebaseMessagingService`·알림 채널·딥링크 `PendingIntent` 조
 → Android Library
 
 ### `:feature:splash` (진입형)
-앱의 런처 진입점. `MAIN`·`LAUNCHER` intent-filter를 소유하고, 익명 세션 확보와 프로필 등록 여부로 온보딩·메인 탭을 가른다. 다른 feature가 이 화면을 여는 일이 없어 `XLauncher` 계약을 갖지 않는 유일한 진입형이다.
+앱의 런처 진입점. `MAIN`·`LAUNCHER` intent-filter를 소유하고, 세션이 없으면 로그인 화면으로 보내고, 있으면 프로필 등록 여부와 온보딩 완료 표시로 온보딩·메인 탭을 가른다. 다른 feature가 이 화면을 여는 일이 없어 `XLauncher` 계약을 갖지 않는 유일한 진입형이다.
 → Android Library (Compose)
 
 ### `:feature:main` (진입형)
@@ -79,6 +79,10 @@ BottomNavigation 탭 셸을 소유하고 탭 feature의 그래프를 조립한�
 
 ### `:feature:sharereceiver` (진입형)
 외부 앱 공유(`ACTION_SEND`) 수신 화면. 받은 링크를 저장할 방을 고르는 바텀시트를 소유한다.
+→ Android Library (Compose)
+
+### `:feature:login` (진입형)
+첫 로그인 화면(소셜 로그인·로그인 없이 둘러보기). 세션을 확보하면 `RESULT_OK`로 닫히고 다음 행선지는 `LoginLauncher`로 연 호출자가 정한다 — 스플래시 말고도 세션 만료·마이페이지 권유 등 여러 곳에서 열리기 때문이다.
 → Android Library (Compose)
 
 ### `:feature:onboarding` (진입형)

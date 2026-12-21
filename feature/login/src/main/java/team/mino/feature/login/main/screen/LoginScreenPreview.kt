@@ -1,4 +1,4 @@
-package team.mino.feature.onboarding.login.screen
+package team.mino.feature.login.main.screen
 
 import androidx.compose.runtime.Composable
 import team.mino.core.designsystem.theme.MinoAndroidAppTheme
