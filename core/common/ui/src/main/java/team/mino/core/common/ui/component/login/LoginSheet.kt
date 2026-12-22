@@ -76,6 +76,7 @@ enum class LoginSheetPurpose(
  * @param snackbarHostState 시트 안에 띄울 안내(로그인 실패 등)의 호스트. 시트는 별도 창이라 셸의 스낵바가
  *  딤 뒤로 가려지므로, 시트가 떠 있는 동안의 안내는 이 호스트로 시트 상단에 그린다. Figma는 시트 위에 떠 있지만
  *  M3 시트 창 밖에는 그릴 수 없어 시트 안 맨 위로 둔다.
+ * @param providers 버튼으로 내놓을 로그인 수단. 이미 연결한 수단을 빼야 하는 맥락(로그인 방법 추가)에서만 좁힌다.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -85,6 +86,7 @@ fun LoginSheet(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState? = null,
+    providers: List<SocialProvider> = SocialProvider.entries,
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
@@ -100,6 +102,7 @@ fun LoginSheet(
             onSocialLoginClick = onSocialLoginClick,
             onDismissRequest = onDismissRequest,
             snackbarHostState = snackbarHostState,
+            providers = providers,
         )
     }
 }
@@ -115,6 +118,7 @@ fun LoginSheetContent(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState? = null,
+    providers: List<SocialProvider> = SocialProvider.entries,
 ) {
     Column(
         modifier = modifier
@@ -146,7 +150,7 @@ fun LoginSheetContent(
         )
         Spacer(Modifier.height(DescriptionButtonsSpacing))
         Column(verticalArrangement = Arrangement.spacedBy(ButtonSpacing)) {
-            SocialProvider.entries.forEach { provider ->
+            providers.forEach { provider ->
                 SocialLoginButton(provider = provider, onClick = { onSocialLoginClick(provider) })
             }
         }
