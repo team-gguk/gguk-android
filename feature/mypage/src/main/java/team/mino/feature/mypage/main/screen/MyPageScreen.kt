@@ -2,31 +2,43 @@ package team.mino.feature.mypage.main.screen
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import team.mino.core.common.ui.component.login.LoginSheet
+import team.mino.core.common.ui.component.login.LoginSheetPurpose
+import team.mino.core.designsystem.component.button.ButtonSize
+import team.mino.core.designsystem.component.button.MinoButton
 import team.mino.core.designsystem.component.dialog.MinoDialog
 import team.mino.core.designsystem.component.profileavatar.MinoProfileAvatarImage
 import team.mino.core.designsystem.component.profileavatar.MinoProfileAvatarSize
 import team.mino.core.designsystem.component.switch.MinoSwitch
 import team.mino.core.designsystem.foundation.icons.MinoIcons
+import team.mino.core.designsystem.foundation.icons.icons.ChevronRight
 import team.mino.core.designsystem.foundation.icons.icons.PencilFill
+import team.mino.core.designsystem.theme.MinoAndroidAppTheme
 import team.mino.core.designsystem.theme.MinoAndroidTheme
 import team.mino.core.designsystem.util.modifier.clickable.rippleSingleClickable
+import team.mino.core.designsystem.util.preview.UiModePreviews
 import team.mino.core.domain.model.PermissionType
 import team.mino.core.domain.model.ProfileAvatar
 import team.mino.feature.mypage.R
@@ -40,7 +52,11 @@ internal fun MyPageScreen(
     onIntent: (MyPageIntent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier.fillMaxWidth()) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState()),
+    ) {
         // 프로필 요약 섹션
         Column(
             modifier = Modifier
@@ -75,12 +91,15 @@ internal fun MyPageScreen(
         }
 
         Spacer(modifier = Modifier.height(MyPageScreenTokens.SectionSpacing))
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(MyPageScreenTokens.DividerStripHeight)
-                .background(MinoAndroidTheme.colors.backgroundNormalAlternative),
+
+        AccountSection(
+            isMember = state.isMember,
+            onLoginClick = { onIntent(MyPageIntent.OnLoginClick) },
+            onSocialAccountClick = { onIntent(MyPageIntent.OnSocialAccountClick) },
         )
+
+        Spacer(modifier = Modifier.height(MyPageScreenTokens.SectionSpacing))
+        SectionDivider()
         Spacer(modifier = Modifier.height(MyPageScreenTokens.SectionSpacing))
 
         // 앱 설정 섹션
@@ -112,13 +131,7 @@ internal fun MyPageScreen(
         }
 
         Spacer(modifier = Modifier.height(MyPageScreenTokens.SectionSpacing))
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = MyPageScreenTokens.SectionHorizontalPadding)
-                .height(MyPageScreenTokens.DividerLineHeight)
-                .background(MinoAndroidTheme.colors.lineNormalAlternative),
-        )
+        SectionDivider()
         Spacer(modifier = Modifier.height(MyPageScreenTokens.SectionSpacing))
 
         // 서비스 정보 섹션
@@ -144,6 +157,15 @@ internal fun MyPageScreen(
                 )
             }
         }
+        Spacer(modifier = Modifier.height(MyPageScreenTokens.SectionSpacing))
+    }
+
+    if (state.isLoginSheetVisible) {
+        LoginSheet(
+            purpose = LoginSheetPurpose.SignInOrSignUp,
+            onSocialLoginClick = { onIntent(MyPageIntent.OnSocialLoginClick(it)) },
+            onDismissRequest = { onIntent(MyPageIntent.OnLoginSheetDismissed) },
+        )
     }
 
     val dialogTarget = state.permissionSettingsDialogTarget
@@ -152,6 +174,96 @@ internal fun MyPageScreen(
             target = dialogTarget,
             onConfirmClick = { onIntent(MyPageIntent.OnPermissionSettingsDialogConfirmed) },
             onDismiss = { onIntent(MyPageIntent.OnPermissionSettingsDialogDismissed) },
+        )
+    }
+}
+
+@Composable
+private fun SectionDivider(modifier: Modifier = Modifier) {
+    HorizontalDivider(
+        modifier = modifier.padding(horizontal = MyPageScreenTokens.SectionHorizontalPadding),
+        thickness = MyPageScreenTokens.DividerLineHeight,
+        color = MinoAndroidTheme.colors.lineNormalAlternative,
+    )
+}
+
+@Composable
+private fun AccountSection(
+    isMember: Boolean,
+    onLoginClick: () -> Unit,
+    onSocialAccountClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = MyPageScreenTokens.SectionHorizontalPadding),
+        verticalArrangement = Arrangement.spacedBy(MyPageScreenTokens.SectionTitleSpacing),
+    ) {
+        Text(
+            text = stringResource(R.string.mypage_main_account_title),
+            style = MinoAndroidTheme.typography.headline1Bold,
+            color = MinoAndroidTheme.colors.labelNormal,
+        )
+        if (isMember) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .rippleSingleClickable(role = Role.Button, onClick = onSocialAccountClick),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.mypage_main_social_login_label),
+                    style = MinoAndroidTheme.typography.body1ReadingRegular,
+                    color = MinoAndroidTheme.colors.labelNeutral,
+                    modifier = Modifier.weight(1f),
+                )
+                Icon(
+                    imageVector = MinoIcons.ChevronRight,
+                    contentDescription = null,
+                    tint = MinoAndroidTheme.colors.labelAssistive,
+                    modifier = Modifier.size(MyPageScreenTokens.ChevronSize),
+                )
+            }
+        } else {
+            LoginGuideCard(onLoginClick = onLoginClick)
+        }
+    }
+}
+
+@Composable
+private fun LoginGuideCard(
+    onLoginClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(MyPageScreenTokens.CardCornerRadius))
+            .background(MinoAndroidTheme.colors.backgroundNormalAlternative)
+            .padding(MyPageScreenTokens.CardPadding),
+        horizontalArrangement = Arrangement.spacedBy(MyPageScreenTokens.RowSpacing),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(MyPageScreenTokens.CardTextSpacing),
+        ) {
+            Text(
+                text = stringResource(R.string.mypage_main_login_guide_title),
+                style = MinoAndroidTheme.typography.label1NormalBold,
+                color = MinoAndroidTheme.colors.labelNormal,
+            )
+            Text(
+                text = stringResource(R.string.mypage_main_login_guide_description),
+                style = MinoAndroidTheme.typography.caption1Medium,
+                color = MinoAndroidTheme.colors.labelNeutral,
+            )
+        }
+        MinoButton(
+            text = stringResource(R.string.mypage_main_login_button),
+            onClick = onLoginClick,
+            size = ButtonSize.Small,
         )
     }
 }
@@ -250,7 +362,28 @@ private object MyPageScreenTokens {
 
     // 실측값(변수 미바인딩).
     val EditIconSize = 20.dp
-    val DividerStripHeight = 12.dp
     val DividerLineHeight = 2.dp
     val SwitchRowHeight = 32.dp
+    val ChevronSize = 20.dp
+    val CardCornerRadius = 12.dp
+    val CardPadding = 16.dp
+    val CardTextSpacing = 2.dp
+}
+
+@Suppress("ComposeModifierMissing")
+@UiModePreviews
+@Composable
+private fun MyPageScreenGuestPreview() {
+    MinoAndroidAppTheme {
+        MyPageScreen(state = MyPageUiState(nickname = "홍길동"), onIntent = {})
+    }
+}
+
+@Suppress("ComposeModifierMissing")
+@UiModePreviews
+@Composable
+private fun MyPageScreenMemberPreview() {
+    MinoAndroidAppTheme {
+        MyPageScreen(state = MyPageUiState(nickname = "홍길동", isMember = true), onIntent = {})
+    }
 }

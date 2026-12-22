@@ -81,6 +81,9 @@ internal fun MainNavHost(
                 navController.navigateToTab(MainTab.SAVED)
             },
         )
-        mypageGraph(onNavigateToProfileEdit = onNavigateToProfileEdit)
+        mypageGraph(
+            navController = navController,
+            onNavigateToProfileEdit = onNavigateToProfileEdit,
+        )
     }
 }
