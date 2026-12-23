@@ -1,0 +1,19 @@
+{
+  "autoCompactEnabled": true,
+  "autoCompactWindow": 1000000,
+  "env": {
+    "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "40"
+  },
+  "hooks": {
+    "PreCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cat \"$CLAUDE_PROJECT_DIR/.claude/hooks/compact-instructions.md\""
+          }
+        ]
+      }
+    ]
+  }
+}
