@@ -15,5 +15,47 @@
     <string name="mypage_main_permission_dialog_confirm">설정으로 이동</string>
     <string name="mypage_main_permission_dialog_cancel">취소</string>
 
+    <string name="mypage_main_account_title">계정 관리</string>
+    <string name="mypage_main_login_guide_title">로그인하면 장소가 사라지지 않아요</string>
+    <string name="mypage_main_login_guide_description">앱을 지우거나 기기를 바꿔도 그대로예요</string>
+    <string name="mypage_main_login_button">로그인</string>
+    <string name="mypage_main_social_login_label">소셜 로그인</string>
+    <string name="mypage_main_signed_in_message">%1$s 계정으로 로그인되었어요\n저장한 장소는 그대로 유지돼요</string>
+    <string name="mypage_main_signed_out_message">로그아웃했어요\n저장한 장소는 계정에 보관돼요</string>
+
+    <string name="mypage_account_title">계정 정보</string>
+    <string name="mypage_account_methods_title">로그인 방법</string>
+    <string name="mypage_account_methods_description">어떤 방법으로 로그인해도 같은 계정이에요.</string>
+    <string name="mypage_account_unlink">연결 해제</string>
+    <string name="mypage_account_add_method">로그인 방법 추가</string>
+    <string name="mypage_account_sign_out">로그아웃</string>
+    <string name="mypage_account_withdraw">회원 탈퇴</string>
+    <string name="mypage_account_withdraw_dialog_title">정말 탈퇴하시겠어요?</string>
+    <string name="mypage_account_withdraw_dialog_message">GGUK 회원 탈퇴 시 연결된 모든\n로그인 계정의 연결이 해제돼요.</string>
+    <string name="mypage_account_withdraw_dialog_confirm">탈퇴하기</string>
+    <string name="mypage_account_cancel">취소</string>
+    <string name="mypage_account_kakao">카카오</string>
+    <string name="mypage_account_google">Google</string>
+    <string name="mypage_account_kakao_email" translatable="false">gildong@kakao.com</string>
+    <string name="mypage_account_google_email" translatable="false">gildong@gmail.com</string>
+    <string name="mypage_account_unlink_dialog_title">%1$s 연결을 해제할까요?</string>
+    <string name="mypage_account_unlink_dialog_message">%1$s로는 더 이상 로그인할 수 없어요.\n연결된 %2$s 계정으로 이용할 수 있어요.</string>
+    <string name="mypage_account_sign_out_dialog_title">로그아웃 하시겠어요?</string>
+    <string name="mypage_account_sign_out_dialog_message">로그아웃해도 저장한 장소는\n계정에 안전하게 보관돼요.</string>
+
+    <string name="mypage_withdraw_title">회원 탈퇴</string>
+    <string name="mypage_withdraw_heading">탈퇴하기 전에\n꼭 확인해 주세요</string>
+    <string name="mypage_withdraw_description">탈퇴하면 아래 내용이 바로 적용돼요.</string>
+    <string name="mypage_withdraw_account_title">계정을 복구할 수 없어요</string>
+    <string name="mypage_withdraw_account_description">다시 가입해도 이전 계정과 기록은 불러올 수 없어요.</string>
+    <string name="mypage_withdraw_link_title">연결된 로그인 계정이 모두 해제돼요</string>
+    <string name="mypage_withdraw_link_description">카카오·Google 계정 자체는 삭제되지 않아요.</string>
+    <string name="mypage_withdraw_place_title">저장한 장소가 모두 삭제돼요</string>
+    <string name="mypage_withdraw_place_description">개인방에 저장한 장소와 메모를 다시 볼 수 없어요.</string>
+    <string name="mypage_withdraw_room_title">참여 중인 공동방에서 나가요</string>
+    <string name="mypage_withdraw_room_description">다시 참여하려면 새 계정으로 초대를 받아야 해요.</string>
+    <string name="mypage_withdraw_agreement">위 내용을 모두 확인했어요</string>
+    <string name="mypage_withdraw_button">탈퇴하기</string>
+
     <string name="mypage_error_domain">일시적인 오류가 발생했어요</string>
 </resources>

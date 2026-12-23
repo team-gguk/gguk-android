@@ -6,10 +6,12 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -21,12 +23,15 @@ import team.mino.core.common.android.extension.openAppSettings
 import team.mino.core.common.android.extension.openPlayStoreListing
 import team.mino.core.common.android.extension.openUrl
 import team.mino.core.common.ui.architecture.CollectSideEffect
+import team.mino.core.common.ui.component.login.SocialProvider
 import team.mino.core.common.ui.error.CollectDomainError
 import team.mino.core.common.ui.scaffold.LocalSnackbarHostState
+import team.mino.feature.mypage.AccountResult
 import team.mino.feature.mypage.R
 import team.mino.feature.mypage.main.vm.MyPageIntent
 import team.mino.feature.mypage.main.vm.MyPageSideEffect
 import team.mino.feature.mypage.main.vm.MyPageViewModel
+import team.mino.feature.mypage.nameRes
 
 // CollectDomainError는 DomainErrorEmitter를 위임한 ViewModel을 그대로 받는 것이 의도된 사용법이다
 // (core/common/ui/README.md §"에러 소비") — ComposeViewModelForwarding이 잡는 일반적 안티패턴과 다르다.
@@ -34,6 +39,9 @@ import team.mino.feature.mypage.main.vm.MyPageViewModel
 @Composable
 internal fun MyPageRoute(
     onNavigateToProfileSetup: () -> Unit,
+    onNavigateToAccount: (provider: SocialProvider) -> Unit,
+    accountResult: AccountResult?,
+    onAccountResultConsume: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: MyPageViewModel = hiltViewModel(),
 ) {
@@ -73,6 +81,19 @@ internal fun MyPageRoute(
             viewModel.processIntent(MyPageIntent.OnLocationPermissionResult(granted))
         }
 
+    LaunchedEffect(accountResult) {
+        accountResult?.let {
+            viewModel.processIntent(
+                when (it) {
+                    AccountResult.SignedOut -> MyPageIntent.OnSignedOut
+                    AccountResult.Withdrawn -> MyPageIntent.OnWithdrawn
+                },
+            )
+            onAccountResultConsume()
+        }
+    }
+
+    val resources = LocalResources.current
     CollectSideEffect(sideEffect = viewModel.sideEffect) { effect ->
         when (effect) {
             MyPageSideEffect.NavigateToProfileSetup -> onNavigateToProfileSetup()
@@ -93,6 +114,21 @@ internal fun MyPageRoute(
             is MyPageSideEffect.OpenUrl -> context.openUrl(effect.url)
 
             MyPageSideEffect.OpenPlayStoreListing -> context.openPlayStoreListing()
+
+            is MyPageSideEffect.NavigateToAccount -> onNavigateToAccount(effect.provider)
+
+            is MyPageSideEffect.ShowSignedIn -> {
+                val message = resources.getString(
+                    R.string.mypage_main_signed_in_message,
+                    resources.getString(effect.provider.nameRes),
+                )
+                scope.launch { snackbarHostState.showSnackbar(message) }
+            }
+
+            MyPageSideEffect.ShowSignedOut -> {
+                val message = resources.getString(R.string.mypage_main_signed_out_message)
+                scope.launch { snackbarHostState.showSnackbar(message) }
+            }
         }
     }
 

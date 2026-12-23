@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.onEach
 import team.mino.core.common.android.architecture.MviContainer
 import team.mino.core.common.android.architecture.mviContainer
 import team.mino.core.common.android.extension.launchSafely
+import team.mino.core.common.ui.component.login.SocialProvider
 import team.mino.core.domain.model.PermissionType
 import team.mino.core.domain.repository.AppSettingsRepository
 import team.mino.core.domain.repository.PermissionRepository
@@ -58,7 +59,23 @@ class MyPageViewModel
                     updateState { copy(permissionSettingsDialogTarget = null) }
                 MyPageIntent.OnTermsClick -> launchSafely { postSideEffect(MyPageSideEffect.OpenUrl(TERMS_URL)) }
                 MyPageIntent.OnAppReviewClick -> launchSafely { postSideEffect(MyPageSideEffect.OpenPlayStoreListing) }
+                MyPageIntent.OnLoginClick -> updateState { copy(isLoginSheetVisible = true) }
+                MyPageIntent.OnLoginSheetDismissed -> updateState { copy(isLoginSheetVisible = false) }
+                is MyPageIntent.OnSocialLoginClick -> signIn(intent.provider)
+                MyPageIntent.OnSocialAccountClick ->
+                    launchSafely { postSideEffect(MyPageSideEffect.NavigateToAccount(state.value.loginProvider)) }
+                MyPageIntent.OnSignedOut -> {
+                    updateState { copy(isMember = false) }
+                    launchSafely { postSideEffect(MyPageSideEffect.ShowSignedOut) }
+                }
+                MyPageIntent.OnWithdrawn -> updateState { copy(isMember = false) }
             }
+        }
+
+        // ponytail: 소셜 로그인 mock — 실제 연동 때 로그인 UseCase 호출로 교체한다.
+        private fun signIn(provider: SocialProvider) {
+            updateState { copy(isMember = true, loginProvider = provider, isLoginSheetVisible = false) }
+            launchSafely { postSideEffect(MyPageSideEffect.ShowSignedIn(provider)) }
         }
 
         // 진입·복귀 시점마다 다시 읽는다 — data-model.md §5. isNotificationSwitchOn·isLocationSwitchOn은
