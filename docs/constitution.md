@@ -1,8 +1,8 @@
 ---
-version: 1.2.0
+version: 1.3.0
 status: created
 created: 2026-11-20
-updated: 2026-12-20
+updated: 2026-12-23
 revisions:
   - version: 1.0.0
     date: 2026-11-20
@@ -12,6 +12,9 @@ revisions:
   - version: 1.2.0
     date: 2026-12-20
     items: { P-004: minor }
+  - version: 1.3.0
+    date: 2026-12-23
+    items: { "*": minor, P-001: minor, P-003: minor, P-005: minor }
 ---
 
 # MinoAndroid 헌법
@@ -26,15 +29,22 @@ revisions:
 하나의 규칙은 정확히 하나의 문서에만 정의된다.
 
 - 다른 문서·스킬·커맨드는 그 문서를 **링크로 참조**할 뿐, 내용을 요약하거나 다시 풀어쓰지 않는다. (MUST)
-- [`../CLAUDE.md`](../CLAUDE.md)는 "상황 → 참조할 문서" 네비게이션만 담고 규칙 본문을 담지 않는다. (MUST)
+- 문서는 관심사로 나눈다. 원칙 문장은 이 헌법이, 특정 파일을 다룰 때 따를 지시(MUST·MUST NOT)의 본문은
+  `../.claude/rules/`가, 결정의 이유는 ADR이, 사용법·절차·현황은 `docs/` 하위 문서와 모듈 README가 소유한다.
+  rule은 원칙을 `헌법 P-002`처럼 지목하고 그 세칙만 담는다. (MUST)
+- 걸 경로가 없는 지시 가운데 에이전트 행동 규칙은 `paths` 없는 상시 rule에, 브랜치·커밋·PR·워크트리
+  규약은 `conventions/`에 둔다. (MUST)
+- [`../CLAUDE.md`](../CLAUDE.md)는 프로젝트 개요, 규범 계층, 걸 경로가 없는 작업의 진입점만 담고 규칙 본문을
+  담지 않는다. (MUST)
 - 새 문서는 성격에 맞는 `docs/` 하위 디렉터리(`conventions/`·`architecture/`·`operations/`·`adr/`·`failures/`)에
-  두고, 같은 변경 안에서 `../CLAUDE.md` 표에 한 줄을 추가한다. (MUST)
+  두고, 같은 변경 안에서 도달 경로를 만든다. 특정 파일 작업에 걸리는 문서는 그 경로의 rule이 링크하고, 걸 경로가
+  없는 작업의 문서는 `../CLAUDE.md`의 진입점에 한 줄을 추가한다. (MUST)
 - 어떤 규칙의 출처가 어디인지 불분명하면, 규칙을 새로 쓰기 전에 출처부터 정한다. (MUST)
 
 같은 규칙이 두 곳에 존재하면 반드시 갈라지고, 이후의 사람과 에이전트는 어느 쪽이 최신인지 알 수 없는
 사본을 근거로 판단하게 된다. 부연 설명을 덧붙이는 순간 그 부연이 두 번째 출처가 된다.
 
-**근거**: [`../CLAUDE.md`](../CLAUDE.md) · [`conventions/compose-lint.md`](conventions/compose-lint.md) §적용 범위 · [`conventions/error_handling.md`](conventions/error_handling.md) §2
+**근거**: [`../CLAUDE.md`](../CLAUDE.md) · [`../.claude/rules/`](../.claude/rules/) · [`conventions/compose-lint.md`](conventions/compose-lint.md) §적용 범위 · [`conventions/error_handling.md`](conventions/error_handling.md) §2 · 사람의 결정(#337)
 **검사**: 감사
 
 ### [P-002] 레이어 경계와 의존 방향
@@ -60,8 +70,9 @@ revisions:
 
 - 되돌리기 어려운 설계·아키텍처 결정(라이브러리 채택·교체, 모듈 경계 변경, 의도적으로 하지 않기로 한 것)은
   ADR로 남긴다. (MUST)
-- 머지된 뒤 잘못된 것으로 판명되어 되돌리거나 크게 고친 결정은 실패 기록으로 남기고, 뒤집힌 ADR의 상태를
-  같은 변경에서 갱신한다. (MUST)
+- 기록된 결정(ADR·research·컨벤션)이나 머지된 구현이 틀린 것으로 판명돼 되돌리거나 크게 고친 경우는 실패
+  기록으로 남기고, 뒤집힌 ADR의 상태를 같은 변경에서 갱신한다. 기록된 적 없는 막다른 길은 실패 기록이 아니라
+  research나 ADR의 기각한 대안에 남긴다. (MUST)
 - 자명하거나 쉽게 되돌릴 수 있는 결정은 기록하지 않는다. 기록의 트리거·안티트리거 판단은 각 스킬의 입력
   섹션을 단일 출처로 따른다. (MUST)
 - 이미 기록된 결정을 근거 없이 되돌리지 않는다. 되돌리려면 그 기록을 먼저 읽고, 무엇이 달라졌는지를
@@ -103,9 +114,11 @@ revisions:
 
 브랜치·커밋·PR·Lint·에러 처리 규약은 준수 대상이며, 예외는 문서에 기록된 것만 인정한다.
 
-- 작업 브랜치는 항상 `develop`에서 분기하고, 이름·prefix는 브랜치 네이밍 컨벤션을 따른다. (MUST)
-- 커밋 메시지는 Conventional Commits 형식을 따르고, 하나의 커밋은 하나의 논리 단위를 담는다. (MUST)
-- PR은 템플릿을 채워 `develop`을 대상으로 올리며, 이슈 연결 키워드를 포함한다. (MUST)
+- 브랜치의 분기점과 이름은 [`conventions/branch-naming.md`](conventions/branch-naming.md)를, 워크플로 하위 작업의
+  base 브랜치와 PR의 대상 브랜치는 [`conventions/base-branch.md`](conventions/base-branch.md)를 따른다. (MUST)
+- 커밋 메시지와 커밋 단위는 [`conventions/commit-message.md`](conventions/commit-message.md)를 따른다. (MUST)
+- PR의 제목·본문·이슈 연결 키워드는 [`conventions/pull-request.md`](conventions/pull-request.md)와
+  [PR 템플릿](../.github/PULL_REQUEST_TEMPLATE.md)을 따른다. (MUST)
 - Compose Lint 위반은 코드 수정으로 해소하는 것이 원칙이다. severity 완화와 baseline 동결은 각각 합의와
   최후 수단이며, 사유를 PR 본문에 남긴다. (MUST)
 - 예상 가능한 실패는 `MinoDomainException`으로 매핑해 소비하고, 프로그래머 버그는 잡지 않고 전파한다.
@@ -114,31 +127,23 @@ revisions:
 규약을 "가능하면 지키는 것"으로 두면 지키지 않은 것이 기본값이 된다. 이 저장소는 자동 검증이
 얇으므로(→ [기술 표준과 제약](#기술-표준과-제약)) 규약의 강제력은 선언과 리뷰에서 나온다.
 
-**근거**: [`conventions/branch-naming.md`](conventions/branch-naming.md) · [`conventions/commit-message.md`](conventions/commit-message.md) · [`conventions/pull-request.md`](conventions/pull-request.md) · [`conventions/compose-lint.md`](conventions/compose-lint.md) · [`conventions/error_handling.md`](conventions/error_handling.md)
+**근거**: [`conventions/branch-naming.md`](conventions/branch-naming.md) · [`conventions/base-branch.md`](conventions/base-branch.md) · [`conventions/commit-message.md`](conventions/commit-message.md) · [`conventions/pull-request.md`](conventions/pull-request.md) · [`conventions/compose-lint.md`](conventions/compose-lint.md) · [`conventions/error_handling.md`](conventions/error_handling.md)
 **검사**: 감사
 
 ## 기술 표준과 제약
 
 **스택과 구조**
 
-- Kotlin · Jetpack Compose · Hilt 기반의 다중 Gradle 모듈 프로젝트다. 모듈 목록과 각 모듈의 책임은
-  [`architecture/modularization.md`](architecture/modularization.md)를 단일 출처로 한다.
-- feature는 단일 모듈이며 진입형·탭 두 종류로 나뉜다. 골격·공개 범위·Route↔Screen 연결은
-  [`architecture/feature-module.md`](architecture/feature-module.md), 화면 전환은
-  [`architecture/feature-navigation.md`](architecture/feature-navigation.md)를 따른다.
-- 색·치수·타이포·그림자는 [`../core/design-system/README.md`](../core/design-system/README.md)의 토큰 체계를
-  단일 접근점으로 한다. 디자인 값과 일치하는 토큰이 있으면 반드시 토큰으로 접근하고, 없으면 디자인
-  실측값을 직접 쓴다. 토큰이 없다는 이유로 구현을 멈추거나 토큰 신설을 선행 조건으로 삼지 않으며,
-  준수 여부는 코드에 적힌 근거가 아니라 Figma 원본과의 대조로 판정한다. 그 판정과 대조를 수행하는
-  절차는 [`conventions/figma-design-fidelity.md`](conventions/figma-design-fidelity.md)를 따른다.
-- 이미지 에셋과 UI 컴포넌트가 feature와 `:core:common:ui`·`:core:design-system` 중 어느 모듈에
-  속하는지는 [`conventions/component-asset-placement.md`](conventions/component-asset-placement.md)를
-  단일 출처로 한다. Figma 디자인 시스템에 컴포넌트로 존재하는 것은 사용처 수와 무관하게
-  `:core:design-system`이 소유하고, 그 밖의 것은 그것을 쓰는 feature에 두었다가 같은 문서의 승격 기준을
-  충족할 때 `:core:common:ui`로 옮긴다.
-- 디자인 시스템 컴포넌트 API는 Material3 컴포넌트 패턴(Defaults·Colors·컴포넌트 토큰)을 따른다. 본문은
-  [`../core/design-system/README.md`](../core/design-system/README.md), 근거는
-  [`adr/2026-07-25-design-system-component-m3-pattern.md`](adr/2026-07-25-design-system-component-m3-pattern.md)가 소유한다.
+Kotlin · Jetpack Compose · Hilt 기반의 다중 Gradle 모듈 프로젝트다. 세부 표준은 아래 문서가 소유한다.
+
+| 영역 | 출처 |
+|---|---|
+| 모듈 목록·책임·의존 세칙 | [`architecture/modularization.md`](architecture/modularization.md) |
+| feature 골격·공개 범위·Route↔Screen | [`architecture/feature-module.md`](architecture/feature-module.md) |
+| 화면 전환 | [`architecture/feature-navigation.md`](architecture/feature-navigation.md) |
+| 디자인 토큰 체계와 컴포넌트 API 패턴 | [`../core/design-system/README.md`](../core/design-system/README.md) · [`adr/2026-07-25-design-system-component-m3-pattern.md`](adr/2026-07-25-design-system-component-m3-pattern.md) |
+| 토큰이냐 실측값이냐의 판정, Figma 대조 | [`conventions/figma-design-fidelity.md`](conventions/figma-design-fidelity.md) |
+| 컴포넌트·이미지 에셋의 소속 모듈 | [`conventions/component-asset-placement.md`](conventions/component-asset-placement.md) |
 
 **검증 장치의 한계 — 이 저장소가 스스로 잡아 주지 못하는 것**
 
@@ -159,8 +164,8 @@ revisions:
 
 **작업 흐름**
 
-1. 이슈를 만들고 `develop`에서 작업 브랜치를 분기한다. 병렬 작업은 워크트리로 분리한다
-   ([`conventions/worktree.md`](conventions/worktree.md)).
+1. 이슈를 만들고 [`conventions/branch-naming.md`](conventions/branch-naming.md)에 따라 작업 브랜치를 분기한다.
+   병렬 작업은 워크트리로 분리한다([`conventions/worktree.md`](conventions/worktree.md)).
 2. 기능 작업이면 원칙 P-004의 단계 순서를 따른다. 각 단계는 사람의 컨펌으로 닫힌다.
 3. 구현 후 `./gradlew :app:assembleQaDebug`로 빌드를 확인한다.
 4. 논리 단위로 커밋하고 PR을 올린다. 리뷰에서 헌법 준수를 확인한다.
@@ -168,14 +173,7 @@ revisions:
 
 **에이전트 행동 규칙**
 
-- 에이전트는 스스로 판단해 커밋, 푸시, PR 생성을 하지 않는다. 사용자가 명시적으로 요청한 경우(`/done`·`/pr`
-  등)에만 실행하고, 커밋 단위와 메시지, PR 제목과 본문은 실행 전에 확인받는다. 요청이 없으면 파일 작성과
-  검증까지 수행하고 커밋 분할안은 제안에 그친다. (MUST)
-- 대화·문서·템플릿은 한국어로 쓴다. 영문을 쓰는 곳은 브랜치 slug, 코드 식별자, feature 디렉터리 이름처럼
-  규약이 영문을 요구하는 자리로 한정한다. (MUST)
-- 규칙을 추측으로 재구성하지 않는다. 작업 상황에 해당하는 문서를 [`../CLAUDE.md`](../CLAUDE.md) 표에서 찾아
-  먼저 읽는다. (MUST)
-- 요청 범위를 넘는 파일을 만들거나 고치지 않는다. 범위 밖의 의도는 후속 작업으로 제안한다. (MUST)
+[`../.claude/rules/agent-conduct.md`](../.claude/rules/agent-conduct.md)가 소유한다(원칙 P-001).
 
 **품질 게이트**
 
@@ -206,4 +204,3 @@ revisions:
   것이며, 어느 쪽인지 결정해 개정하거나 작업 방식을 고친다.
 - **예외**: 위반이 불가피하면 되돌리거나, 예외를 ADR로 기록하고 그 링크를 PR 본문에 남긴다. 기록 없는 예외는
   없다. 복잡도는 정당화되어야 한다 — 규칙을 우회하는 구조가 필요하다면 그 이유가 먼저 문서로 남는다.
-- 런타임 개발 가이드(상황별 참조 문서)는 [`../CLAUDE.md`](../CLAUDE.md)의 네비게이션 표를 따른다.
