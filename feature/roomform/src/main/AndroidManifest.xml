@@ -4,7 +4,8 @@
     <application>
         <activity
             android:name=".RoomFormActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:theme="@style/Theme.Mino.Transparent" />
     </application>
 
 </manifest>

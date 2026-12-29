@@ -2,6 +2,7 @@ package team.mino.feature.mypage.main.vm
 
 import team.mino.core.common.android.architecture.SideEffect
 import team.mino.core.common.ui.component.login.SocialProvider
+import team.mino.core.domain.model.LoginAccountKind
 
 sealed interface MyPageSideEffect : SideEffect {
     data object NavigateToProfileSetup : MyPageSideEffect
@@ -18,7 +19,12 @@ sealed interface MyPageSideEffect : SideEffect {
 
     data class NavigateToAccount(val provider: SocialProvider) : MyPageSideEffect
 
-    data class ShowSignedIn(val provider: SocialProvider) : MyPageSideEffect
+    data object NavigateToLogin : MyPageSideEffect
+
+    data class ShowSignedIn(
+        val provider: SocialProvider,
+        val accountKind: LoginAccountKind,
+    ) : MyPageSideEffect
 
     data object ShowSignedOut : MyPageSideEffect
 }

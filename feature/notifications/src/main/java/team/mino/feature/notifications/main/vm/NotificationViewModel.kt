@@ -3,9 +3,15 @@
 package team.mino.feature.notifications.main.vm
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.job
 import team.mino.core.common.android.architecture.MviContainer
 import team.mino.core.common.android.architecture.mviContainer
 import team.mino.core.common.android.extension.launchSafely
@@ -13,7 +19,9 @@ import team.mino.core.common.kotlin.util.elapsedTime
 import team.mino.core.domain.model.Notification
 import team.mino.core.domain.model.NotificationDestination
 import team.mino.core.domain.model.NotificationType
+import team.mino.core.domain.model.SessionState
 import team.mino.core.domain.repository.NotificationRepository
+import team.mino.core.domain.repository.SessionRepository
 import team.mino.core.domain.usecase.ResolveNotificationDestinationUseCase
 import team.mino.core.errorhandling.DomainErrorEmitter
 import team.mino.core.errorhandling.MinoDomainException
@@ -50,6 +58,7 @@ internal class NotificationViewModel
     constructor(
         private val notificationRepository: NotificationRepository,
         private val resolveNotificationDestination: ResolveNotificationDestinationUseCase,
+        private val sessionRepository: SessionRepository,
     ) :
     ViewModel(),
         MviContainer<NotificationUiState, NotificationSideEffect> by mviContainer(NotificationUiState()),
@@ -78,6 +87,10 @@ internal class NotificationViewModel
          */
         private var navigationRequested = false
 
+        init {
+            observeAccountChange()
+        }
+
         fun processIntent(intent: NotificationIntent) {
             when (intent) {
                 NotificationIntent.Load -> enterScreen()
@@ -90,6 +103,34 @@ internal class NotificationViewModel
                 }
             }
         }
+
+        /**
+         * 계정이 바뀌면 들고 있던 목록을 버리고 처음부터 받는다
+         * (`docs/specs/anonymous-auth-session/contracts/session-repository.md` S-7).
+         *
+         * 첫 계정은 건너뛴다 — 그 조회는 [NotificationIntent.Load]가 한다. 아직 들어오지 않은 탭도 같은 이유로
+         * 여기서 조회하지 않는다.
+         */
+        private fun observeAccountChange() =
+            launchSafely {
+                val observer = coroutineContext.job
+                sessionRepository
+                    .observeState()
+                    .filterIsInstance<SessionState.Active>()
+                    .map { it.id }
+                    .distinctUntilChanged()
+                    .drop(1)
+                    .collect {
+                        // 이전 계정으로 나간 요청의 응답이 새 계정의 목록에 섞이지 않게 한다.
+                        viewModelScope.coroutineContext.job.children
+                            .filter { it != observer }
+                            .forEach { it.cancel() }
+                        notifications.clear()
+                        navigationRequested = false
+                        updateState { NotificationUiState() }
+                        if (firstPageRequested) loadFirstPage()
+                    }
+            }
 
         /**
          * 화면에 들어왔다. 첫 묶음은 한 번만 부르고(FR-015·TS-011·TS-043) 이동 자물쇠는 여기서 푼다.

@@ -28,15 +28,19 @@ import team.mino.core.domain.model.RoomColor
 import team.mino.core.domain.model.RoomListSortOption
 import team.mino.core.domain.model.RoomMemberSummary
 import team.mino.core.domain.model.RoomThumbnail
+import team.mino.core.domain.model.SessionState
+import team.mino.core.domain.model.SessionType
 import team.mino.core.navigation.entry.PlaceDetailEntryOrigin
 import team.mino.core.navigation.entry.PlaceDetailRequestHolder
 import team.mino.core.navigation.entry.RoomDetailRequestHolder
 import team.mino.feature.room.fake.FakeLocationContext
+import team.mino.feature.room.fake.FakeLoginLauncher
 import team.mino.feature.room.fake.FakePlaceRepository
 import team.mino.feature.room.fake.FakeRoomFormLauncher
 import team.mino.feature.room.fake.FakeRoomPlacesRepository
 import team.mino.feature.room.fake.FakeRoomPreferencesRepository
 import team.mino.feature.room.fake.FakeRoomRepository
+import team.mino.feature.room.fake.FakeSessionRepository
 import team.mino.feature.room.main.component.DefaultMapCenter
 import team.mino.feature.room.main.model.BottomSheetLevel
 import kotlin.time.Clock
@@ -60,6 +64,7 @@ class RoomListViewModelTest {
     private val roomRepository = FakeRoomRepository()
     private val roomPlacesRepository = FakeRoomPlacesRepository()
     private val placeRepository = FakePlaceRepository()
+    private val sessionRepository = FakeSessionRepository()
 
     /** 홀더는 요청을 담는 그릇일 뿐이라 테스트 더블을 두지 않고 실물을 쓴다. */
     private val placeDetailRequestHolder = PlaceDetailRequestHolder()
@@ -632,19 +637,207 @@ class RoomListViewModelTest {
             assertTrue(viewModel.state.value.isNudgeSheetVisible)
         }
 
-    private fun createViewModel(permissionGranted: Boolean = true): RoomListViewModel =
+    /** [login TS-030] */
+    @Test
+    fun `비회원이 공동방 카드를 누르면 열지 않고 로그인을 한 번만 요청한다`() =
+        runTest {
+            givenGuestWithRooms()
+            val viewModel = createViewModel()
+            val sideEffects = collectSideEffects(viewModel)
+
+            viewModel.processIntent(RoomListIntent.OnRoomCardClick("group"))
+            viewModel.processIntent(RoomListIntent.OnRoomCardClick("group"))
+            advanceUntilIdle()
+
+            assertNull(viewModel.state.value.selectedRoomId)
+            assertEquals(listOf<RoomListSideEffect>(RoomListSideEffect.NavigateToLogin), sideEffects)
+        }
+
+    @Test
+    fun `비회원도 개인방은 그대로 연다`() =
+        runTest {
+            givenGuestWithRooms()
+            val viewModel = createViewModel()
+            val sideEffects = collectSideEffects(viewModel)
+
+            viewModel.processIntent(RoomListIntent.OnRoomCardClick("personal"))
+            advanceUntilIdle()
+
+            assertEquals("personal", viewModel.state.value.selectedRoomId)
+            assertTrue(sideEffects.isEmpty())
+        }
+
+    @Test
+    fun `비회원에게 온 공동방 상세 요청은 열지 않고 로그인을 요청한다`() =
+        runTest {
+            givenGuestWithRooms()
+            roomDetailRequestHolder.request("group")
+            val viewModel = createViewModel()
+            val sideEffects = collectSideEffects(viewModel)
+            advanceUntilIdle()
+
+            assertNull(viewModel.state.value.selectedRoomId)
+            assertNull(roomDetailRequestHolder.pending.value)
+            assertEquals(listOf<RoomListSideEffect>(RoomListSideEffect.NavigateToLogin), sideEffects)
+        }
+
+    @Test
+    fun `비회원에게 온 공동방의 장소 상세 요청은 열지 않고 로그인을 요청한다`() =
+        runTest {
+            givenGuestWithRooms()
+            placeRepository.givenPlaceDetail(placeDetail(pinId = "pin-1", roomId = "group"))
+            val viewModel = createViewModel()
+            val sideEffects = collectSideEffects(viewModel)
+
+            placeDetailRequestHolder.request("pin-1", PlaceDetailEntryOrigin.NOTIFICATION)
+            advanceUntilIdle()
+
+            assertNull(viewModel.state.value.selectedPinId)
+            assertNull(viewModel.state.value.selectedRoomId)
+            assertEquals(listOf<RoomListSideEffect>(RoomListSideEffect.NavigateToLogin), sideEffects)
+        }
+
+    @Test
+    fun `비회원이 리스트 지도에서 공동방의 핀을 누르면 로그인을 요청한다`() =
+        runTest {
+            sessionRepository.state.value = GUEST
+            roomRepository.givenRooms(room(id = "group"))
+            roomPlacesRepository.givenPlaces(place(id = "pin-1"))
+            val viewModel = createViewModel()
+            val sideEffects = collectSideEffects(viewModel)
+            advanceUntilIdle()
+
+            viewModel.processIntent(RoomListIntent.OnPlaceSelected("pin-1"))
+            advanceUntilIdle()
+
+            assertNull(viewModel.state.value.selectedPinId)
+            assertEquals(listOf<RoomListSideEffect>(RoomListSideEffect.NavigateToLogin), sideEffects)
+        }
+
+    @Test
+    fun `비회원이 저장된 방에서 공동방을 고르면 보던 장소에 머물고 로그인을 요청한다`() =
+        runTest {
+            givenGuestWithRooms()
+            placeRepository.givenPlaceDetail(placeDetail(pinId = "pin-1", roomId = "personal"))
+            val viewModel = createViewModel()
+            val sideEffects = collectSideEffects(viewModel)
+            placeDetailRequestHolder.request("pin-1", PlaceDetailEntryOrigin.NOTIFICATION)
+            advanceUntilIdle()
+
+            viewModel.processIntent(RoomListIntent.OnPlaceDetailRoomSwitched(pinId = "pin-2", roomId = "group"))
+            advanceUntilIdle()
+
+            assertEquals("pin-1", viewModel.state.value.selectedPinId)
+            assertEquals("personal", viewModel.state.value.selectedRoomId)
+            assertEquals(listOf<RoomListSideEffect>(RoomListSideEffect.NavigateToLogin), sideEffects)
+        }
+
+    /** [login TS-031] */
+    @Test
+    fun `로그인하고 돌아오면 목록을 다시 조회하고 눌렀던 방을 연다`() =
+        runTest {
+            givenGuestWithRooms()
+            val viewModel = createViewModel()
+            viewModel.processIntent(RoomListIntent.OnRoomCardClick("group"))
+            viewModel.processIntent(RoomListIntent.OnLoginOpened)
+
+            sessionRepository.state.value = MEMBER
+            roomRepository.givenRooms(room(id = "member-personal", isPersonal = true), room(id = "group"))
+            viewModel.processIntent(RoomListIntent.OnLoginResult(isLoggedIn = true))
+            advanceUntilIdle()
+
+            assertEquals("group", viewModel.state.value.selectedRoomId)
+            assertEquals(
+                "member-personal",
+                viewModel.state.value.personalRoom
+                    ?.id,
+            )
+        }
+
+    /** [login EC-015] */
+    @Test
+    fun `로그인하는 사이 방이 없어졌으면 열지 않고 안내한다`() =
+        runTest {
+            givenGuestWithRooms()
+            val viewModel = createViewModel()
+            val sideEffects = collectSideEffects(viewModel)
+            viewModel.processIntent(RoomListIntent.OnRoomCardClick("group"))
+
+            roomRepository.givenRooms(room(id = "personal", isPersonal = true))
+            viewModel.processIntent(RoomListIntent.OnLoginResult(isLoggedIn = true))
+            advanceUntilIdle()
+
+            assertNull(viewModel.state.value.selectedRoomId)
+            assertEquals(
+                listOf(RoomListSideEffect.NavigateToLogin, RoomListSideEffect.RoomUnavailable),
+                sideEffects,
+            )
+        }
+
+    /** [login TS-032] */
+    @Test
+    fun `로그인을 취소하면 목록에 머물고 다시 누르면 로그인을 다시 요청한다`() =
+        runTest {
+            givenGuestWithRooms()
+            val viewModel = createViewModel()
+            val sideEffects = collectSideEffects(viewModel)
+            viewModel.processIntent(RoomListIntent.OnRoomCardClick("group"))
+            viewModel.processIntent(RoomListIntent.OnLoginOpened)
+
+            viewModel.processIntent(RoomListIntent.OnLoginResult(isLoggedIn = false))
+            advanceUntilIdle()
+            assertNull(viewModel.state.value.selectedRoomId)
+
+            viewModel.processIntent(RoomListIntent.OnRoomCardClick("group"))
+            advanceUntilIdle()
+            assertEquals(2, sideEffects.count { it == RoomListSideEffect.NavigateToLogin })
+        }
+
+    @Test
+    fun `로그인 화면이 떠 있는 채 다시 만들어져도 로그인을 또 요청하지 않고 결과를 이어받는다`() =
+        runTest {
+            givenGuestWithRooms()
+            val handle = SavedStateHandle()
+            createViewModel(savedStateHandle = handle).run {
+                processIntent(RoomListIntent.OnRoomCardClick("group"))
+                processIntent(RoomListIntent.OnLoginOpened)
+            }
+
+            val restored = createViewModel(savedStateHandle = handle)
+            val sideEffects = collectSideEffects(restored)
+            restored.processIntent(RoomListIntent.OnRoomCardClick("group"))
+            advanceUntilIdle()
+            assertTrue(sideEffects.isEmpty())
+
+            sessionRepository.state.value = MEMBER
+            restored.processIntent(RoomListIntent.OnLoginResult(isLoggedIn = true))
+            advanceUntilIdle()
+            assertEquals("group", restored.state.value.selectedRoomId)
+        }
+
+    private fun givenGuestWithRooms() {
+        sessionRepository.state.value = GUEST
+        roomRepository.givenRooms(room(id = "personal", isPersonal = true), room(id = "group"))
+    }
+
+    private fun createViewModel(
+        permissionGranted: Boolean = true,
+        // 빈 SavedStateHandle은 RoomMain.initialRoomId를 기본값(null)으로 디코딩한다 — 딥링크 진입은
+        // JVM 테스트에서 인자를 실을 수 없어 여기서 다루지 않는다.
+        savedStateHandle: SavedStateHandle = SavedStateHandle(),
+    ): RoomListViewModel =
         RoomListViewModel(
-            // 빈 SavedStateHandle은 RoomMain.initialRoomId를 기본값(null)으로 디코딩한다 — 딥링크
-            // 진입(초기 selectedRoomId)은 RoomNavigationTest류가 아니라 여기 관심사가 아니다.
-            savedStateHandle = SavedStateHandle(),
+            savedStateHandle = savedStateHandle,
             context = FakeLocationContext(permissionGranted = permissionGranted),
             roomRepository = roomRepository,
             roomPlacesRepository = roomPlacesRepository,
             roomPreferencesRepository = roomPreferencesRepository,
             placeRepository = placeRepository,
+            sessionRepository = sessionRepository,
             placeDetailRequestHolder = placeDetailRequestHolder,
             roomDetailRequestHolder = roomDetailRequestHolder,
             roomFormLauncher = FakeRoomFormLauncher(),
+            loginLauncher = FakeLoginLauncher(),
         )
 
     /** 수집을 인텐트보다 먼저 걸어 둔다 — 채널로 나가는 일회성 신호는 놓치면 되돌릴 수 없다. */
@@ -714,6 +907,8 @@ class RoomListViewModelTest {
 
     @OptIn(ExperimentalTime::class)
     private companion object {
+        val GUEST = SessionState.Active(type = SessionType.GUEST, id = "guest")
+        val MEMBER = SessionState.Active(type = SessionType.MEMBER, id = "member")
         val DAY_1 = Instant.DISTANT_PAST + 1.days
         val DAY_10 = Instant.DISTANT_PAST + 10.days
         val PIN_1_LOCATION = GeoPoint(latitude = 37.5665, longitude = 126.9780)

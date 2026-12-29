@@ -11,8 +11,7 @@ data class MyPageUiState(
     val isNotificationSwitchOn: Boolean = false,
     val isLocationSwitchOn: Boolean = false,
     val permissionSettingsDialogTarget: PermissionType? = null,
-    // 회원 여부와 로그인 수단은 실제 로그인이 붙기 전까지의 mock이다(#321).
     val isMember: Boolean = false,
+    // 계정 정보 화면(mock)에 넘길 값. 이 화면에서 로그인했을 때만 실제 수단이고, 그 전에는 기본값이다(#321).
     val loginProvider: SocialProvider = SocialProvider.Kakao,
-    val isLoginSheetVisible: Boolean = false,
 ) : UiState

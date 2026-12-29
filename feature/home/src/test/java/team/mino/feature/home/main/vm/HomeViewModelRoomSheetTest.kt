@@ -1,7 +1,11 @@
 package team.mino.feature.home.main.vm
 
+import androidx.lifecycle.SavedStateHandle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -19,11 +23,15 @@ import team.mino.core.domain.model.Registrant
 import team.mino.core.domain.model.RoomColor
 import team.mino.core.domain.model.RoomSummary
 import team.mino.core.domain.model.RoomType
+import team.mino.core.domain.model.SessionState
+import team.mino.core.domain.model.SessionType
 import team.mino.core.domain.usecase.ResolveNextDeckUseCase
 import team.mino.core.domain.usecase.ResolveRoomEntryDeckUseCase
 import team.mino.feature.home.fake.FakeHomeDeckRepository
 import team.mino.feature.home.fake.FakeHomePreferencesRepository
+import team.mino.feature.home.fake.FakeLoginLauncher
 import team.mino.feature.home.fake.FakePlaceRepository
+import team.mino.feature.home.fake.FakeSessionRepository
 import team.mino.feature.home.main.model.HomePhase
 import team.mino.feature.home.main.model.HomeTooltip
 
@@ -55,6 +63,7 @@ class HomeViewModelRoomSheetTest {
     private val deckRepository = FakeHomeDeckRepository()
     private val preferencesRepository = FakeHomePreferencesRepository()
     private val placeRepository = FakePlaceRepository()
+    private val sessionRepository = FakeSessionRepository()
 
     @Before
     fun setUp() {
@@ -374,13 +383,199 @@ class HomeViewModelRoomSheetTest {
             )
         }
 
-    private fun createViewModel(): HomeViewModel =
+    /** login FR-023, TS-030 */
+    @Test
+    fun `비회원이 공동방을 고르면 덱을 바꾸지 않고 로그인을 한 번만 요청한다`() =
+        runTest {
+            givenGuestInPersonalRoom()
+            val viewModel = createViewModel()
+            val effects = recordSideEffects(viewModel)
+            viewModel.processIntent(HomeIntent.OpenRoomSheet)
+            val before = viewModel.state.value
+
+            viewModel.processIntent(HomeIntent.SelectRoom(OTHER_ROOM_ID))
+            viewModel.processIntent(HomeIntent.SelectRoom(OTHER_ROOM_ID))
+
+            assertEquals(before, viewModel.state.value)
+            assertEquals(listOf<HomeSideEffect>(HomeSideEffect.NavigateToLogin), effects)
+        }
+
+    @Test
+    fun `비회원이 보던 공동방을 다시 골라도 로그인을 요청한다`() =
+        runTest {
+            sessionRepository.state.value = GUEST
+            deckRepository.setDeck(ROOM_ID, DeckSort.GGUK_PICK, cards(count = 3))
+            val viewModel = createViewModel()
+            val effects = recordSideEffects(viewModel)
+
+            viewModel.processIntent(HomeIntent.SelectRoom(ROOM_ID))
+
+            assertEquals(listOf<HomeSideEffect>(HomeSideEffect.NavigateToLogin), effects)
+        }
+
+    @Test
+    fun `비회원도 개인방은 그대로 연다`() =
+        runTest {
+            sessionRepository.state.value = GUEST
+            deckRepository.rooms = listOf(roomSummary(ROOM_ID), roomSummary(OTHER_ROOM_ID, type = RoomType.PERSONAL))
+            deckRepository.setDeck(ROOM_ID, DeckSort.GGUK_PICK, cards(count = 3))
+            deckRepository.setDeck(OTHER_ROOM_ID, DeckSort.GGUK_PICK, cards(count = 2))
+            val viewModel = createViewModel()
+            val effects = recordSideEffects(viewModel)
+
+            viewModel.processIntent(HomeIntent.SelectRoom(OTHER_ROOM_ID))
+
+            assertEquals(OTHER_ROOM_ID, viewModel.currentRoomId())
+            assertTrue(effects.isEmpty())
+        }
+
+    /** 홈이 마지막에 본 공동방 덱을 띄운 채인 비회원. 상세로 보내면 취소했을 때 방 탭에 남는다 — login FR-025. */
+    @Test
+    fun `비회원이 공동방의 카드를 누르면 상세로 보내지 않고 로그인을 요청한다`() =
+        runTest {
+            sessionRepository.state.value = GUEST
+            deckRepository.setDeck(ROOM_ID, DeckSort.GGUK_PICK, cards(count = 3))
+            val viewModel = createViewModel()
+            val effects = recordSideEffects(viewModel)
+
+            viewModel.processIntent(HomeIntent.OpenPlaceDetail("pin-0"))
+
+            assertEquals(listOf<HomeSideEffect>(HomeSideEffect.NavigateToLogin), effects)
+        }
+
+    /** 새 계정으로 로그인하면 세션 id가 그대로다 — login FR-024, TS-031. */
+    @Test
+    fun `세션 id가 그대로인 로그인을 마치면 목록을 다시 조회하고 고른 방을 연다`() =
+        runTest {
+            givenGuestInPersonalRoom()
+            val viewModel = createViewModel()
+            viewModel.requestLoginFor(OTHER_ROOM_ID)
+            val callsBefore = deckRepository.getRoomSummariesCallCount
+
+            sessionRepository.state.value = GUEST.copy(type = SessionType.MEMBER)
+            viewModel.processIntent(HomeIntent.LoginResult(isLoggedIn = true))
+
+            assertEquals(callsBefore + 1, deckRepository.getRoomSummariesCallCount)
+            assertEquals(OTHER_ROOM_ID, viewModel.currentRoomId())
+            assertEquals(OTHER_ROOM_ID, preferencesRepository.lastRoomId)
+            assertFalse(viewModel.state.value.isRoomSheetOpen)
+        }
+
+    /** 결과보다 계정 변경이 먼저 와 홈이 이미 비워지고 다시 조회된 경우다. */
+    @Test
+    fun `계정이 바뀌는 로그인을 마쳐도 고른 방을 연다`() =
+        runTest {
+            givenGuestInPersonalRoom()
+            val viewModel = createViewModel()
+            viewModel.requestLoginFor(OTHER_ROOM_ID)
+
+            sessionRepository.state.value = MEMBER
+            assertEquals(ROOM_ID, viewModel.currentRoomId())
+            viewModel.processIntent(HomeIntent.LoginResult(isLoggedIn = true))
+
+            assertEquals(OTHER_ROOM_ID, viewModel.currentRoomId())
+        }
+
+    @Test
+    fun `로그인한 뒤 고른 방만 비어 있으면 다른 방으로 넘기지 않고 완료 안내를 보인다`() =
+        runTest {
+            givenGuestInPersonalRoom(otherPlaceCount = 0)
+            val viewModel = createViewModel()
+            viewModel.requestLoginFor(OTHER_ROOM_ID)
+
+            sessionRepository.state.value = MEMBER
+            viewModel.processIntent(HomeIntent.LoginResult(isLoggedIn = true))
+
+            assertEquals(OTHER_ROOM_ID, viewModel.currentRoomId())
+            assertEquals(HomePhase.ALL_EXHAUSTED, viewModel.state.value.phase)
+        }
+
+    /** login EC-015 */
+    @Test
+    fun `로그인하는 사이 방이 없어졌으면 안내하고 평소의 시작 방을 연다`() =
+        runTest {
+            givenGuestInPersonalRoom()
+            val viewModel = createViewModel()
+            val effects = recordSideEffects(viewModel)
+            viewModel.requestLoginFor(OTHER_ROOM_ID)
+
+            deckRepository.rooms = listOf(roomSummary(ROOM_ID, type = RoomType.PERSONAL))
+            sessionRepository.state.value = MEMBER
+            viewModel.processIntent(HomeIntent.LoginResult(isLoggedIn = true))
+
+            assertEquals(ROOM_ID, viewModel.currentRoomId())
+            assertEquals(listOf(HomeSideEffect.NavigateToLogin, HomeSideEffect.RoomUnavailable), effects)
+        }
+
+    /** login FR-025, TS-032 */
+    @Test
+    fun `로그인을 취소하면 보던 덱에 머물고 다시 고르면 로그인을 다시 요청한다`() =
+        runTest {
+            givenGuestInPersonalRoom()
+            val viewModel = createViewModel()
+            val effects = recordSideEffects(viewModel)
+            val before = viewModel.state.value
+            viewModel.requestLoginFor(OTHER_ROOM_ID)
+
+            viewModel.processIntent(HomeIntent.LoginResult(isLoggedIn = false))
+            assertEquals(before, viewModel.state.value)
+
+            viewModel.processIntent(HomeIntent.SelectRoom(OTHER_ROOM_ID))
+            assertEquals(2, effects.count { it == HomeSideEffect.NavigateToLogin })
+        }
+
+    @Test
+    fun `로그인 화면이 떠 있는 채 다시 만들어져도 로그인을 또 요청하지 않고 결과를 이어받는다`() =
+        runTest {
+            givenGuestInPersonalRoom()
+            val handle = SavedStateHandle()
+            createViewModel(handle).requestLoginFor(OTHER_ROOM_ID)
+
+            val restored = createViewModel(handle)
+            val effects = recordSideEffects(restored)
+            restored.processIntent(HomeIntent.SelectRoom(OTHER_ROOM_ID))
+            assertTrue(effects.isEmpty())
+
+            sessionRepository.state.value = MEMBER
+            restored.processIntent(HomeIntent.LoginResult(isLoggedIn = true))
+            assertEquals(OTHER_ROOM_ID, restored.currentRoomId())
+        }
+
+    private fun givenGuestInPersonalRoom(otherPlaceCount: Int = 10) {
+        sessionRepository.state.value = GUEST
+        deckRepository.rooms =
+            listOf(
+                roomSummary(ROOM_ID, type = RoomType.PERSONAL),
+                roomSummary(OTHER_ROOM_ID, placeCount = otherPlaceCount),
+            )
+        deckRepository.setDeck(ROOM_ID, DeckSort.GGUK_PICK, cards(count = 3))
+        deckRepository.setDeck(OTHER_ROOM_ID, DeckSort.GGUK_PICK, cards(count = 4, prefix = "other"))
+    }
+
+    /** 방을 고르고, `HomeRoute`가 로그인 화면을 연 것까지. */
+    private fun HomeViewModel.requestLoginFor(roomId: String) {
+        processIntent(HomeIntent.SelectRoom(roomId))
+        processIntent(HomeIntent.LoginOpened)
+    }
+
+    private fun HomeViewModel.currentRoomId(): String? = state.value.room?.id
+
+    private fun TestScope.recordSideEffects(viewModel: HomeViewModel): List<HomeSideEffect> {
+        val effects = mutableListOf<HomeSideEffect>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.sideEffect.toList(effects) }
+        return effects
+    }
+
+    private fun createViewModel(savedStateHandle: SavedStateHandle = SavedStateHandle()): HomeViewModel =
         HomeViewModel(
+            savedStateHandle = savedStateHandle,
             homeDeckRepository = deckRepository,
             homePreferencesRepository = preferencesRepository,
             placeRepository = placeRepository,
             resolveNextDeck = ResolveNextDeckUseCase(),
             resolveRoomEntryDeck = ResolveRoomEntryDeckUseCase(),
+            sessionRepository = sessionRepository,
+            loginLauncher = FakeLoginLauncher(),
         )
 
     /** 순서를 눈으로 구별할 수 있게 pinId에 번호를 매긴다. 카드의 나머지 필드는 판정에 쓰이지 않는다. */
@@ -409,12 +604,13 @@ class HomeViewModelRoomSheetTest {
     private fun roomSummary(
         id: String,
         placeCount: Int = 10,
+        type: RoomType = RoomType.GROUP,
     ): RoomSummary =
         RoomSummary(
             id = id,
             name = roomName(id),
             description = "",
-            type = RoomType.GROUP,
+            type = type,
             color = RoomColor.GRAY,
             placeCount = placeCount,
             thumbnailImageUrls = emptyList(),
@@ -424,5 +620,9 @@ class HomeViewModelRoomSheetTest {
         const val ROOM_ID = "room-1"
 
         const val OTHER_ROOM_ID = "room-2"
+
+        val GUEST = SessionState.Active(type = SessionType.GUEST, id = "session-guest")
+
+        val MEMBER = SessionState.Active(type = SessionType.MEMBER, id = "session-member")
     }
 }

@@ -15,6 +15,7 @@ import team.mino.core.designsystem.theme.MinoAndroidAppTheme
 import team.mino.core.navigation.activity.launcher.EXTRA_MAIN_ROOM_ID
 import team.mino.core.navigation.activity.launcher.EXTRA_ONBOARDING_INVITE_CODE
 import team.mino.core.navigation.activity.launcher.EXTRA_PROFILE_ENTRY_POINT
+import team.mino.core.navigation.activity.launcher.EXTRA_PROFILE_RESULT_SIGNED_IN
 import team.mino.core.navigation.activity.launcher.EXTRA_ROOM_FORM_ONBOARDING
 import team.mino.core.navigation.activity.launcher.EXTRA_ROOM_FORM_RESULT_OUTCOME
 import team.mino.core.navigation.activity.launcher.EXTRA_ROOM_FORM_RESULT_ROOM_ID
@@ -44,8 +45,8 @@ import javax.inject.Inject
  * 직접 한다(`contracts/onboarding-launcher.md` §3). **어느 스텝부터 시작할지를 정하는 진입 인자는
  * 읽지 않는다** — 그것은 호출자가 아니라 저장된 진행 상태가 정한다(같은 계약 §2).
  *
- * 단, [EXTRA_ONBOARDING_INVITE_CODE](SYS-010)는 예외다 — 재개 지점과 무관하게 "프로필 저장이 끝나는
- * 시점에 이 코드로 자동 참여하라"는 값일 뿐이라 스텝 판정에 관여하지 않는다.
+ * 단, [EXTRA_ONBOARDING_INVITE_CODE](SYS-010)는 예외다 — 재개 지점과 무관하게 "회원으로 프로필
+ * 스텝을 마치면 이 코드로 자동 참여하라"는 값일 뿐이라 스텝 판정에 관여하지 않는다.
  */
 @AndroidEntryPoint
 class OnboardingActivity : ComponentActivity() {
@@ -62,7 +63,8 @@ class OnboardingActivity : ComponentActivity() {
     private val viewModel: OnboardingFlowViewModel by viewModels()
 
     /**
-     * 프로필 스텝의 결과. `RESULT_OK`만 읽는다(`contracts/onboarding-launcher.md` §4).
+     * 프로필 스텝의 결과. `RESULT_OK`만 읽는다(`contracts/onboarding-launcher.md` §4). 저장을 마친 것과
+     * 프로필이 있는 계정으로 로그인한 것은 [EXTRA_PROFILE_RESULT_SIGNED_IN]이 가른다.
      *
      * 온보딩 진입의 프로필 화면은 뒤로가기를 막아 이탈 수단이 없고, 전이 표에도 그에 대응하는 Intent가
      * 없다 — 그래서 다른 결과 코드에는 아무 반응도 하지 않는다. 다시 열어도 갈 곳은 같으므로 이 경우
@@ -71,7 +73,10 @@ class OnboardingActivity : ComponentActivity() {
     private val profileResultLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             if (result.resultCode == RESULT_OK) {
-                viewModel.processIntent(OnboardingFlowIntent.ProfileSaved)
+                val signedIn = result.data?.getBooleanExtra(EXTRA_PROFILE_RESULT_SIGNED_IN, false) == true
+                viewModel.processIntent(
+                    if (signedIn) OnboardingFlowIntent.ProfileSignedIn else OnboardingFlowIntent.ProfileSaved,
+                )
             }
         }
 
@@ -148,8 +153,8 @@ class OnboardingActivity : ComponentActivity() {
      * 공동방 폼의 결과 네 갈래를 전이 표의 Intent로 옮긴다
      * (`contracts/onboarding-launcher.md` §4).
      *
-     * 온보딩이 아는 결과는 `created`·`skipped` 둘뿐이고 나머지는 전부 이탈로 읽어 같은 스텝을 다시
-     * 연다 — 방을 만들지 않았으므로 다시 열어도 중복 생성이 없고, 그러지 않으면 조작 수단이 없는 빈
+     * 온보딩이 아는 결과는 `created`·`skipped` 둘뿐이고 나머지는 전부 이탈로 읽는다. 회원이면 같은 스텝을
+     * 다시 연다 — 방을 만들지 않았으므로 다시 열어도 중복 생성이 없고, 그러지 않으면 조작 수단이 없는 빈
      * 릴레이 화면에 갇힌다(`research.md` R-020).
      */
     private fun ActivityResult.toFlowIntent(): OnboardingFlowIntent {
