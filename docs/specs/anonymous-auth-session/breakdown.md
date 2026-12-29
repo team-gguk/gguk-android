@@ -43,12 +43,12 @@ updated: 2026-12-29
 - [x] T007 [until:T008] 예외 매핑 테스트를 쓰고 실패를 확인한다 — 연결 실패 → `Network`, 발급 실패 → `Auth`, 열거 밖 예외 → 원본 그대로, `CancellationException` → 원본 그대로. 네 케이스는 [quickstart.md §2](quickstart.md) 표가 소유한다. T004에 의존 `core/data/src/test/java/team/mino/core/data/auth/FirebaseAuthExceptionMappingTest.kt`
 - [x] T008 `Task<T>.awaitDomain()`과 그것이 호출하는 매핑 함수를 구현한다 — US1·US3 공통. 화이트리스트 분류 기준은 [contracts/identity-proof-attachment.md](contracts/identity-proof-attachment.md) §2, 매핑의 성질(열거 밖 rethrow · `CancellationException` 보존)은 [`error_handling.md`](../../conventions/error_handling.md) §3이 소유한다. 각 갈래의 SDK 예외 클래스 목록을 이 작업에서 확정하고, 열거를 넓히는 상위 타입 분기를 두지 않는다. 매핑 함수는 T007이 `Task` 없이 단위 검증할 수 있도록 `internal`로 분리한다([R-006](research.md#r-006-firebase-실패의-도메인-예외-매핑-지점--task-변환-지점의-화이트리스트)). T004·T007에 의존 `core/data/src/main/java/team/mino/core/data/auth/extension/Task.kt` `core/data/src/main/java/team/mino/core/data/auth/extension/Throwable.kt`
 - [x] T011 [P] `FirebaseAuth` 인스턴스를 `@Provides`로 제공한다. T002에 의존 `core/data/src/main/java/team/mino/core/data/auth/di/FirebaseAuthModule.kt`
-- [ ] T031 세션의 도메인 타입, `SessionRepository`, 위임 UseCase 두 개를 만든다 — US1~US6 공통. [data-model.md](data-model.md) §1, [contracts/session-repository.md](contracts/session-repository.md) `core/domain/src/main/kotlin/team/mino/core/domain/model/Session.kt` `core/domain/src/main/kotlin/team/mino/core/domain/repository/SessionRepository.kt` `core/domain/src/main/kotlin/team/mino/core/domain/usecase/StartGuestSessionUseCase.kt` `core/domain/src/main/kotlin/team/mino/core/domain/usecase/ResumeLegacySessionUseCase.kt`
-- [ ] T032 `SessionStore`를 만들고 `noBackupFilesDir`의 전용 DataStore로 바인딩한다 — US1~US6 공통. [data-model.md](data-model.md) §2, [R-018](research.md) `core/data/src/main/java/team/mino/core/data/session/SessionStore.kt` `core/data/src/main/java/team/mino/core/data/session/SessionStoreImpl.kt` `core/data/src/main/java/team/mino/core/data/session/di/SessionModule.kt`
-- [ ] T033 `LegacyAuthProvider`를 만들고 바인딩을 더한다 — US5·US6이 쓴다. [contracts/identity-proof-attachment.md](contracts/identity-proof-attachment.md) §3 `core/data/src/main/java/team/mino/core/data/auth/LegacyAuthProvider.kt` `core/data/src/main/java/team/mino/core/data/auth/LegacyAuthProviderImpl.kt` `core/data/src/main/java/team/mino/core/data/auth/di/AuthProviderModule.kt`
-- [ ] T034 인증 API 서비스와 DTO, `@SessionlessClient`를 만든다 — US1·US3·US5·US6이 쓴다. 본문을 로그로 남기지 않고 로그인만 응답을 60초 기다린다. [contracts/auth-api.md](contracts/auth-api.md), [R-021](research.md), [R-026](research.md) `core/data/src/main/java/team/mino/core/data/network/service/AuthApiService.kt` `core/data/src/main/java/team/mino/core/data/network/dto/request/AuthRequest.kt` `core/data/src/main/java/team/mino/core/data/network/dto/response/AuthTokenResponse.kt` `core/data/src/main/java/team/mino/core/data/network/di/NetworkModule.kt`
-- [ ] T035 [until:T036] `SessionManagerTest`를 쓴다 — US1·US3~US6. [quickstart.md](quickstart.md) §1의 `SessionManager`·`SessionStore` 줄이 정한 경우를 `MockEngine`과 Fake로 확인한다 `core/data/src/test/java/team/mino/core/data/session/SessionManagerTest.kt` `core/data/src/test/java/team/mino/core/data/session/SessionFakes.kt`
-- [ ] T036 `SessionTokenProvider`, `SessionManager`, `SessionRepositoryImpl`과 바인딩을 만든다 — US1~US6 공통. 마지막 방을 지우는 함수를 홈 설정에 더한다. 전이는 [data-model.md](data-model.md) §3·§4, 실패 판정은 [contracts/auth-api.md](contracts/auth-api.md), 취소와 재요청은 [R-024](research.md) `core/data/src/main/java/team/mino/core/data/session/SessionTokenProvider.kt` `core/data/src/main/java/team/mino/core/data/session/SessionManager.kt` `core/data/src/main/java/team/mino/core/data/session/di/SessionModule.kt` `core/data/src/main/java/team/mino/core/data/repository/SessionRepositoryImpl.kt` `core/data/src/main/java/team/mino/core/data/repository/di/SessionRepositoryModule.kt` `core/data/src/main/java/team/mino/core/data/datasource/HomePreferencesLocalDataSource.kt` `core/data/src/main/java/team/mino/core/data/datasource/HomePreferencesLocalDataSourceImpl.kt` `core/data/src/test/java/team/mino/core/data/`
+- [x] T031 세션의 도메인 타입, `SessionRepository`, 위임 UseCase 두 개를 만든다 — US1~US6 공통. [data-model.md](data-model.md) §1, [contracts/session-repository.md](contracts/session-repository.md) `core/domain/src/main/kotlin/team/mino/core/domain/model/Session.kt` `core/domain/src/main/kotlin/team/mino/core/domain/repository/SessionRepository.kt` `core/domain/src/main/kotlin/team/mino/core/domain/usecase/StartGuestSessionUseCase.kt` `core/domain/src/main/kotlin/team/mino/core/domain/usecase/ResumeLegacySessionUseCase.kt`
+- [x] T032 `SessionStore`를 만들고 `noBackupFilesDir`의 전용 DataStore로 바인딩한다 — US1~US6 공통. [data-model.md](data-model.md) §2, [R-018](research.md) `core/data/src/main/java/team/mino/core/data/session/SessionStore.kt` `core/data/src/main/java/team/mino/core/data/session/SessionStoreImpl.kt` `core/data/src/main/java/team/mino/core/data/session/di/SessionModule.kt`
+- [x] T033 `LegacyAuthProvider`를 만들고 바인딩을 더한다 — US5·US6이 쓴다. [contracts/identity-proof-attachment.md](contracts/identity-proof-attachment.md) §3 `core/data/src/main/java/team/mino/core/data/auth/LegacyAuthProvider.kt` `core/data/src/main/java/team/mino/core/data/auth/LegacyAuthProviderImpl.kt` `core/data/src/main/java/team/mino/core/data/auth/di/AuthProviderModule.kt`
+- [x] T034 인증 API 서비스와 DTO, `@SessionlessClient`를 만든다 — US1·US3·US5·US6이 쓴다. 본문을 로그로 남기지 않고 로그인만 응답을 60초 기다린다. [contracts/auth-api.md](contracts/auth-api.md), [R-021](research.md), [R-026](research.md) `core/data/src/main/java/team/mino/core/data/network/service/AuthApiService.kt` `core/data/src/main/java/team/mino/core/data/network/dto/request/AuthRequest.kt` `core/data/src/main/java/team/mino/core/data/network/dto/response/AuthTokenResponse.kt` `core/data/src/main/java/team/mino/core/data/network/di/NetworkModule.kt`
+- [x] T035 [until:T036] `SessionManagerTest`를 쓴다 — US1·US3~US6. [quickstart.md](quickstart.md) §1의 `SessionManager`·`SessionStore` 줄이 정한 경우를 `MockEngine`과 Fake로 확인한다 `core/data/src/test/java/team/mino/core/data/session/SessionManagerTest.kt` `core/data/src/test/java/team/mino/core/data/session/SessionFakes.kt`
+- [x] T036 `SessionTokenProvider`, `SessionManager`, `SessionRepositoryImpl`과 바인딩을 만든다 — US1~US6 공통. 마지막 방을 지우는 함수를 홈 설정에 더한다. 전이는 [data-model.md](data-model.md) §3·§4, 실패 판정은 [contracts/auth-api.md](contracts/auth-api.md), 취소와 재요청은 [R-024](research.md) `core/data/src/main/java/team/mino/core/data/session/SessionTokenProvider.kt` `core/data/src/main/java/team/mino/core/data/session/SessionManager.kt` `core/data/src/main/java/team/mino/core/data/session/di/SessionModule.kt` `core/data/src/main/java/team/mino/core/data/repository/SessionRepositoryImpl.kt` `core/data/src/main/java/team/mino/core/data/repository/di/SessionRepositoryModule.kt` `core/data/src/main/java/team/mino/core/data/datasource/HomePreferencesLocalDataSource.kt` `core/data/src/main/java/team/mino/core/data/datasource/HomePreferencesLocalDataSourceImpl.kt` `core/data/src/test/java/team/mino/core/data/`
 
 ---
 
@@ -58,8 +58,8 @@ updated: 2026-12-29
 
 **독립 검증**: `LoginViewModelTest`, `RoomListViewModelTest`와 [quickstart.md](quickstart.md) §2의 V-1·V-2.
 
-- [ ] T037 [US1] 둘러보기만 `StartGuestSessionUseCase`를 부르고, 실패를 두 갈래의 대화상자로 알리게 한다. 소셜 로그인 버튼은 `login`이 잇기 전까지 세션을 만들지 않는다. [contracts/session-repository.md](contracts/session-repository.md) S-1 `feature/login/src/main/java/team/mino/feature/login/main/` `feature/login/src/test/java/team/mino/feature/login/main/vm/LoginViewModelTest.kt`
-- [ ] T038 [P] [US1] 방 목록이 세션을 확보하는 호출을 없앤다. [blueprint.md](blueprint.md) 구성 요소 `RoomListViewModel` `feature/room/src/main/java/team/mino/feature/room/main/vm/RoomListViewModel.kt` `feature/room/src/test/java/team/mino/feature/room/`
+- [x] T037 [US1] 둘러보기만 `StartGuestSessionUseCase`를 부르고, 실패를 두 갈래의 대화상자로 알리게 한다. 소셜 로그인 버튼은 `login`이 잇기 전까지 세션을 만들지 않는다. [contracts/session-repository.md](contracts/session-repository.md) S-1 `feature/login/src/main/java/team/mino/feature/login/main/` `feature/login/src/test/java/team/mino/feature/login/main/vm/LoginViewModelTest.kt`
+- [x] T038 [P] [US1] 방 목록이 세션을 확보하는 호출을 없앤다. [blueprint.md](blueprint.md) 구성 요소 `RoomListViewModel` `feature/room/src/main/java/team/mino/feature/room/main/vm/RoomListViewModel.kt` `feature/room/src/test/java/team/mino/feature/room/`
 
 ---
 
@@ -71,8 +71,8 @@ updated: 2026-12-29
 
 - [x] T020 [P] [US2] `sharedpref` 도메인을 통째로 제외한다(API 30 이하 경로) — 파일 단위가 아니라 도메인 단위로 제외하는 이유는 [R-012](research.md#r-012-백업기기-이전-제외--sharedpref-도메인-전체-제외). `android:allowBackup`은 그대로 둔다 `app/src/main/res/xml/backup_rules.xml`
 - [x] T021 [P] [US2] `cloud-backup`·`device-transfer` **양쪽**에서 `sharedpref` 도메인을 제외한다(API 31 이상 경로) — 한쪽만 고치면 반대 구간이 뚫린다([R-012](research.md#r-012-백업기기-이전-제외--sharedpref-도메인-전체-제외)) `app/src/main/res/xml/data_extraction_rules.xml`
-- [ ] T039 [US2] 스플래시가 `SessionState`로 가르고, 진입 판정이 실패하면 상태를 다시 읽게 한다. 이어받기의 재시도(US5)도 같은 루프라 함께 넣는다. [contracts/session-repository.md](contracts/session-repository.md) S-2~S-4 `feature/splash/src/main/java/team/mino/feature/splash/main/vm/` `feature/splash/src/test/java/team/mino/feature/splash/main/vm/SplashViewModelTest.kt`
-- [ ] T040 [P] [US2] 공유 수신이 `Active`일 때만 방을 조회하게 한다. [contracts/session-repository.md](contracts/session-repository.md) S-6 `feature/sharereceiver/src/main/java/team/mino/feature/sharereceiver/picker/vm/ShareReceiverViewModel.kt` `feature/sharereceiver/src/test/java/team/mino/feature/sharereceiver/`
+- [x] T039 [US2] 스플래시가 `SessionState`로 가르고, 진입 판정이 실패하면 상태를 다시 읽게 한다. 이어받기의 재시도(US5)도 같은 루프라 함께 넣는다. [contracts/session-repository.md](contracts/session-repository.md) S-2~S-4 `feature/splash/src/main/java/team/mino/feature/splash/main/vm/` `feature/splash/src/test/java/team/mino/feature/splash/main/vm/SplashViewModelTest.kt`
+- [x] T040 [P] [US2] 공유 수신이 `Active`일 때만 방을 조회하게 한다. [contracts/session-repository.md](contracts/session-repository.md) S-6 `feature/sharereceiver/src/main/java/team/mino/feature/sharereceiver/picker/vm/ShareReceiverViewModel.kt` `feature/sharereceiver/src/test/java/team/mino/feature/sharereceiver/`
 
 ---
 
@@ -82,8 +82,8 @@ updated: 2026-12-29
 
 **독립 검증**: `IdentityProofAttachmentTest`와 [quickstart.md](quickstart.md) §2의 V-6.
 
-- [ ] T041 [US3] [until:T042] 첨부 테스트를 새 계약으로 고친다. [contracts/identity-proof-attachment.md](contracts/identity-proof-attachment.md) A-1~A-8 `core/data/src/test/java/team/mino/core/data/network/IdentityProofAttachmentTest.kt` `core/data/src/test/java/team/mino/core/data/network/FakeSessionTokenProvider.kt`
-- [ ] T042 [US3] 첨부 플러그인을 토큰 갱신과 재전송, 늦은 응답 폐기까지 맡게 고치고, 기본 클라이언트에 `convertDomainException()` 뒤로 설치한다. 기본 클라이언트의 로그에서 `Authorization`을 가린다. [contracts/identity-proof-attachment.md](contracts/identity-proof-attachment.md) §2, [R-020](research.md) `core/data/src/main/java/team/mino/core/data/network/plugin/MinoIdentityProofPlugin.kt` `core/data/src/main/java/team/mino/core/data/network/di/NetworkModule.kt`
+- [x] T041 [US3] [until:T042] 첨부 테스트를 새 계약으로 고친다. [contracts/identity-proof-attachment.md](contracts/identity-proof-attachment.md) A-1~A-8 `core/data/src/test/java/team/mino/core/data/network/IdentityProofAttachmentTest.kt` `core/data/src/test/java/team/mino/core/data/network/FakeSessionTokenProvider.kt`
+- [x] T042 [US3] 첨부 플러그인을 토큰 갱신과 재전송, 늦은 응답 폐기까지 맡게 고치고, 기본 클라이언트에 `convertDomainException()` 뒤로 설치한다. 기본 클라이언트의 로그에서 `Authorization`을 가린다. [contracts/identity-proof-attachment.md](contracts/identity-proof-attachment.md) §2, [R-020](research.md) `core/data/src/main/java/team/mino/core/data/network/plugin/MinoIdentityProofPlugin.kt` `core/data/src/main/java/team/mino/core/data/network/di/NetworkModule.kt`
 
 ---
 
@@ -93,8 +93,8 @@ updated: 2026-12-29
 
 **독립 검증**: [quickstart.md](quickstart.md) §2의 V-7·V-8.
 
-- [ ] T043 [US4] `SessionFreeActivity`를 만들어 스플래시·로그인·공유 수신에 달고, `SessionGuard`를 만들어 앱 시작 때 켠다. 스플래시는 가드가 열었을 때 최소 노출을 생략한다. [R-023](research.md) `core/navigation/src/main/java/team/mino/core/navigation/entry/SessionFreeActivity.kt` `core/navigation/src/main/java/team/mino/core/navigation/deeplink/SplashDeepLinkIntentFactory.kt` `app/build.gradle.kts` `app/src/main/java/team/mino/session/SessionGuard.kt` `app/src/main/java/team/mino/MinoApplication.kt` `feature/splash/src/main/java/team/mino/feature/splash/` `feature/login/src/main/java/team/mino/feature/login/LoginActivity.kt` `feature/sharereceiver/src/main/java/team/mino/feature/sharereceiver/ShareReceiverActivity.kt`
-- [ ] T044 [US4] 로그인 화면이 세션이 끝난 이유를 한 번 꺼내 안내한다. [contracts/session-repository.md](contracts/session-repository.md) S-5 `feature/login/src/main/java/team/mino/feature/login/main/` `feature/login/src/test/java/team/mino/feature/login/main/vm/LoginViewModelTest.kt`
+- [x] T043 [US4] `SessionFreeActivity`를 만들어 스플래시·로그인·공유 수신에 달고, `SessionGuard`를 만들어 앱 시작 때 켠다. 스플래시는 가드가 열었을 때 최소 노출을 생략한다. [R-023](research.md) `core/navigation/src/main/java/team/mino/core/navigation/entry/SessionFreeActivity.kt` `core/navigation/src/main/java/team/mino/core/navigation/deeplink/SplashDeepLinkIntentFactory.kt` `app/build.gradle.kts` `app/src/main/java/team/mino/session/SessionGuard.kt` `app/src/main/java/team/mino/MinoApplication.kt` `feature/splash/src/main/java/team/mino/feature/splash/` `feature/login/src/main/java/team/mino/feature/login/LoginActivity.kt` `feature/sharereceiver/src/main/java/team/mino/feature/sharereceiver/ShareReceiverActivity.kt`
+- [x] T044 [US4] 로그인 화면이 세션이 끝난 이유를 한 번 꺼내 안내한다. [contracts/session-repository.md](contracts/session-repository.md) S-5 `feature/login/src/main/java/team/mino/feature/login/main/` `feature/login/src/test/java/team/mino/feature/login/main/vm/LoginViewModelTest.kt`
 
 ---
 
@@ -113,9 +113,9 @@ US5(이어받기)의 세션 처리는 T033·T036이, 화면은 T039가 맡는다
 - [x] T028 [P] §4의 "리프는 `:core:data`의 validator 화이트리스트와 짝으로 추가한다"의 짝이 둘이 되도록 갱신한다. T004·T008에 의존 `core/error-handling/README.md`
 - [x] T029 [P] §3·§5의 디렉터리 트리·패키지 역할 표에서 `device/`를 지우고 `auth/`를 넣는다. T026에 의존 `core/data/README.md`
 - [x] T030 [quickstart.md §2](quickstart.md)의 검증을 실행한다 — `:app:assembleQaDebug` · `:core:data:testQaDebugUnitTest` · `:core:data:lintQaDebug`·`:app:lintQaDebug`. Lint 데몬이 죽는 경우의 판정은 [헌법](../../constitution.md) §기술 표준과 제약의 「검증 장치의 한계」를 따른다. T026에 의존 `core/data/` `app/`
-- [ ] T045 옛 익명 인증 표면과 그 테스트·Fake를 지우고, 그것을 가리키는 주석을 고친다. [quickstart.md](quickstart.md) V-10의 `grep`이 비어야 한다 `core/domain/src/main/kotlin/team/mino/core/domain/` `core/data/src/main/java/team/mino/core/data/auth/` `core/data/src/main/java/team/mino/core/data/repository/` `core/data/src/test/java/team/mino/core/data/` `feature/sharereceiver/src/test/java/team/mino/feature/sharereceiver/fake/` `feature/room/src/test/java/team/mino/feature/room/fake/`
-- [ ] T046 [P] 세션 소유자를 바꾼 새 ADR을 쓰고 옛 ADR의 상태와 끊긴 링크를 고친다. `Auth`의 뜻과 패키지 설명을 맞춘다. [blueprint.md](blueprint.md) [P-003] `docs/adr/` `docs/conventions/error_handling.md` `core/data/README.md`
-- [ ] T047 [quickstart.md](quickstart.md) §1의 자동 검증을 실행한다. §2의 기기 검증은 QA 서버와 기기가 준비되면 한다 `docs/specs/anonymous-auth-session/quickstart.md`
+- [x] T045 옛 익명 인증 표면과 그 테스트·Fake를 지우고, 그것을 가리키는 주석을 고친다. [quickstart.md](quickstart.md) V-10의 `grep`이 비어야 한다 `core/domain/src/main/kotlin/team/mino/core/domain/` `core/data/src/main/java/team/mino/core/data/auth/` `core/data/src/main/java/team/mino/core/data/repository/` `core/data/src/test/java/team/mino/core/data/` `feature/sharereceiver/src/test/java/team/mino/feature/sharereceiver/fake/` `feature/room/src/test/java/team/mino/feature/room/fake/`
+- [x] T046 [P] 세션 소유자를 바꾼 새 ADR을 쓰고 옛 ADR의 상태와 끊긴 링크를 고친다. `Auth`의 뜻과 패키지 설명을 맞춘다. [blueprint.md](blueprint.md) [P-003] `docs/adr/` `docs/conventions/error_handling.md` `core/data/README.md`
+- [x] T047 [quickstart.md](quickstart.md) §1의 자동 검증을 실행한다. §2의 기기 검증은 QA 서버와 기기가 준비되면 한다 `docs/specs/anonymous-auth-session/quickstart.md`
 
 ---
 
@@ -184,4 +184,4 @@ US5(이어받기)의 세션 처리는 T033·T036이, 화면은 T039가 맡는다
 
 ## 마지막 확인
 
-- [ ] FINAL 마지막 확인
+- [x] FINAL 마지막 확인

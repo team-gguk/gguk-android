@@ -1,6 +1,6 @@
 # 비회원 사용자 구분은 Firebase 익명 인증이 소유하고, 앱은 세션·신원 증명을 저장하지 않는다
 
-- **상태**: Accepted
+- **상태**: Superseded by [세션은 꾹 서버가 발급하고, 앱이 토큰을 백업에서 빠지는 전용 DataStore에 보관하며 갱신한다](2026-12-29-mino-server-issued-session.md)
 - **작성일**: 2026-08-22
 - **작성자**: Jaesung Lee
 
