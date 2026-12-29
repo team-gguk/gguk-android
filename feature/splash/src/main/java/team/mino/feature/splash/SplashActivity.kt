@@ -16,7 +16,9 @@ import team.mino.core.navigation.activity.launcher.EXTRA_PUSH_DESTINATION_TYPE
 import team.mino.core.navigation.activity.launcher.LoginLauncher
 import team.mino.core.navigation.activity.launcher.MainLauncher
 import team.mino.core.navigation.activity.launcher.OnboardingLauncher
+import team.mino.core.navigation.deeplink.EXTRA_SPLASH_SKIP_MINIMUM_EXPOSURE
 import team.mino.core.navigation.entry.MainEntryGate
+import team.mino.core.navigation.entry.SessionFreeActivity
 import javax.inject.Inject
 
 /**
@@ -41,7 +43,9 @@ import javax.inject.Inject
  * 이어 맡기 위해서다. 세션 없이 돌아오면(뒤로가기) 앱을 닫는다.
  */
 @AndroidEntryPoint
-class SplashActivity : ComponentActivity() {
+class SplashActivity :
+    ComponentActivity(),
+    SessionFreeActivity {
     @Inject
     lateinit var mainLauncher: MainLauncher
 
@@ -74,12 +78,14 @@ class SplashActivity : ComponentActivity() {
         clearTaskOnExit = savedInstanceState?.getBoolean(KEY_CLEAR_TASK_ON_EXIT) ?: false
 
         val inviteCode = intent.data?.lastPathSegment
+        val skipsMinimumExposure = intent.getBooleanExtra(EXTRA_SPLASH_SKIP_MINIMUM_EXPOSURE, false)
 
         enableEdgeToEdge()
         setContent {
             MinoAndroidAppTheme {
                 SplashShell(
                     inviteCode = inviteCode,
+                    skipsMinimumExposure = skipsMinimumExposure,
                     onNavigateToMain = { navigateToMain() },
                     onNavigateToInvitedRoom = { roomId -> navigateToMain(invitedRoomId = roomId) },
                     // 온보딩 갈래는 푸시 extra를 버리고 게이트도 켜지 않는다 — 온보딩을 마친 뒤 Main으로 갈 때

@@ -57,8 +57,8 @@ private fun SplashScreenToastPreview() {
  */
 @UiModePreviews
 @Composable
-private fun SplashScreenLoginSheetPreview() {
-    SplashScreenPreviewContainer {
+private fun SplashScreenLoginSheetPreview(modifier: Modifier = Modifier) {
+    SplashScreenPreviewContainer(modifier = modifier) {
         Box(
             modifier = Modifier
                 .fillMaxSize()

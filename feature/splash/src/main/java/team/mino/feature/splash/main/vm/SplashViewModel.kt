@@ -11,12 +11,13 @@ import kotlinx.coroutines.launch
 import team.mino.core.common.android.architecture.MviContainer
 import team.mino.core.common.android.architecture.mviContainer
 import team.mino.core.common.android.extension.launchSafely
+import team.mino.core.domain.model.SessionState
 import team.mino.core.domain.model.SplashEntry
-import team.mino.core.domain.repository.AnonymousAuthRepository
-import team.mino.core.domain.usecase.EnsureAnonymousSessionUseCase
+import team.mino.core.domain.repository.SessionRepository
 import team.mino.core.domain.usecase.JoinRoomByInviteCodeUseCase
 import team.mino.core.domain.usecase.RegisterPushTokenUseCase
 import team.mino.core.domain.usecase.ResolveSplashEntryUseCase
+import team.mino.core.domain.usecase.ResumeLegacySessionUseCase
 import team.mino.core.errorhandling.DomainErrorEmitter
 import team.mino.core.errorhandling.domainErrorEmitter
 import team.mino.core.errorhandling.onDomainFailure
@@ -27,8 +28,8 @@ import kotlin.time.Duration.Companion.seconds
 
 @HiltViewModel
 internal class SplashViewModel @Inject constructor(
-    private val anonymousAuthRepository: AnonymousAuthRepository,
-    private val ensureAnonymousSession: EnsureAnonymousSessionUseCase,
+    private val sessionRepository: SessionRepository,
+    private val resumeLegacySession: ResumeLegacySessionUseCase,
     private val resolveSplashEntry: ResolveSplashEntryUseCase,
     private val joinRoomByInviteCode: JoinRoomByInviteCodeUseCase,
     private val registerPushToken: RegisterPushTokenUseCase,
@@ -45,8 +46,8 @@ internal class SplashViewModel @Inject constructor(
     private var noticeCooldown: Job? = null
 
     /**
-     * 토큰 등록은 앱 시작마다 한 번이다(spec §4 가정). 세션은 확보됐지만 진입 판정이 실패해 재시도가
-     * 돌면 [awaitEntry]가 세션 확보를 다시 지나가므로, 그때 두 번째 등록을 띄우지 않도록 여기 붙잡아 둔다.
+     * 토큰 등록은 앱 시작마다 한 번이다(spec §4 가정). 진입 판정이 실패해 재시도가 돌아도 두 번째 등록을
+     * 띄우지 않도록 여기 붙잡아 둔다. 세션이 끝나면 비운다 — 로그인에서 돌아온 새 세션은 다시 등록해야 한다.
      */
     private var pushTokenRegistration: Job? = null
 
@@ -55,7 +56,7 @@ internal class SplashViewModel @Inject constructor(
 
     fun processIntent(intent: SplashIntent) {
         when (intent) {
-            is SplashIntent.Start -> start(intent.inviteCode)
+            is SplashIntent.Start -> start(intent.inviteCode, intent.skipsMinimumExposure)
             is SplashIntent.LoginFinished -> onLoginFinished(intent.inviteCode)
             is SplashIntent.SocialLoginClicked -> signIn()
             SplashIntent.LoginSheetDismissed -> loginDecision?.complete(false)
@@ -66,19 +67,19 @@ internal class SplashViewModel @Inject constructor(
      * **세션이 없으면 확보하지 않고 로그인 화면으로 보낸다**(PRD SYS-012·SCR-001 Flow A). 세션은 로그인
      * 화면이 확보하고, 돌아오면 [onLoginFinished]가 판정을 이어간다. 세션이 있으면 온보딩을 마치지
      * 않았어도 로그인을 다시 보이지 않는다 — 둘러보기 뒤 앱을 껐다 켜면 온보딩부터 이어진다.
-     *
-     * 세션 조회는 로컬만 보고 던지지 않으므로 재시도 루프([awaitEntry]) 밖에 둔다.
      */
-    private fun start(inviteCode: String?) {
+    private fun start(
+        inviteCode: String?,
+        skipsMinimumExposure: Boolean,
+    ) {
         if (startJob != null) return
 
         startJob = launchSafely {
-            if (anonymousAuthRepository.currentSession() == null) {
-                delay(MINIMUM_EXPOSURE)
-                postSideEffect(SplashSideEffect.NavigateToLogin)
-            } else {
-                enter(inviteCode, MINIMUM_EXPOSURE)
-            }
+            enter(
+                inviteCode = inviteCode,
+                minimumExposureDuration = MINIMUM_EXPOSURE,
+                loginExposureDuration = if (skipsMinimumExposure) Duration.ZERO else MINIMUM_EXPOSURE,
+            )
         }
     }
 
@@ -92,7 +93,7 @@ internal class SplashViewModel @Inject constructor(
     private fun onLoginFinished(inviteCode: String?) {
         if (startJob?.isActive == true) return
 
-        startJob = launchSafely { enter(inviteCode, Duration.ZERO) }
+        startJob = launchSafely { enter(inviteCode, Duration.ZERO, Duration.ZERO) }
     }
 
     /**
@@ -100,7 +101,10 @@ internal class SplashViewModel @Inject constructor(
      * (research.md R-004). 순서대로 이으면 둘 중 느린 쪽이 아니라 합이 대기 시간이 된다.
      *
      * 지연 안내([indicateProgress])는 확보되는 순간 취소되므로, 정상 속도에서는 스피너도 안내도
-     * 한 번 뜨지 않는다. 전환은 [awaitEntry]가 값을 돌려준 뒤에만 일어난다(호출자 계약 C-2).
+     * 한 번 뜨지 않는다. 전환은 [awaitEntry]가 값을 돌려준 뒤에만 일어난다. 세션이 없으면 로그인 화면으로 보낸다.
+     *
+     * 로그인 화면으로 갈 때의 최소 노출은 [loginExposureDuration]이 따로 정한다. 세션이 끝나 다시 열린
+     * 스플래시는 브랜드 화면을 또 보이지 않고 바로 로그인으로 잇는다(세션 research.md R-023).
      *
      * [inviteCode]가 있고 진입 지점이 [SplashEntry.Main]이면(PRD SYS-010 Flow A, 기존 유저) 참여까지
      * 자동으로 마치고 그 방으로 바로 들어간다([resolveDestination]). 이 자동 참여는 실패해도 삼킨다 —
@@ -109,8 +113,10 @@ internal class SplashViewModel @Inject constructor(
     private suspend fun enter(
         inviteCode: String?,
         minimumExposureDuration: Duration,
+        loginExposureDuration: Duration,
     ) = coroutineScope {
-        val minimumExposure = async { delay(minimumExposureDuration) }
+        val minimumExposure = launch { delay(minimumExposureDuration) }
+        val loginExposure = launch { delay(loginExposureDuration) }
         val progress = launch { indicateProgress() }
         val entry = async { awaitEntry() }
 
@@ -118,11 +124,21 @@ internal class SplashViewModel @Inject constructor(
         // 지연 안내는 진입 지점 확보를 기다리는 동안의 것이다. 로그인 시트에서 사용자를 기다리는 시간에
         // 스피너가 뜨거나 "대기를 접었다"는 안내가 나가면 안 되므로 확보 직후 거둔다.
         progress.cancel()
-        val destination = resolveDestination(resolvedEntry, inviteCode)
-        minimumExposure.await()
+        val effect =
+            if (resolvedEntry == null) {
+                SplashSideEffect.NavigateToLogin
+            } else {
+                SplashSideEffect.NavigateTo(resolveDestination(resolvedEntry, inviteCode))
+            }
+        if (resolvedEntry == null) {
+            loginExposure.join()
+            minimumExposure.cancel()
+        } else {
+            minimumExposure.join()
+        }
 
         updateState { copy(isSpinnerVisible = false) }
-        postSideEffect(SplashSideEffect.NavigateTo(destination))
+        postSideEffect(effect)
     }
 
     /**
@@ -181,30 +197,48 @@ internal class SplashViewModel @Inject constructor(
     }
 
     /**
-     * 진입 지점이 확보될 때까지 자동으로 재시도한다. 횟수 상한은 두지 않는다(호출자 계약 C-4).
+     * 진입 지점이 확보될 때까지 자동으로 재시도한다. 횟수 상한은 두지 않는다. 세션이 없거나 도중에
+     * 끝났으면 재시도하지 않고 `null`을 돌려준다(세션 계약 S-2~S-4).
      *
      * 시도를 [launchSafely]로 띄우고 **그 완료만** 기다리는 이유는 루프를 도메인 예외 수신에
-     * 종속시키지 않기 위해서다(호출자 계약 C-5·R-013). 매핑되지 않은 실패는 CEH가 받고 시도 작업은
+     * 종속시키지 않기 위해서다(세션 계약 S-3). 매핑되지 않은 실패는 CEH가 받고 시도 작업은
      * 그대로 완료되므로, 그런 실패에도 루프가 조용히 끝나지 않는다.
      *
      * 실패한 리프는 문구가 아니라 그대로 방출하고, 사용자 문구는 Route가 고른다(에러 처리 규약 §5).
+     * 세션이 끝나서 난 실패는 방출하지 않는다 — 끝난 이유는 로그인 화면이 안내한다.
      */
-    private suspend fun awaitEntry(): SplashEntry {
+    private suspend fun awaitEntry(): SplashEntry? {
         while (true) {
             var resolved: SplashEntry? = null
+            var isSessionMissing = false
             launchSafely {
-                val attempt = runCatchingDomain {
-                    ensureAnonymousSession()
-                    registerPushTokenOnce()
-                    resolveSplashEntry()
-                }
-                attempt.onDomainFailure { if (claimNoticeSlot()) emitDomainError(it) }
-                resolved = attempt.getOrNull()
+                runCatchingDomain { resolveEntry() }
+                    .onSuccess {
+                        resolved = it
+                        isSessionMissing = it == null
+                    }.onDomainFailure {
+                        isSessionMissing = sessionRepository.currentState() == SessionState.None
+                        if (!isSessionMissing && claimNoticeSlot()) emitDomainError(it)
+                    }
             }.join()
 
+            if (isSessionMissing) {
+                pushTokenRegistration = null
+                return null
+            }
             resolved?.let { return it }
             delay(RETRY_INTERVAL)
         }
+    }
+
+    /** 예전 세션이 남아 있으면 이어받은 뒤 진입 지점을 판정한다. 세션이 없으면 판정하지 않고 `null`이다. */
+    private suspend fun resolveEntry(): SplashEntry? {
+        if (sessionRepository.currentState() == SessionState.LegacyPending) resumeLegacySession()
+        // 이어받기가 최종 거부되면 예외 없이 세션이 없는 상태가 되므로 다시 읽는다.
+        if (sessionRepository.currentState() == SessionState.None) return null
+
+        registerPushTokenOnce()
+        return resolveSplashEntry()
     }
 
     /**
