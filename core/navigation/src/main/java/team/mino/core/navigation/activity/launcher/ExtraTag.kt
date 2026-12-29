@@ -9,6 +9,26 @@ package team.mino.core.navigation.activity.launcher
 
 const val EXTRA_PROFILE_ENTRY_POINT = "profile_entry_point"
 
+/** 온보딩의 프로필 화면에서 프로필이 있는 계정으로 로그인해 닫혔을 때 `true`. 값이 없으면 저장을 마친 것이다. */
+const val EXTRA_PROFILE_RESULT_SIGNED_IN = "profile_result_signed_in"
+
+/** 여는 맥락. `LOGIN_ENTRY_*` 중 하나이며, 없으면 [LOGIN_ENTRY_START]로 본다. */
+const val EXTRA_LOGIN_ENTRY = "login_entry"
+
+/** 초대로 들어왔는지(`Boolean`, 기본 `false`). [LOGIN_ENTRY_START]에서만 읽는다. */
+const val EXTRA_LOGIN_HAS_INVITE = "login_has_invite"
+
+// 로그인해서 닫힌 RESULT_OK에만 실린다. 둘러보기를 고르면 싣지 않는다.
+
+/** `LOGIN_PROVIDER_*` 중 하나. 열렸을 때 이미 회원이면 비어 있을 수 있고, 그러면 완료 안내를 띄우지 않는다. */
+const val EXTRA_LOGIN_RESULT_PROVIDER = "login_result_provider"
+
+/** 로그인한 계정에 프로필이 있는지(`Boolean`). */
+const val EXTRA_LOGIN_RESULT_HAS_PROFILE = "login_result_has_profile"
+
+/** `LOGIN_ACCOUNT_KIND_*` 중 하나. */
+const val EXTRA_LOGIN_RESULT_ACCOUNT_KIND = "login_result_account_kind"
+
 const val EXTRA_ROOM_FORM_ROOM_ID = "room_form_room_id"
 const val EXTRA_ROOM_FORM_ONBOARDING = "room_form_onboarding"
 const val EXTRA_ROOM_FORM_RESULT_OUTCOME = "room_form_result_outcome"
