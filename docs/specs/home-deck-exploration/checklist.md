@@ -1,7 +1,7 @@
 ---
 status: pass
 based_on:
-  spec: { version: 1.0.1 }
+  spec: { version: 2.0.0 }
 ---
 # spec 품질 체크리스트
 
@@ -32,4 +32,4 @@ blueprint 단계로 넘어가기 전에 spec의 완성도와 품질을 검증한
 
 ## 발견한 문제
 
-없음. 이관 시 테스트 시나리오가 없던 FR-020에 EC-011의 상황과 처리를 그대로 옮긴 TS-036을 더했고, 근거의 옛 PRD 파일명을 prd.md로 바꿨다.
+없음.
