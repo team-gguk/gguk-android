@@ -10,7 +10,7 @@ import javax.inject.Inject
  * 판정 표는 `docs/specs/splash-screen/contracts/splash-entry-decision.md` §2가 소유한다 —
  * **둘 중 하나라도 없으면 온보딩이다.**
  *
- * 세션은 확보하지 않는다 — 호출자가 [EnsureAnonymousSessionUseCase]로 먼저 확보한다.
+ * 세션은 확보하지 않는다 — 호출자가 세션이 있는 상태에서만 부른다.
  *
  * 어느 근거의 실패도 잡지 않는다. 로컬 조회 실패를 [SplashEntry.Main]으로 뭉개면 안 되고,
  * 서버 조회 실패를 [SplashEntry.Onboarding]으로 뭉개면 기존 사용자가 온보딩으로 떨어진다.
