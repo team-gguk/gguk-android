@@ -19,6 +19,7 @@ import team.mino.feature.login.main.vm.LoginSideEffect
  * 창이 투명하므로 전체 화면으로 열 때의 불투명 배경은 셸이 그린다. 시트로 열 때는 아래 화면이 비친다.
  *
  * @param onFinish 쓸 수 있는 세션이 생겼다. 로그인했으면 그 결과를, 둘러보기를 골랐으면 `null`을 준다.
+ * @param onLinkFinish 수단 추가를 마쳤다. 이미 연결돼 있었으면 `null`을 준다.
  * @param onCancel 로그인하지 않고 돌아간다.
  */
 @Composable
@@ -26,6 +27,7 @@ internal fun LoginShell(
     startDestination: LoginMain,
     requestIdToken: suspend (SocialProvider) -> SocialLoginOutcome,
     onFinish: (LoginSideEffect.FinishWithLogin?) -> Unit,
+    onLinkFinish: (SocialProvider?) -> Unit,
     onCancel: () -> Unit,
     onMoveToBackground: () -> Unit,
     modifier: Modifier = Modifier,
@@ -44,6 +46,7 @@ internal fun LoginShell(
             startDestination = startDestination,
             requestIdToken = requestIdToken,
             onFinish = onFinish,
+            onLinkFinish = onLinkFinish,
             onCancel = onCancel,
             onMoveToBackground = onMoveToBackground,
             modifier = Modifier.padding(innerPadding),

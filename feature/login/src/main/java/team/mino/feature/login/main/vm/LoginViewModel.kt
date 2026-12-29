@@ -9,11 +9,13 @@ import team.mino.core.common.android.architecture.MviContainer
 import team.mino.core.common.android.architecture.mviContainer
 import team.mino.core.common.android.extension.launchSafely
 import team.mino.core.common.ui.component.login.SocialProvider
+import team.mino.core.domain.model.LinkLoginMethodResult
 import team.mino.core.domain.model.LoginAccountKind
 import team.mino.core.domain.model.SessionState
 import team.mino.core.domain.model.SessionType
 import team.mino.core.domain.model.SocialCredential
 import team.mino.core.domain.model.SocialLoginProvider
+import team.mino.core.domain.repository.AccountRepository
 import team.mino.core.domain.repository.SessionRepository
 import team.mino.core.domain.usecase.ConfirmLoginProfileUseCase
 import team.mino.core.domain.usecase.LoginUseCase
@@ -23,6 +25,7 @@ import team.mino.core.errorhandling.onDomainFailure
 import team.mino.core.errorhandling.runCatchingDomain
 import team.mino.feature.login.auth.SocialLoginOutcome
 import team.mino.feature.login.main.model.LoginEntry
+import team.mino.feature.login.main.model.socialProvidersOf
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.seconds
 
@@ -39,10 +42,12 @@ internal class LoginViewModel @Inject constructor(
     private val login: LoginUseCase,
     private val confirmLoginProfile: ConfirmLoginProfileUseCase,
     private val sessionRepository: SessionRepository,
+    private val accountRepository: AccountRepository,
 ) : ViewModel(),
     MviContainer<LoginUiState, LoginSideEffect> by mviContainer(
-        LoginUiState(entry = LoginEntry.from(savedStateHandle.get<String>(KEY_ENTRY))),
+        initialStateOf(savedStateHandle),
     ) {
+    private val isAddMethod = state.value.entry == LoginEntry.AddMethod
     private val hasInvite = savedStateHandle.get<Boolean>(KEY_HAS_INVITE) ?: false
 
     /** 진행 중인 세션 발급. 응답을 기다리는 동안 온 탭은 무시한다. */
@@ -61,7 +66,8 @@ internal class LoginViewModel @Inject constructor(
             sessionRepository.consumeEndReason()?.let { postSideEffect(LoginSideEffect.ShowSessionEnded(it)) }
         }
         launchSafely {
-            if (currentSessionType() == SessionType.MEMBER) confirmProfile()
+            // 수단 추가는 회원이 여는 것이라 회원이어도 마칠 일이 아니다.
+            if (!isAddMethod && currentSessionType() == SessionType.MEMBER) confirmProfile()
         }
     }
 
@@ -91,8 +97,11 @@ internal class LoginViewModel @Inject constructor(
     private fun handleOutcome(outcome: SocialLoginOutcome) {
         val provider = (state.value.step as? LoginStep.Authenticating)?.provider ?: return
         when (outcome) {
-            is SocialLoginOutcome.Success -> signIn(provider, outcome.idToken)
+            is SocialLoginOutcome.Success ->
+                if (isAddMethod) link(provider, outcome.idToken) else signIn(provider, outcome.idToken)
+
             SocialLoginOutcome.Cancelled -> updateState { copy(step = LoginStep.Idle) }
+
             is SocialLoginOutcome.Failed -> failLogin(isNetwork = outcome.isNetwork)
         }
     }
@@ -127,6 +136,33 @@ internal class LoginViewModel @Inject constructor(
                         failLogin(isNetwork = error is MinoDomainException.Network)
                     }
                 }
+        }
+    }
+
+    /** 연결했으면 진행 표시를 켠 채 끝낸다. 거두면 화면이 닫히기 전에 버튼이 다시 눌린다. */
+    private fun link(
+        provider: SocialProvider,
+        idToken: String,
+    ) {
+        updateState { copy(step = LoginStep.SigningIn(provider)) }
+        showProgressAfterDelay { copy(loadingProvider = provider) }
+        launchSafely {
+            runCatchingDomain { accountRepository.link(SocialCredential(provider.toDomain(), idToken)) }
+                .onSuccess { result ->
+                    when (result) {
+                        LinkLoginMethodResult.LINKED ->
+                            postSideEffect(LoginSideEffect.FinishWithLink(provider))
+
+                        LinkLoginMethodResult.ALREADY_LINKED ->
+                            postSideEffect(LoginSideEffect.FinishWithLink(provider = null))
+
+                        LinkLoginMethodResult.USED_BY_OTHER_ACCOUNT -> {
+                            hideProgress()
+                            updateState { copy(step = LoginStep.Idle) }
+                            postSideEffect(LoginSideEffect.ShowUsedByOtherAccount)
+                        }
+                    }
+                }.onDomainFailure { failLogin(isNetwork = it is MinoDomainException.Network) }
         }
     }
 
@@ -195,13 +231,23 @@ internal class LoginViewModel @Inject constructor(
         (sessionRepository.currentState() as? SessionState.Active)?.type
 
     private companion object {
-        // LoginMain의 프로퍼티 이름. JVM 테스트에서는 toRoute로 읽을 수 없어 직접 읽는다.
-        const val KEY_ENTRY = "entry"
-        const val KEY_HAS_INVITE = "hasInvite"
-
         const val SERVER_ERROR_CODE = 500
         val PROGRESS_DELAY = 1.seconds
     }
+}
+
+// LoginMain의 프로퍼티 이름. JVM 테스트에서는 toRoute로 읽을 수 없어 직접 읽는다.
+private const val KEY_ENTRY = "entry"
+private const val KEY_HAS_INVITE = "hasInvite"
+private const val KEY_PROVIDERS = "providers"
+
+private fun initialStateOf(savedStateHandle: SavedStateHandle): LoginUiState {
+    val entry = LoginEntry.from(savedStateHandle.get<String>(KEY_ENTRY))
+    if (entry != LoginEntry.AddMethod) return LoginUiState(entry = entry)
+
+    // Navigation은 List<String> 인자를 Array<String>으로 넣는다. List로 읽으면 ClassCastException이 난다.
+    val keys = savedStateHandle.get<Array<String>>(KEY_PROVIDERS).orEmpty()
+    return LoginUiState(entry = entry, providers = socialProvidersOf(keys.toList()))
 }
 
 private fun SocialProvider.toDomain(): SocialLoginProvider =

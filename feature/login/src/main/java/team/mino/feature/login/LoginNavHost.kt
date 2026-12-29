@@ -20,6 +20,7 @@ internal fun LoginNavHost(
     startDestination: LoginMain,
     requestIdToken: suspend (SocialProvider) -> SocialLoginOutcome,
     onFinish: (LoginSideEffect.FinishWithLogin?) -> Unit,
+    onLinkFinish: (SocialProvider?) -> Unit,
     onCancel: () -> Unit,
     onMoveToBackground: () -> Unit,
     modifier: Modifier = Modifier,
@@ -33,6 +34,7 @@ internal fun LoginNavHost(
             LoginRoute(
                 requestIdToken = requestIdToken,
                 onFinish = onFinish,
+                onLinkFinish = onLinkFinish,
                 onCancel = onCancel,
                 onMoveToBackground = onMoveToBackground,
             )

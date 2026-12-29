@@ -18,6 +18,9 @@ const val EXTRA_LOGIN_ENTRY = "login_entry"
 /** 초대로 들어왔는지(`Boolean`, 기본 `false`). [LOGIN_ENTRY_START]에서만 읽는다. */
 const val EXTRA_LOGIN_HAS_INVITE = "login_has_invite"
 
+/** 시트에 보일 수단. `LOGIN_PROVIDER_*`의 문자열 목록(`ArrayList<String>`)이며 [LOGIN_ENTRY_ADD_METHOD]에서만 읽는다. */
+const val EXTRA_LOGIN_PROVIDERS = "login_providers"
+
 // 로그인해서 닫힌 RESULT_OK에만 실린다. 둘러보기를 고르면 싣지 않는다.
 
 /** `LOGIN_PROVIDER_*` 중 하나. 열렸을 때 이미 회원이면 비어 있을 수 있고, 그러면 완료 안내를 띄우지 않는다. */
