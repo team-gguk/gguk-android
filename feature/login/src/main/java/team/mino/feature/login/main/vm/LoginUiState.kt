@@ -8,6 +8,7 @@ import team.mino.feature.login.main.model.LoginEntry
 /**
  * 로그인 화면과 로그인 시트의 상태.
  *
+ * @property providers 시트에 보일 수단. 수단 추가에서만 전달받은 것으로 좁힌다.
  * @property loadingProvider 버튼에 진행 표시를 그릴 수단. 로그인이 길어질 때만 채운다.
  * @property isMigrating 비회원의 기록을 옮기는 중임을 화면 가운데에 보일지. 로그인이 길어질 때만 켠다.
  * @property browseError 비회원 세션을 발급받지 못한 이유. 값이 있는 동안 실패 대화상자가 떠 있다.
@@ -17,6 +18,7 @@ import team.mino.feature.login.main.model.LoginEntry
 internal data class LoginUiState(
     val entry: LoginEntry = LoginEntry.Start,
     val step: LoginStep = LoginStep.Idle,
+    val providers: List<SocialProvider> = SocialProvider.entries,
     val loadingProvider: SocialProvider? = null,
     val isMigrating: Boolean = false,
     val isInviteConfirmVisible: Boolean = false,
@@ -38,7 +40,7 @@ internal sealed interface LoginStep {
         val provider: SocialProvider,
     ) : LoginStep
 
-    /** 서버에 로그인한다. 비회원의 기록도 이때 옮겨진다. */
+    /** 서버에 로그인한다. 비회원의 기록도 이때 옮겨진다. 수단 추가에서는 지금 계정에 수단을 연결한다. */
     data class SigningIn(
         val provider: SocialProvider,
     ) : LoginStep

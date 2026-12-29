@@ -34,6 +34,7 @@ import team.mino.feature.login.main.vm.LoginViewModel
 internal fun LoginRoute(
     requestIdToken: suspend (SocialProvider) -> SocialLoginOutcome,
     onFinish: (LoginSideEffect.FinishWithLogin?) -> Unit,
+    onLinkFinish: (SocialProvider?) -> Unit,
     onCancel: () -> Unit,
     onMoveToBackground: () -> Unit,
     modifier: Modifier = Modifier,
@@ -51,6 +52,8 @@ internal fun LoginRoute(
 
             is LoginSideEffect.FinishWithLogin -> onFinish(effect)
 
+            is LoginSideEffect.FinishWithLink -> onLinkFinish(effect.provider)
+
             is LoginSideEffect.RequestIdToken ->
                 scope.launch {
                     val outcome =
@@ -65,7 +68,12 @@ internal fun LoginRoute(
                 }
 
             is LoginSideEffect.ShowLoginFailed -> {
-                val message = resources.getString(loginFailedMessageResOf(effect.isNetwork))
+                val message = resources.getString(failedMessageResOf(viewModel.state.value.entry, effect.isNetwork))
+                scope.launch { snackbarHostState.showSnackbar(message) }
+            }
+
+            LoginSideEffect.ShowUsedByOtherAccount -> {
+                val message = resources.getString(R.string.login_add_method_used_by_other_account)
                 scope.launch { snackbarHostState.showSnackbar(message) }
             }
 
@@ -103,6 +111,7 @@ internal fun LoginRoute(
                     snackbarHostState = snackbarHostState,
                     isInProgress = state.isInProgress,
                     loadingProvider = state.loadingProvider,
+                    providers = state.providers,
                 )
             }
             LoginDialog(
@@ -117,8 +126,15 @@ internal fun LoginRoute(
 }
 
 @StringRes
-private fun loginFailedMessageResOf(isNetwork: Boolean): Int =
-    if (isNetwork) R.string.login_failed_network else R.string.login_failed_temporary
+private fun failedMessageResOf(
+    entry: LoginEntry,
+    isNetwork: Boolean,
+): Int =
+    if (entry == LoginEntry.AddMethod) {
+        if (isNetwork) R.string.login_add_method_failed_network else R.string.login_add_method_failed_temporary
+    } else {
+        if (isNetwork) R.string.login_failed_network else R.string.login_failed_temporary
+    }
 
 @StringRes
 private fun messageResOf(reason: SessionEndReason): Int =

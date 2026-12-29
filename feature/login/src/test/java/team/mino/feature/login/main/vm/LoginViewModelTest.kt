@@ -23,7 +23,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import team.mino.core.common.ui.component.login.SocialProvider
+import team.mino.core.domain.model.LinkLoginMethodResult
 import team.mino.core.domain.model.LoginAccountKind
+import team.mino.core.domain.model.LoginMethod
 import team.mino.core.domain.model.OnboardingProgress
 import team.mino.core.domain.model.OnboardingStep
 import team.mino.core.domain.model.Profile
@@ -33,6 +35,7 @@ import team.mino.core.domain.model.SessionState
 import team.mino.core.domain.model.SessionType
 import team.mino.core.domain.model.SocialCredential
 import team.mino.core.domain.model.SocialLoginProvider
+import team.mino.core.domain.repository.AccountRepository
 import team.mino.core.domain.repository.OnboardingProgressRepository
 import team.mino.core.domain.repository.ProfileRepository
 import team.mino.core.domain.repository.SessionRepository
@@ -40,7 +43,12 @@ import team.mino.core.domain.usecase.ConfirmLoginProfileUseCase
 import team.mino.core.domain.usecase.LoginUseCase
 import team.mino.core.domain.usecase.StartGuestSessionUseCase
 import team.mino.core.errorhandling.MinoDomainException
+import team.mino.core.navigation.activity.launcher.LOGIN_ENTRY_ADD_METHOD
+import team.mino.core.navigation.activity.launcher.LOGIN_ENTRY_START
+import team.mino.core.navigation.activity.launcher.LOGIN_PROVIDER_GOOGLE
+import team.mino.core.navigation.activity.launcher.LOGIN_PROVIDER_KAKAO
 import team.mino.feature.login.auth.SocialLoginOutcome
+import team.mino.feature.login.main.model.LoginEntry
 import java.io.IOException
 
 /**
@@ -519,17 +527,223 @@ class LoginViewModelTest {
             }
         }
 
+    @Test
+    fun `FR-014 수단 추가로 열리면 회원이어도 프로필을 확인하지 않고 고르기를 기다린다`() =
+        runTest(testDispatcher) {
+            val repository = FakeSessionRepository(state = MEMBER)
+            val profileRepository = FakeProfileRepository(repository)
+            val viewModel = createAddMethodViewModel(repository, profileRepository = profileRepository)
+            val effects = collectEffects(viewModel)
+
+            assertEquals(LoginEntry.AddMethod, viewModel.state.value.entry)
+            assertEquals(LoginStep.Idle, viewModel.state.value.step)
+            assertEquals(0, profileRepository.refreshCount)
+            assertEquals(emptyList<LoginSideEffect>(), effects)
+        }
+
+    @Test
+    fun `TS-020 FR-015 전달받은 수단만 보인다`() {
+        val expected = mapOf(
+            listOf(LOGIN_PROVIDER_GOOGLE) to listOf(SocialProvider.Google),
+            listOf(LOGIN_PROVIDER_KAKAO) to listOf(SocialProvider.Kakao),
+            listOf(LOGIN_PROVIDER_KAKAO, LOGIN_PROVIDER_GOOGLE) to listOf(SocialProvider.Kakao, SocialProvider.Google),
+        )
+        expected.forEach { (keys, providers) ->
+            val viewModel = createAddMethodViewModel(FakeSessionRepository(state = MEMBER), providers = keys)
+
+            assertEquals(providers, viewModel.state.value.providers)
+        }
+    }
+
+    @Test
+    fun `TS-018 FR-014 받은 토큰을 지금 계정에 연결하고 연결한 수단을 싣고 끝난다`() =
+        runTest(testDispatcher) {
+            val providers = mapOf(
+                SocialProvider.Kakao to SocialLoginProvider.KAKAO,
+                SocialProvider.Google to SocialLoginProvider.GOOGLE,
+            )
+            providers.forEach { (provider, credentialProvider) ->
+                val repository = FakeSessionRepository(state = MEMBER)
+                val profileRepository = FakeProfileRepository(repository)
+                val accountRepository = FakeAccountRepository { LinkLoginMethodResult.LINKED }
+                val viewModel = createAddMethodViewModel(repository, accountRepository, profileRepository)
+                val effects = collectEffects(viewModel)
+
+                viewModel.logIn(provider)
+
+                assertEquals(listOf(SocialCredential(credentialProvider, ID_TOKEN)), accountRepository.linkRequests)
+                assertEquals(
+                    listOf(LoginSideEffect.RequestIdToken(provider), LoginSideEffect.FinishWithLink(provider)),
+                    effects,
+                )
+                // 로그인 상태와 기록은 그대로다.
+                assertEquals(emptyList<SocialCredential>(), repository.loginRequests)
+                assertEquals(0, profileRepository.refreshCount)
+            }
+        }
+
+    @Test
+    fun `R-003 같은 종류가 이미 연결돼 있었으면 수단 없이 끝난다`() =
+        runTest(testDispatcher) {
+            val viewModel = createAddMethodViewModel(
+                accountRepository = FakeAccountRepository { LinkLoginMethodResult.ALREADY_LINKED },
+            )
+            val effects = collectEffects(viewModel)
+
+            viewModel.logIn(SocialProvider.Google)
+
+            assertEquals(
+                listOf(
+                    LoginSideEffect.RequestIdToken(SocialProvider.Google),
+                    LoginSideEffect.FinishWithLink(provider = null),
+                ),
+                effects,
+            )
+        }
+
+    @Test
+    fun `TS-024 EC-015 다른 꾹 계정에서 쓰는 수단이면 시트에 머물며 그 사실을 알린다`() =
+        runTest(testDispatcher) {
+            val viewModel = createAddMethodViewModel(
+                accountRepository = FakeAccountRepository { LinkLoginMethodResult.USED_BY_OTHER_ACCOUNT },
+            )
+            val effects = collectEffects(viewModel)
+
+            viewModel.logIn(SocialProvider.Google)
+
+            assertEquals(LoginStep.Idle, viewModel.state.value.step)
+            assertEquals(
+                listOf(
+                    LoginSideEffect.RequestIdToken(SocialProvider.Google),
+                    LoginSideEffect.ShowUsedByOtherAccount,
+                ),
+                effects,
+            )
+        }
+
+    @Test
+    fun `TS-023 수단 추가의 인증을 취소하면 연결하지 않고 알리지도 않는다`() =
+        runTest(testDispatcher) {
+            val accountRepository = FakeAccountRepository()
+            val viewModel = createAddMethodViewModel(accountRepository = accountRepository)
+            val effects = collectEffects(viewModel)
+
+            viewModel.processIntent(LoginIntent.SocialLoginClicked(SocialProvider.Google))
+            viewModel.processIntent(LoginIntent.SocialLoginFinished(SocialLoginOutcome.Cancelled))
+
+            assertEquals(LoginStep.Idle, viewModel.state.value.step)
+            assertEquals(emptyList<SocialCredential>(), accountRepository.linkRequests)
+            assertEquals(
+                listOf<LoginSideEffect>(LoginSideEffect.RequestIdToken(SocialProvider.Google)),
+                effects,
+            )
+        }
+
+    @Test
+    fun `TS-023 UX-002 수단 추가의 인증에 실패하면 연결하지 않고 시트에 머물며 알린다`() =
+        runTest(testDispatcher) {
+            listOf(true, false).forEach { isNetwork ->
+                val accountRepository = FakeAccountRepository()
+                val viewModel = createAddMethodViewModel(accountRepository = accountRepository)
+                val effects = collectEffects(viewModel)
+
+                viewModel.processIntent(LoginIntent.SocialLoginClicked(SocialProvider.Google))
+                viewModel.processIntent(LoginIntent.SocialLoginFinished(SocialLoginOutcome.Failed(isNetwork)))
+
+                assertEquals(LoginStep.Idle, viewModel.state.value.step)
+                assertEquals(emptyList<SocialCredential>(), accountRepository.linkRequests)
+                assertEquals(
+                    listOf(
+                        LoginSideEffect.RequestIdToken(SocialProvider.Google),
+                        LoginSideEffect.ShowLoginFailed(isNetwork),
+                    ),
+                    effects,
+                )
+            }
+        }
+
+    @Test
+    fun `TS-023 FR-018 연결 요청이 실패하면 시트에 머물며 알리고 다시 시도할 수 있다`() =
+        runTest(testDispatcher) {
+            val failures = listOf(
+                MinoDomainException.Network(IOException()) to true,
+                MinoDomainException.Http(code = 502, cause = IOException()) to false,
+                MinoDomainException.Auth(IOException()) to false,
+            )
+            failures.forEach { (error, isNetwork) ->
+                val accountRepository = FakeAccountRepository { throw error }
+                val viewModel = createAddMethodViewModel(accountRepository = accountRepository)
+                val effects = collectEffects(viewModel)
+
+                viewModel.logIn(SocialProvider.Google)
+
+                assertEquals(LoginStep.Idle, viewModel.state.value.step)
+                assertFalse(viewModel.state.value.isMigrationFailed)
+                assertEquals(LoginSideEffect.ShowLoginFailed(isNetwork), effects.last())
+                assertEquals(2, effects.size)
+
+                viewModel.logIn(SocialProvider.Google)
+                assertEquals(2, accountRepository.linkRequests.size)
+            }
+        }
+
+    @Test
+    fun `UX-003 연결하는 동안 다시 눌러도 한 번만 처리하고 1초를 넘으면 누른 버튼에 진행을 보인다`() =
+        runTest(testDispatcher) {
+            val response = CompletableDeferred<LinkLoginMethodResult>()
+            val accountRepository = FakeAccountRepository { response.await() }
+            val viewModel = createAddMethodViewModel(accountRepository = accountRepository)
+            val effects = collectEffects(viewModel)
+
+            viewModel.logIn(SocialProvider.Google)
+            assertTrue(viewModel.state.value.isInProgress)
+            viewModel.logIn(SocialProvider.Kakao)
+
+            advanceTimeBy(PROGRESS_DELAY_MILLIS - 1)
+            assertNull(viewModel.state.value.loadingProvider)
+            advanceTimeBy(2)
+            assertEquals(SocialProvider.Google, viewModel.state.value.loadingProvider)
+            assertFalse(viewModel.state.value.isMigrating)
+
+            response.complete(LinkLoginMethodResult.USED_BY_OTHER_ACCOUNT)
+            assertNull(viewModel.state.value.loadingProvider)
+            assertEquals(1, accountRepository.linkRequests.size)
+            assertEquals(2, effects.size)
+        }
+
+    /** 수단 추가는 회원일 때만 연다. */
+    private fun createAddMethodViewModel(
+        repository: FakeSessionRepository = FakeSessionRepository(state = MEMBER),
+        accountRepository: FakeAccountRepository = FakeAccountRepository(),
+        profileRepository: FakeProfileRepository = FakeProfileRepository(repository),
+        providers: List<String> = listOf(LOGIN_PROVIDER_KAKAO, LOGIN_PROVIDER_GOOGLE),
+    ): LoginViewModel =
+        createViewModel(
+            repository = repository,
+            profileRepository = profileRepository,
+            entry = LOGIN_ENTRY_ADD_METHOD,
+            providers = providers,
+            accountRepository = accountRepository,
+        )
+
     /**
      * [hasInvite]는 시작 라우트의 프로퍼티 이름으로 넣는다. JVM 테스트의 `Bundle`은 스텁이라 `toRoute`로는
      * 값을 읽을 수 없으므로, ViewModel은 `ShareReceiverViewModel`처럼 핸들에서 직접 읽어야 한다.
+     * [entry]와 [providers]도 같다. `List<String>` 인자는 내비게이션이 핸들에 `Array<String>`으로 넣는다.
      */
     private fun createViewModel(
         repository: FakeSessionRepository,
         profileRepository: FakeProfileRepository = FakeProfileRepository(repository),
         hasInvite: Boolean = false,
+        entry: String = LOGIN_ENTRY_START,
+        providers: List<String> = emptyList(),
+        accountRepository: AccountRepository = FakeAccountRepository(),
     ): LoginViewModel =
         LoginViewModel(
-            savedStateHandle = SavedStateHandle(mapOf("hasInvite" to hasInvite)),
+            savedStateHandle =
+                SavedStateHandle(
+                    mapOf("entry" to entry, "hasInvite" to hasInvite, "providers" to providers.toTypedArray()),
+                ),
             startGuestSession = StartGuestSessionUseCase(repository),
             login = LoginUseCase(sessionRepository = repository, profileRepository = profileRepository),
             confirmLoginProfile =
@@ -538,6 +752,7 @@ class LoginViewModelTest {
                     onboardingProgressRepository = FakeOnboardingProgressRepository(),
                 ),
             sessionRepository = repository,
+            accountRepository = accountRepository,
         )
 
     private fun TestScope.collectEffects(viewModel: LoginViewModel): List<LoginSideEffect> {
@@ -631,6 +846,21 @@ class LoginViewModelTest {
 
         override suspend fun currentUserId(): String? =
             (sessionRepository.currentState() as? SessionState.Active)?.type?.name
+    }
+
+    private class FakeAccountRepository(
+        private val onLink: suspend () -> LinkLoginMethodResult = { error("unused") },
+    ) : AccountRepository {
+        val linkRequests = mutableListOf<SocialCredential>()
+
+        override suspend fun link(credential: SocialCredential): LinkLoginMethodResult {
+            linkRequests += credential
+            return onLink()
+        }
+
+        override suspend fun getLoginMethods(): List<LoginMethod> = error("unused")
+
+        override suspend fun unlink(method: LoginMethod): Unit = error("unused")
     }
 
     private class FakeOnboardingProgressRepository : OnboardingProgressRepository {

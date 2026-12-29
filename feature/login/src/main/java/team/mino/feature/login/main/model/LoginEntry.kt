@@ -1,6 +1,7 @@
 package team.mino.feature.login.main.model
 
 import team.mino.core.common.ui.component.login.LoginSheetPurpose
+import team.mino.core.navigation.activity.launcher.LOGIN_ENTRY_ADD_METHOD
 import team.mino.core.navigation.activity.launcher.LOGIN_ENTRY_CREATE_ROOM
 import team.mino.core.navigation.activity.launcher.LOGIN_ENTRY_LEGACY_ROOM
 import team.mino.core.navigation.activity.launcher.LOGIN_ENTRY_MY_PAGE
@@ -21,6 +22,9 @@ internal enum class LoginEntry(
     CreateRoom(LOGIN_ENTRY_CREATE_ROOM, LoginSheetPurpose.CreateRoom),
     MyPage(LOGIN_ENTRY_MY_PAGE, LoginSheetPurpose.SignInOrSignUp),
     Onboarding(LOGIN_ENTRY_ONBOARDING, LoginSheetPurpose.SignInOrSignUp),
+
+    /** 회원이 지금 계정에 로그인 수단을 더한다. 로그인하지 않으며 세션도 바뀌지 않는다. */
+    AddMethod(LOGIN_ENTRY_ADD_METHOD, LoginSheetPurpose.AddMethod),
     ;
 
     companion object {
