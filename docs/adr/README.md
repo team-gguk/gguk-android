@@ -68,3 +68,6 @@ ADR은 [`adr-writer` 스킬](../../.claude/skills/adr-writer/SKILL.md)이 자동
 | 2026-11-20 | [SDD 워크플로를 외부 CLI `sdd-android`로 교체하고, 기존 산출물은 새 형식의 1.0.0에서 다시 시작한다](2026-11-20-sdd-android-cli-adoption.md) | Accepted | Jaesung Lee |
 | 2026-12-29 | [세션은 꾹 서버가 발급하고, 앱이 토큰을 백업에서 빠지는 전용 DataStore에 보관하며 갱신한다](2026-12-29-mino-server-issued-session.md) | Accepted | full_avocado |
 | 2026-12-29 | [인증 실패의 `errorCode`는 `ApiService`가 아니라 세션 계층이 읽는다](2026-12-29-session-layer-reads-auth-error-code.md) | Accepted | full_avocado |
+| 2026-12-29 | [소셜 로그인은 카카오 SDK와 Credential Manager로 ID 토큰만 받는다](2026-12-29-social-login-sdk-kakao-credential-manager.md) | Accepted | full_avocado |
+| 2026-12-29 | [로그인 시트는 컴포저블로 공유하지 않고 `:feature:login`의 투명 Activity로 띄운다](2026-12-29-login-sheet-in-transparent-activity.md) | Accepted | full_avocado |
+| 2026-12-29 | [소셜 로그인의 세 지점은 예외를 종류와 무관하게 잡는다 (P-005의 예외)](2026-12-29-social-login-broad-catch-exception.md) | Proposed | full_avocado |
