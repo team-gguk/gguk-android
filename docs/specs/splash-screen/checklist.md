@@ -1,7 +1,7 @@
 ---
 status: pass
 based_on:
-  spec: { version: 1.0.0 }
+  spec: { version: 2.0.0 }
 ---
 # spec 품질 체크리스트
 
@@ -32,4 +32,4 @@ blueprint 단계로 넘어가기 전에 spec의 완성도와 품질을 검증한
 
 ## 발견한 문제
 
-없음. 이관 시 근거의 옛 PRD 파일명(`business-context.md`)을 `prd.md`로 바꿨다. 뜻은 바뀌지 않는다.
+없음.
