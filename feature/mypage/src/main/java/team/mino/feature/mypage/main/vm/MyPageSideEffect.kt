@@ -17,7 +17,7 @@ sealed interface MyPageSideEffect : SideEffect {
 
     data object OpenPlayStoreListing : MyPageSideEffect
 
-    data class NavigateToAccount(val provider: SocialProvider) : MyPageSideEffect
+    data object NavigateToAccount : MyPageSideEffect
 
     data object NavigateToLogin : MyPageSideEffect
 
@@ -25,6 +25,4 @@ sealed interface MyPageSideEffect : SideEffect {
         val provider: SocialProvider,
         val accountKind: LoginAccountKind,
     ) : MyPageSideEffect
-
-    data object ShowSignedOut : MyPageSideEffect
 }

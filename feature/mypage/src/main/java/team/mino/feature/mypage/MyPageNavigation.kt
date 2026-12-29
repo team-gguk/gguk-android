@@ -1,10 +1,5 @@
 package team.mino.feature.mypage
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import kotlinx.serialization.Serializable
@@ -24,28 +19,11 @@ data object MyPageGraph : Route
 @Serializable
 internal data object MyPageMain : Route
 
-/**
- * 계정 정보.
- *
- * @param providerName 지금 로그인한 수단(`SocialProvider`)의 이름.
- *
- * 기본값은 JVM 단위 테스트의 `SavedStateHandle` 디코딩 때문에 둔다 — 호출부는 항상 값을 넘긴다.
- */
 @Serializable
-internal data class MyPageAccount(
-    val providerName: String = "Kakao",
-) : Route, ImmersiveRoute
+internal data object MyPageAccount : Route, ImmersiveRoute
 
 @Serializable
 internal data object MyPageWithdraw : Route, ImmersiveRoute
-
-/** 계정 화면들이 마이페이지로 돌려주는 결과. */
-internal enum class AccountResult {
-    SignedOut,
-    Withdrawn,
-}
-
-private const val KEY_ACCOUNT_RESULT = "mypage_account_result"
 
 /**
  * 마이페이지 탭 그래프를 셸의 [NavGraphBuilder]에 등록한다. 이 모듈의 화면 표면은 이 함수 하나다.
@@ -60,41 +38,20 @@ fun NavGraphBuilder.mypageGraph(
     onNavigateToProfileEdit: () -> Unit,
 ) {
     graph<MyPageGraph>(startDestination = MyPageMain) {
-        screen<MyPageMain> { entry ->
-            val accountResultFlow = remember(entry) {
-                entry.savedStateHandle.getStateFlow<AccountResult?>(KEY_ACCOUNT_RESULT, null)
-            }
-            val accountResult by accountResultFlow.collectAsStateWithLifecycle()
+        screen<MyPageMain> {
             MyPageRoute(
                 onNavigateToProfileSetup = onNavigateToProfileEdit,
-                onNavigateToAccount = { provider ->
-                    navController.navigate(MyPageAccount(provider.name)) { launchSingleTop = true }
-                },
-                accountResult = accountResult,
-                onAccountResultConsume = { entry.savedStateHandle[KEY_ACCOUNT_RESULT] = null },
+                onNavigateToAccount = { navController.navigate(MyPageAccount) { launchSingleTop = true } },
             )
         }
         screen<MyPageAccount> { entry ->
             AccountRoute(
                 onBack = { navController.popBackStackIfResumed(entry) },
-                onSignOut = { navController.returnToMyPage(entry, AccountResult.SignedOut) },
                 onNavigateToWithdraw = { navController.navigate(MyPageWithdraw) { launchSingleTop = true } },
             )
         }
         screen<MyPageWithdraw> { entry ->
-            WithdrawRoute(
-                onBack = { navController.popBackStackIfResumed(entry) },
-                onWithdraw = { navController.returnToMyPage(entry, AccountResult.Withdrawn) },
-            )
+            WithdrawRoute(onBack = { navController.popBackStackIfResumed(entry) })
         }
     }
-}
-
-private fun NavHostController.returnToMyPage(
-    from: NavBackStackEntry,
-    result: AccountResult,
-) {
-    if (from.lifecycle.currentState != Lifecycle.State.RESUMED) return
-    getBackStackEntry(MyPageMain).savedStateHandle[KEY_ACCOUNT_RESULT] = result
-    popBackStack(MyPageMain, inclusive = false)
 }

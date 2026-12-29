@@ -23,31 +23,33 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import team.mino.core.common.ui.component.login.LoginSheet
-import team.mino.core.common.ui.component.login.LoginSheetPurpose
-import team.mino.core.common.ui.component.login.SocialProvider
-import team.mino.core.designsystem.component.contentbadge.MinoContentBadge
-import team.mino.core.designsystem.component.dialog.MinoDialog
+import team.mino.core.designsystem.component.button.ButtonSize
+import team.mino.core.designsystem.component.button.ButtonStyle
+import team.mino.core.designsystem.component.button.MinoButton
 import team.mino.core.designsystem.component.topnavigation.MinoTopNavigation
 import team.mino.core.designsystem.foundation.icons.MinoIcons
 import team.mino.core.designsystem.foundation.icons.icons.ChevronRight
+import team.mino.core.designsystem.foundation.icons.icons.LogoApple
 import team.mino.core.designsystem.foundation.icons.icons.Plus
 import team.mino.core.designsystem.theme.MinoAndroidAppTheme
 import team.mino.core.designsystem.theme.MinoAndroidTheme
 import team.mino.core.designsystem.util.modifier.clickable.rippleSingleClickable
 import team.mino.core.designsystem.util.preview.UiModePreviews
+import team.mino.core.domain.model.LoginMethod
+import team.mino.core.errorhandling.MinoDomainException
 import team.mino.feature.mypage.R
+import team.mino.feature.mypage.account.component.AccountConfirmDialog
 import team.mino.feature.mypage.account.vm.AccountDialog
 import team.mino.feature.mypage.account.vm.AccountIntent
 import team.mino.feature.mypage.account.vm.AccountUiState
-import team.mino.feature.mypage.nameRes
 import team.mino.core.common.ui.R as CommonUiR
 
 @Composable
@@ -56,46 +58,38 @@ internal fun AccountScreen(
     onIntent: (AccountIntent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier.fillMaxSize()) {
-        MinoTopNavigation(
-            title = stringResource(R.string.mypage_account_title),
-            onBackClick = { onIntent(AccountIntent.OnBackClick) },
-        )
-        HorizontalDivider(color = MinoAndroidTheme.colors.lineNormalAlternative)
-        Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-            LoginMethodSection(state = state, onIntent = onIntent)
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(AccountScreenTokens.DividerStripHeight)
-                    .background(MinoAndroidTheme.colors.backgroundNormalAlternative),
+    Box(modifier = modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            MinoTopNavigation(
+                title = stringResource(R.string.mypage_account_title),
+                onBackClick = { onIntent(AccountIntent.OnBackClick) },
             )
-            Column(modifier = Modifier.padding(vertical = AccountScreenTokens.MenuVerticalPadding)) {
-                MenuRow(
-                    label = stringResource(R.string.mypage_account_sign_out),
-                    color = MinoAndroidTheme.colors.labelNeutral,
-                    onClick = { onIntent(AccountIntent.OnSignOutClick) },
+            HorizontalDivider(
+                thickness = AccountScreenTokens.TopDividerThickness,
+                color = MinoAndroidTheme.colors.lineNormalNeutral,
+            )
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                LoginMethodSection(state = state, onIntent = onIntent)
+                HorizontalDivider(
+                    thickness = AccountScreenTokens.SectionDividerThickness,
+                    color = MinoAndroidTheme.colors.lineNormalAlternative,
                 )
-                MenuRow(
-                    label = stringResource(R.string.mypage_account_withdraw),
-                    color = MinoAndroidTheme.colors.labelAlternative,
-                    onClick = { onIntent(AccountIntent.OnWithdrawClick) },
-                )
+                Column(modifier = Modifier.padding(top = AccountScreenTokens.MenuTopPadding)) {
+                    MenuRow(
+                        label = stringResource(R.string.mypage_account_sign_out),
+                        color = MinoAndroidTheme.colors.labelNeutral,
+                        onClick = { onIntent(AccountIntent.OnSignOutClick) },
+                    )
+                    MenuRow(
+                        label = stringResource(R.string.mypage_account_withdraw),
+                        color = MinoAndroidTheme.colors.labelAlternative,
+                        onClick = { onIntent(AccountIntent.OnWithdrawClick) },
+                    )
+                }
             }
         }
-    }
 
-    if (state.isAddSheetVisible) {
-        LoginSheet(
-            purpose = LoginSheetPurpose.AddMethod,
-            onSocialLoginClick = { onIntent(AccountIntent.OnAddProviderClick(it)) },
-            onDismissRequest = { onIntent(AccountIntent.OnAddSheetDismissed) },
-            providers = state.addableProviders,
-        )
-    }
-
-    state.dialog?.let { dialog ->
-        AccountConfirmDialog(dialog = dialog, connectedProviders = state.connectedProviders, onIntent = onIntent)
+        AccountDialogContent(state = state, onIntent = onIntent)
     }
 }
 
@@ -105,7 +99,14 @@ private fun LoginMethodSection(
     onIntent: (AccountIntent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier.padding(AccountScreenTokens.HorizontalPadding)) {
+    Column(
+        modifier = modifier.padding(
+            start = AccountScreenTokens.HorizontalPadding,
+            end = AccountScreenTokens.HorizontalPadding,
+            top = AccountScreenTokens.SectionTopPadding,
+            bottom = AccountScreenTokens.SectionBottomPadding,
+        ),
+    ) {
         Text(
             text = stringResource(R.string.mypage_account_methods_title),
             style = MinoAndroidTheme.typography.headline2Bold,
@@ -118,18 +119,30 @@ private fun LoginMethodSection(
             color = MinoAndroidTheme.colors.labelAlternative,
         )
         Spacer(Modifier.height(AccountScreenTokens.SectionSpacing))
-        Column(verticalArrangement = Arrangement.spacedBy(AccountScreenTokens.ProviderSpacing)) {
-            state.connectedProviders.forEach { provider ->
-                ProviderRow(
-                    provider = provider,
-                    canUnlink = state.canUnlink,
-                    onUnlinkClick = { onIntent(AccountIntent.OnUnlinkClick(provider)) },
-                )
-            }
+        if (state.loadError != null) {
+            LoadFailedContent(onRetryClick = { onIntent(AccountIntent.OnRetryClick) })
+        } else {
+            LoginMethodList(state = state, onIntent = onIntent)
         }
-        // 연결할 수단이 남아 있지 않으면 빈 시트가 뜨므로 행을 감춘다.
+    }
+}
+
+@Composable
+private fun LoginMethodList(
+    state: AccountUiState,
+    onIntent: (AccountIntent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(AccountScreenTokens.MethodSpacing)) {
+        state.loginMethods.forEach { method ->
+            LoginMethodRow(
+                method = method,
+                canUnlink = state.canUnlink,
+                onUnlinkClick = { onIntent(AccountIntent.OnUnlinkClick(method)) },
+            )
+        }
+        // 연결할 수단이 남아 있지 않으면 행을 감춘다.
         if (state.addableProviders.isNotEmpty()) {
-            Spacer(Modifier.height(AccountScreenTokens.ProviderSpacing))
             HorizontalDivider(color = MinoAndroidTheme.colors.lineNormalAlternative)
             AddMethodRow(onClick = { onIntent(AccountIntent.OnAddMethodClick) })
         }
@@ -137,8 +150,35 @@ private fun LoginMethodSection(
 }
 
 @Composable
-private fun ProviderRow(
-    provider: SocialProvider,
+private fun LoadFailedContent(
+    onRetryClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = AccountScreenTokens.LoadFailedVerticalPadding),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(AccountScreenTokens.LoadFailedSpacing),
+    ) {
+        Text(
+            text = stringResource(R.string.mypage_account_methods_load_failed),
+            style = MinoAndroidTheme.typography.label1NormalRegular,
+            color = MinoAndroidTheme.colors.labelAlternative,
+            textAlign = TextAlign.Center,
+        )
+        MinoButton(
+            text = stringResource(R.string.mypage_account_retry),
+            onClick = onRetryClick,
+            size = ButtonSize.Small,
+            style = ButtonStyle.OutlinedAssistive,
+        )
+    }
+}
+
+@Composable
+private fun LoginMethodRow(
+    method: LoginMethod,
     canUnlink: Boolean,
     onUnlinkClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -146,44 +186,43 @@ private fun ProviderRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(AccountScreenTokens.ProviderRowHeight),
+            .height(AccountScreenTokens.MethodRowHeight),
         horizontalArrangement = Arrangement.spacedBy(AccountScreenTokens.IconSpacing),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ProviderLogo(provider = provider)
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = stringResource(provider.nameRes),
-                style = MinoAndroidTheme.typography.body2NormalMedium,
-                color = MinoAndroidTheme.colors.labelNormal,
-            )
-            Text(
-                text = stringResource(provider.emailRes),
-                style = MinoAndroidTheme.typography.label1NormalRegular,
-                color = MinoAndroidTheme.colors.labelAlternative,
-            )
-        }
-        MinoContentBadge(
+        LoginMethodLogo(method = method)
+        Text(
+            text = stringResource(method.nameRes),
+            style = MinoAndroidTheme.typography.body2NormalBold,
+            color = MinoAndroidTheme.colors.labelNormal,
+            modifier = Modifier.weight(1f),
+        )
+        MinoButton(
             text = stringResource(R.string.mypage_account_unlink),
-            modifier = Modifier
-                .alpha(if (canUnlink) 1f else DISABLED_ALPHA)
-                .rippleSingleClickable(enabled = canUnlink, role = Role.Button, onClick = onUnlinkClick),
+            onClick = onUnlinkClick,
+            enabled = canUnlink,
+            size = ButtonSize.Small,
+            style = ButtonStyle.OutlinedAssistive,
         )
     }
 }
 
 @Composable
-private fun ProviderLogo(
-    provider: SocialProvider,
+private fun LoginMethodLogo(
+    method: LoginMethod,
     modifier: Modifier = Modifier,
 ) {
     val background =
-        when (provider) {
-            SocialProvider.Kakao -> Modifier.background(KakaoYellow)
-            SocialProvider.Google ->
+        when (method) {
+            LoginMethod.KAKAO -> Modifier.background(KakaoYellow)
+            LoginMethod.GOOGLE, LoginMethod.APPLE ->
                 Modifier
-                    .background(Color.White)
-                    .border(1.dp, MinoAndroidTheme.colors.lineNormalNeutral, CircleShape)
+                    .background(MinoAndroidTheme.colors.backgroundNormalNormal)
+                    .border(
+                        AccountScreenTokens.LogoBorderWidth,
+                        MinoAndroidTheme.colors.lineNormalNeutral,
+                        CircleShape,
+                    )
         }
     Box(
         modifier = modifier
@@ -192,11 +231,20 @@ private fun ProviderLogo(
             .then(background),
         contentAlignment = Alignment.Center,
     ) {
-        Image(
-            painter = painterResource(provider.logoRes),
-            contentDescription = null,
-            modifier = Modifier.size(AccountScreenTokens.LogoSize),
-        )
+        val logoModifier = Modifier.size(AccountScreenTokens.LogoSize)
+        when (method) {
+            LoginMethod.KAKAO ->
+                Image(painterResource(CommonUiR.drawable.ic_logo_kakao), contentDescription = null, logoModifier)
+            LoginMethod.GOOGLE ->
+                Image(painterResource(CommonUiR.drawable.ic_logo_google), contentDescription = null, logoModifier)
+            LoginMethod.APPLE ->
+                Icon(
+                    imageVector = MinoIcons.LogoApple,
+                    contentDescription = null,
+                    modifier = logoModifier,
+                    tint = MinoAndroidTheme.colors.labelNormal,
+                )
+        }
     }
 }
 
@@ -208,8 +256,8 @@ private fun AddMethodRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .rippleSingleClickable(role = Role.Button, onClick = onClick)
-            .padding(top = AccountScreenTokens.AddRowTopPadding),
+            .height(AccountScreenTokens.AddRowHeight)
+            .rippleSingleClickable(role = Role.Button, onClick = onClick),
         horizontalArrangement = Arrangement.spacedBy(AccountScreenTokens.IconSpacing),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -217,13 +265,13 @@ private fun AddMethodRow(
             modifier = Modifier
                 .size(AccountScreenTokens.LogoContainerSize)
                 .clip(CircleShape)
-                .background(MinoAndroidTheme.colors.fillAlternative),
+                .background(MinoAndroidTheme.colors.fillNormal),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = MinoIcons.Plus,
                 contentDescription = null,
-                tint = MinoAndroidTheme.colors.labelNeutral,
+                tint = MinoAndroidTheme.colors.labelNormal,
                 modifier = Modifier.size(AccountScreenTokens.LogoSize),
             )
         }
@@ -248,12 +296,11 @@ private fun MenuRow(
             .height(AccountScreenTokens.MenuRowHeight)
             .rippleSingleClickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = AccountScreenTokens.HorizontalPadding),
-        horizontalArrangement = Arrangement.spacedBy(AccountScreenTokens.IconSpacing),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = label,
-            style = MinoAndroidTheme.typography.body1NormalRegular,
+            style = MinoAndroidTheme.typography.body1ReadingRegular,
             color = color,
             modifier = Modifier.weight(1f),
         )
@@ -261,30 +308,28 @@ private fun MenuRow(
             imageVector = MinoIcons.ChevronRight,
             contentDescription = null,
             tint = MinoAndroidTheme.colors.labelAssistive,
-            modifier = Modifier.size(AccountScreenTokens.ChevronSize),
+            modifier = Modifier.size(
+                width = AccountScreenTokens.ChevronWidth,
+                height = AccountScreenTokens.ChevronHeight,
+            ),
         )
     }
 }
 
 @Composable
-private fun AccountConfirmDialog(
-    dialog: AccountDialog,
-    connectedProviders: List<SocialProvider>,
+private fun AccountDialogContent(
+    state: AccountUiState,
     onIntent: (AccountIntent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val title: String
     val message: String
     val confirmLabel: String
-    when (dialog) {
+    when (val dialog = state.dialog) {
         is AccountDialog.Unlink -> {
-            val name = stringResource(dialog.provider.nameRes)
+            val name = stringResource(dialog.method.nameRes)
             title = stringResource(R.string.mypage_account_unlink_dialog_title, name)
-            message = stringResource(
-                R.string.mypage_account_unlink_dialog_message,
-                name,
-                connectedProviders.filter { it != dialog.provider }.map { stringResource(it.nameRes) }.joinToString(),
-            )
+            message = stringResource(R.string.mypage_account_unlink_dialog_message, name)
             confirmLabel = stringResource(R.string.mypage_account_unlink)
         }
 
@@ -294,58 +339,55 @@ private fun AccountConfirmDialog(
             confirmLabel = stringResource(R.string.mypage_account_sign_out)
         }
 
-        AccountDialog.Withdraw -> {
-            title = stringResource(R.string.mypage_account_withdraw_dialog_title)
-            message = stringResource(R.string.mypage_account_withdraw_dialog_message)
-            confirmLabel = stringResource(R.string.mypage_account_withdraw_dialog_confirm)
-        }
+        null -> return
     }
-    MinoDialog(
+    AccountConfirmDialog(
         title = title,
         message = message,
         confirmLabel = confirmLabel,
-        onConfirmClick = { onIntent(AccountIntent.OnDialogConfirmed) },
-        cancelLabel = stringResource(R.string.mypage_account_cancel),
-        onCancelClick = { onIntent(AccountIntent.OnDialogDismissed) },
-        onDismissRequest = { onIntent(AccountIntent.OnDialogDismissed) },
+        onConfirm = { onIntent(AccountIntent.OnDialogConfirmed) },
+        onDismiss = { onIntent(AccountIntent.OnDialogDismissed) },
         modifier = modifier,
+        enabled = !state.isProcessing,
+        isLoading = state.isProgressVisible,
     )
 }
 
 @get:StringRes
-private val SocialProvider.emailRes: Int
+internal val LoginMethod.nameRes: Int
     get() =
         when (this) {
-            SocialProvider.Kakao -> R.string.mypage_account_kakao_email
-            SocialProvider.Google -> R.string.mypage_account_google_email
+            LoginMethod.KAKAO -> R.string.mypage_account_kakao
+            LoginMethod.GOOGLE -> R.string.mypage_account_google
+            LoginMethod.APPLE -> R.string.mypage_account_apple
         }
-
-private val SocialProvider.logoRes: Int
-    get() =
-        when (this) {
-            SocialProvider.Kakao -> CommonUiR.drawable.ic_logo_kakao
-            SocialProvider.Google -> CommonUiR.drawable.ic_logo_google
-        }
-
-private const val DISABLED_ALPHA = 0.4f
 
 // 카카오 브랜드 색 — 디자인 시스템 토큰이 없다.
 private val KakaoYellow = Color(0xFFFEE500)
 
 private object AccountScreenTokens {
     val HorizontalPadding = 20.dp
+    val TopDividerThickness = 0.5.dp
+    val SectionTopPadding = 20.dp
+    val SectionBottomPadding = 28.dp
+    val SectionDividerThickness = 12.dp
     val TitleDescriptionSpacing = 4.dp
     val SectionSpacing = 16.dp
-    val ProviderRowHeight = 58.dp
-    val ProviderSpacing = 8.dp
+    val MethodRowHeight = 58.dp
+    val MethodSpacing = 8.dp
     val LogoContainerSize = 24.dp
-    val LogoSize = 14.dp
+    val LogoBorderWidth = 0.6.dp
+    val LogoSize = 14.4.dp
     val IconSpacing = 12.dp
-    val AddRowTopPadding = 20.dp
-    val DividerStripHeight = 12.dp
-    val MenuVerticalPadding = 12.dp
+    val AddRowHeight = 52.dp
+    val MenuTopPadding = 12.dp
     val MenuRowHeight = 44.dp
-    val ChevronSize = 20.dp
+    val ChevronWidth = 22.dp
+    val ChevronHeight = 24.dp
+
+    // 조회 실패 자리는 대조할 디자인이 없다.
+    val LoadFailedVerticalPadding = 12.dp
+    val LoadFailedSpacing = 16.dp
 }
 
 @Suppress("ComposeModifierMissing") // 프리뷰 함수는 modifier가 불필요
@@ -353,7 +395,10 @@ private object AccountScreenTokens {
 @Composable
 private fun AccountScreenPreview() {
     MinoAndroidAppTheme {
-        AccountScreen(state = AccountUiState(), onIntent = {})
+        AccountScreen(
+            state = AccountUiState(loginMethods = listOf(LoginMethod.KAKAO)),
+            onIntent = {},
+        )
     }
 }
 
@@ -362,6 +407,103 @@ private fun AccountScreenPreview() {
 @Composable
 private fun AccountScreenAllConnectedPreview() {
     MinoAndroidAppTheme {
-        AccountScreen(state = AccountUiState(connectedProviders = SocialProvider.entries), onIntent = {})
+        AccountScreen(
+            state = AccountUiState(loginMethods = LoginMethod.entries),
+            onIntent = {},
+        )
+    }
+}
+
+@Suppress("ComposeModifierMissing") // 프리뷰 함수는 modifier가 불필요
+@UiModePreviews
+@Composable
+private fun AccountScreenLoadingPreview() {
+    MinoAndroidAppTheme {
+        AccountScreen(
+            state = AccountUiState(),
+            onIntent = {},
+        )
+    }
+}
+
+@Suppress("ComposeModifierMissing") // 프리뷰 함수는 modifier가 불필요
+@UiModePreviews
+@Composable
+private fun AccountScreenLoadFailedPreview() {
+    MinoAndroidAppTheme {
+        AccountScreen(
+            state = AccountUiState(loadError = MinoDomainException.Network(Throwable())),
+            onIntent = {},
+        )
+    }
+}
+
+@Suppress("ComposeModifierMissing") // 프리뷰 함수는 modifier가 불필요
+@UiModePreviews
+@Composable
+private fun AccountScreenSignOutDialogPreview() {
+    MinoAndroidAppTheme {
+        AccountScreen(
+            state = AccountUiState(loginMethods = listOf(LoginMethod.KAKAO), dialog = AccountDialog.SignOut),
+            onIntent = {},
+        )
+    }
+}
+
+@Suppress("ComposeModifierMissing") // 프리뷰 함수는 modifier가 불필요
+@UiModePreviews
+@Composable
+private fun AccountScreenSigningOutPreview() {
+    MinoAndroidAppTheme {
+        AccountScreen(
+            state = AccountUiState(
+                loginMethods = listOf(LoginMethod.KAKAO),
+                dialog = AccountDialog.SignOut,
+                isProcessing = true,
+                isProgressVisible = true,
+            ),
+            onIntent = {},
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun AccountScreenTwoConnectedPreview() {
+    MinoAndroidAppTheme {
+        AccountScreen(
+            state = AccountUiState(loginMethods = listOf(LoginMethod.KAKAO, LoginMethod.GOOGLE)),
+            onIntent = {},
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun AccountScreenUnlinkDialogPreview() {
+    MinoAndroidAppTheme {
+        AccountScreen(
+            state = AccountUiState(
+                loginMethods = listOf(LoginMethod.KAKAO, LoginMethod.GOOGLE),
+                dialog = AccountDialog.Unlink(LoginMethod.KAKAO),
+            ),
+            onIntent = {},
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun AccountScreenUnlinkingPreview() {
+    MinoAndroidAppTheme {
+        AccountScreen(
+            state = AccountUiState(
+                loginMethods = listOf(LoginMethod.KAKAO, LoginMethod.GOOGLE),
+                dialog = AccountDialog.Unlink(LoginMethod.KAKAO),
+                isProcessing = true,
+                isProgressVisible = true,
+            ),
+            onIntent = {},
+        )
     }
 }

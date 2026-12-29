@@ -37,7 +37,7 @@ import team.mino.core.domain.repository.SessionRepository
 import team.mino.core.domain.usecase.RegisterPushTokenUseCase
 import team.mino.core.navigation.activity.launcher.LoginLauncher
 
-/** 회원 여부와 로그인·로그아웃 결과의 처리만 판정한다. 권한·프로필 흐름은 대상이 아니다. */
+/** 회원 여부와 로그인 결과의 처리만 판정한다. 권한·프로필 흐름은 대상이 아니다. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class MyPageViewModelTest {
     private val sessionRepository = FakeSessionRepository()
@@ -84,7 +84,6 @@ class MyPageViewModelTest {
 
             viewModel.processIntent(MyPageIntent.OnLoggedIn(SocialProvider.Google, LoginAccountKind.EXISTING))
 
-            assertEquals(SocialProvider.Google, viewModel.state.value.loginProvider)
             assertEquals(
                 MyPageSideEffect.ShowSignedIn(SocialProvider.Google, LoginAccountKind.EXISTING),
                 viewModel.sideEffect.first(),
@@ -94,27 +93,13 @@ class MyPageViewModelTest {
     @Test
     fun `로그인 수단이 없으면 회원 여부만 맞추고 안내하지 않는다`() =
         runTest {
-            sessionRepository.state.value = MEMBER_SESSION
             val viewModel = createViewModel()
-            viewModel.processIntent(MyPageIntent.OnSignedOut)
-            assertEquals(MyPageSideEffect.ShowSignedOut, viewModel.sideEffect.first())
+            sessionRepository.state.value = MEMBER_SESSION
 
             viewModel.processIntent(MyPageIntent.OnLoggedIn(provider = null, LoginAccountKind.UNKNOWN))
 
             assertTrue(viewModel.state.value.isMember)
             assertNull(withTimeoutOrNull(1_000) { viewModel.sideEffect.first() })
-        }
-
-    @Test
-    fun `로그아웃 결과를 받으면 비회원이 되고 안내를 내보낸다`() =
-        runTest {
-            sessionRepository.state.value = MEMBER_SESSION
-            val viewModel = createViewModel()
-
-            viewModel.processIntent(MyPageIntent.OnSignedOut)
-
-            assertFalse(viewModel.state.value.isMember)
-            assertEquals(MyPageSideEffect.ShowSignedOut, viewModel.sideEffect.first())
         }
 
     private fun createViewModel() =
