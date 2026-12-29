@@ -10,6 +10,7 @@ import coil3.network.ktor3.KtorNetworkFetcherFactory
 import dagger.hilt.android.HiltAndroidApp
 import team.mino.logging.CrashlyticsTree
 import team.mino.logging.FileLineDebugTree
+import team.mino.session.SessionGuard
 import timber.log.Timber
 import javax.inject.Inject
 
@@ -20,6 +21,9 @@ class MinoApplication :
     SingletonImageLoader.Factory {
     @Inject
     lateinit var workerFactory: HiltWorkerFactory
+
+    @Inject
+    lateinit var sessionGuard: SessionGuard
 
     // MinoAvatar·MinoRoomThumbnail(core:design-system)은 coil3 AsyncImage로 http(s) URL을 그리는데,
     // coil-compose만으로는 실제 네트워크 요청을 보낼 fetcher가 없어 모든 이미지가 즉시 실패하고
@@ -43,6 +47,7 @@ class MinoApplication :
     override fun onCreate() {
         super.onCreate()
         initializeLogger()
+        sessionGuard.start(this)
     }
 
     private fun initializeLogger() {

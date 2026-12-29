@@ -1,5 +1,6 @@
 package team.mino.feature.login.main.screen
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -24,10 +25,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import team.mino.core.common.ui.component.login.SocialLoginButton
 import team.mino.core.common.ui.component.login.SocialProvider
+import team.mino.core.designsystem.component.dialog.MinoDialog
 import team.mino.core.designsystem.theme.MinoAndroidTheme
 import team.mino.core.designsystem.util.modifier.clickable.rippleSingleClickable
+import team.mino.core.errorhandling.MinoDomainException
 import team.mino.feature.login.R
 import team.mino.feature.login.main.vm.LoginIntent
+import team.mino.feature.login.main.vm.LoginUiState
 
 /**
  * 첫 로그인 화면(Figma `014-0 첫 로그인 · 로그인 없이 둘러보기`).
@@ -38,6 +42,7 @@ import team.mino.feature.login.main.vm.LoginIntent
  */
 @Composable
 internal fun LoginScreen(
+    state: LoginUiState,
     onIntent: (LoginIntent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -74,7 +79,37 @@ internal fun LoginScreen(
         Spacer(Modifier.weight(MASCOT_BOTTOM_GAP_WEIGHT))
         LoginChoices(onIntent = onIntent)
     }
+
+    state.browseError?.let { error ->
+        BrowseErrorDialog(error = error, onIntent = onIntent)
+    }
 }
+
+@Composable
+private fun BrowseErrorDialog(
+    error: MinoDomainException,
+    onIntent: (LoginIntent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    MinoDialog(
+        title = stringResource(R.string.login_browse_error_title),
+        message = stringResource(messageResOf(error)),
+        confirmLabel = stringResource(R.string.login_browse_error_retry),
+        onConfirmClick = { onIntent(LoginIntent.BrowseClicked) },
+        cancelLabel = stringResource(R.string.login_browse_error_close),
+        onCancelClick = { onIntent(LoginIntent.BrowseErrorDismissed) },
+        onDismissRequest = { onIntent(LoginIntent.BrowseErrorDismissed) },
+        modifier = modifier,
+    )
+}
+
+/** 세션 발급 실패는 연결 문제와 그 밖의 두 갈래로만 안내한다. */
+@StringRes
+private fun messageResOf(error: MinoDomainException): Int =
+    when (error) {
+        is MinoDomainException.Network -> R.string.login_browse_error_network
+        is MinoDomainException.Http, is MinoDomainException.Auth -> R.string.login_browse_error_temporary
+    }
 
 @Composable
 private fun LoginChoices(

@@ -15,8 +15,9 @@ import team.mino.core.common.android.extension.launchSafely
 import team.mino.core.common.ui.component.roompicker.model.RoomPickerItem
 import team.mino.core.common.ui.component.roompicker.model.SheetStep
 import team.mino.core.domain.model.RoomSummary
+import team.mino.core.domain.model.SessionState
 import team.mino.core.domain.model.SharedPlaceSaveRequest
-import team.mino.core.domain.repository.AnonymousAuthRepository
+import team.mino.core.domain.repository.SessionRepository
 import team.mino.core.domain.repository.SharedPlaceRepository
 import team.mino.core.domain.usecase.GetRoomPickerRoomsUseCase
 import team.mino.core.errorhandling.onDomainFailure
@@ -43,7 +44,7 @@ internal class ShareReceiverViewModel
         private val savedStateHandle: SavedStateHandle,
         private val getRoomPickerRooms: GetRoomPickerRoomsUseCase,
         private val sharedPlaceRepository: SharedPlaceRepository,
-        private val anonymousAuthRepository: AnonymousAuthRepository,
+        private val sessionRepository: SessionRepository,
         private val resources: Resources,
     ) :
     ViewModel(),
@@ -76,18 +77,16 @@ internal class ShareReceiverViewModel
         /**
          * 세션을 **확인만** 하고 그 뒤에 방 목록을 조회한다.
          *
-         * 없으면 확보하지 않고 그대로 물러난다(FR-019 · `research.md` R-012·R-020). 확보를 부르면 네트워크
+         * [SessionState.Active]가 아니면 발급도 이어받기도 하지 않고 그대로 물러난다(FR-019 ·
+         * `docs/specs/anonymous-auth-session/contracts/session-repository.md` S-6). 둘 중 하나라도 부르면 네트워크
          * 왕복이 시트 앞을 막고, 그 대기는 스플래시를 거치지 않는 이 진입점의 전제(UX-010)를 깬다.
-         *
-         * 순서를 뒤집지 않는다. 신원 증명 없이 나간 요청은 `MinoIdentityProofPlugin`의 `checkNotNull`에 걸려
-         * 도메인 예외가 아니라 프로그래머 버그로 터진다(`contracts/room-list-api.md` §5).
          *
          * 세션 없음과 조회 실패는 같은 빈 목록으로 수렴한다(R-006 · FR-013). 둘을 가르는 슬롯을 두지 않으므로
          * 여기서 갈리는 것은 조회를 하느냐뿐이다.
          */
         private fun loadRooms() {
             launchSafely {
-                if (anonymousAuthRepository.currentSession() == null) return@launchSafely
+                if (sessionRepository.currentState() !is SessionState.Active) return@launchSafely
                 runCatchingDomain { getRoomPickerRooms() }
                     .onSuccess { rooms -> updateState { copy(rooms = rooms.toPickerItems()) } }
                     .onDomainFailure { updateState { copy(rooms = persistentListOf()) } }
@@ -139,17 +138,27 @@ internal class ShareReceiverViewModel
          * 고른 방 전부를 한 번의 예약으로 확정한다(FR-010). 방 개수와 무관하게 요청도 워커도 하나이며,
          * 방 단위 분해는 서버가 한다(`research.md` R-021).
          *
-         * 코루틴으로 감싸 기다리지 않는다 — 예약은 즉시 반환하고, 토스트가 사라지면 곧바로 물러나야 한다
-         * (FR-011 · UX-006).
+         * 기다리는 것은 로컬에서 읽는 세션 상태뿐이다. 예약은 즉시 반환하고, 토스트가 사라지면 곧바로
+         * 물러나야 한다(FR-011 · UX-006).
+         *
+         * 시트가 떠 있는 동안 세션이 끝났으면 예약하지 않고, 처음부터 세션이 없던 것과 같은 빈 목록으로
+         * 되돌린다(`docs/specs/anonymous-auth-session/contracts/session-repository.md` S-6). 저장됐다고 알리면
+         * 거짓이 된다.
          */
         private fun save() {
-            sharedPlaceRepository.scheduleSave(
+            val request =
                 SharedPlaceSaveRequest(
                     url = sharedUrl,
                     roomIds = state.value.selectedRoomIds.toList(),
-                ),
-            )
-            launchSafely { postSideEffect(ShareReceiverSideEffect.SavedAndFinish) }
+                )
+            launchSafely {
+                if (sessionRepository.currentState() !is SessionState.Active) {
+                    updateState { copy(rooms = persistentListOf(), selectedRoomIds = persistentSetOf()) }
+                    return@launchSafely
+                }
+                sharedPlaceRepository.scheduleSave(request)
+                postSideEffect(ShareReceiverSideEffect.SavedAndFinish)
+            }
         }
 
         /** 저장하지 않고 끝낸다. 공유받은 링크를 남겨 두지도 않는다(FR-012 · FR-013 · EC-001). */

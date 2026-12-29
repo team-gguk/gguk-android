@@ -3,6 +3,9 @@ package team.mino.core.navigation.deeplink
 import android.content.Context
 import android.content.Intent
 
+/** 세션이 끝나 다시 연 스플래시가 로그인 화면으로 갈 때 최소 노출을 생략하게 하는 Boolean extra. */
+const val EXTRA_SPLASH_SKIP_MINIMUM_EXPOSURE = "splash_skip_minimum_exposure"
+
 /**
  * `SplashActivity`를 대상으로 하는 딥링크 [Intent] 팩토리.
  *

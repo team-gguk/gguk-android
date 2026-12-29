@@ -54,6 +54,7 @@ import team.mino.feature.splash.main.vm.SplashViewModel
 @Composable
 internal fun SplashRoute(
     inviteCode: String?,
+    skipsMinimumExposure: Boolean,
     onNavigateToMain: () -> Unit,
     onNavigateToInvitedRoom: (String) -> Unit,
     onNavigateToOnboarding: () -> Unit,
@@ -77,7 +78,7 @@ internal fun SplashRoute(
 
     // 진입 신호는 화면이 보이는 순간 한 번. 중복 진입 방어는 ViewModel이 갖는다.
     LaunchedEffect(viewModel) {
-        viewModel.processIntent(SplashIntent.Start(inviteCode))
+        viewModel.processIntent(SplashIntent.Start(inviteCode, skipsMinimumExposure))
     }
 
     CollectSideEffect(viewModel.sideEffect) { effect ->

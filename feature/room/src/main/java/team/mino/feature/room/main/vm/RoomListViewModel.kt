@@ -29,7 +29,6 @@ import team.mino.core.domain.repository.PlaceRepository
 import team.mino.core.domain.repository.RoomPlacesRepository
 import team.mino.core.domain.repository.RoomPreferencesRepository
 import team.mino.core.domain.repository.RoomRepository
-import team.mino.core.domain.usecase.EnsureAnonymousSessionUseCase
 import team.mino.core.errorhandling.onDomainFailure
 import team.mino.core.errorhandling.runCatchingDomain
 import team.mino.core.navigation.activity.launcher.RoomFormLauncher
@@ -63,7 +62,6 @@ class RoomListViewModel @Inject constructor(
     private val roomRepository: RoomRepository,
     private val roomPlacesRepository: RoomPlacesRepository,
     private val roomPreferencesRepository: RoomPreferencesRepository,
-    private val ensureAnonymousSessionUseCase: EnsureAnonymousSessionUseCase,
     private val placeRepository: PlaceRepository,
     private val placeDetailRequestHolder: PlaceDetailRequestHolder,
     private val roomDetailRequestHolder: RoomDetailRequestHolder,
@@ -210,14 +208,6 @@ class RoomListViewModel @Inject constructor(
      * `init` 직후 첫 `OnScreenEntered`가 한 번 더 부르는 중복은 무해하다(전부 1회성 조회라 구독이
      * 쌓이지 않는다).
      *
-     * `ensureAnonymousSessionUseCase()`를 먼저 기다리는 이유: 앱을 콜드 스타트하면 이 `init`이 익명
-     * 로그인이 끝나기도 전에 실행돼 `observeMyRooms()`의 첫 요청이 신원 증명 없이 나가 실패했다
-     * (`MinoIdentityProofPlugin`). 이 실패는 `launchSafely`의 `CoroutineExceptionHandler`가 잡아
-     * "알 수 없는 오류"로만 보여주고 재시도하지 않아, 그 뒤로 목록 구독 자체가 영영 멈췄다. 진입 화면이
-     * 세션 확보를 전담하는 게 맞지만(`docs/adr/2026-08-22-session-retry-owned-by-caller.md`) 그
-     * 화면이 아직 없어, 이 레이스를 막을 다른 호출자가 없다. `ensureSession()`은 멱등이라(같은 문서)
-     * 이미 확보된 세션에서는 즉시 반환된다 — 매 호출마다 비용이 들지 않는다.
-     *
      * **재호출 전에 이전 구독을 취소한다**(issue #300). `ON_RESUME`이 짧은 간격으로 여러 번 발생하는
      * 경우(예: 위치 권한이 거부된 채로 [onScreenEntered]가 반복 실행되는 상황) 취소 없이 매번 새
      * 코루틴을 띄우면 `/rooms`·`/pins`·`/members` 호출이 이전 호출 위에 계속 쌓여 기하급수적으로
@@ -226,7 +216,6 @@ class RoomListViewModel @Inject constructor(
     private fun observeMyRooms() {
         observeMyRoomsJob?.cancel()
         observeMyRoomsJob = launchSafely {
-            ensureAnonymousSessionUseCase()
             roomRepository.observeMyRooms().collect { rooms -> onRoomsUpdated(rooms) }
         }
     }

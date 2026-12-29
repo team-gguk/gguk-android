@@ -25,6 +25,7 @@ import team.mino.core.common.ui.scaffold.MinoScaffold
 @Composable
 internal fun SplashShell(
     inviteCode: String?,
+    skipsMinimumExposure: Boolean,
     onNavigateToMain: () -> Unit,
     onNavigateToInvitedRoom: (String) -> Unit,
     onNavigateToOnboarding: () -> Unit,
@@ -39,6 +40,7 @@ internal fun SplashShell(
         SplashNavHost(
             navController = navController,
             inviteCode = inviteCode,
+            skipsMinimumExposure = skipsMinimumExposure,
             onNavigateToMain = onNavigateToMain,
             onNavigateToInvitedRoom = onNavigateToInvitedRoom,
             onNavigateToOnboarding = onNavigateToOnboarding,

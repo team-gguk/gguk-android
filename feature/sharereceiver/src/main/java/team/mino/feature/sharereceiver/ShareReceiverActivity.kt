@@ -38,6 +38,7 @@ import team.mino.core.designsystem.foundation.icons.icons.CheckThick
 import team.mino.core.designsystem.theme.MinoAndroidAppTheme
 import team.mino.core.designsystem.theme.MinoAndroidTheme
 import team.mino.core.domain.usecase.ExtractSharedUrlUseCase
+import team.mino.core.navigation.entry.SessionFreeActivity
 import team.mino.feature.sharereceiver.picker.screen.ShareReceiverRoute
 import team.mino.feature.sharereceiver.picker.vm.ShareReceiverViewModel
 import javax.inject.Inject
@@ -59,7 +60,9 @@ import team.mino.core.common.ui.R as CommonUiR
  * (`error_handling.md` §6). 화면 조회 로깅을 `AnalyticsTracker` 직접 호출로 대체한 것과 같은 방식이다.
  */
 @AndroidEntryPoint
-class ShareReceiverActivity : ComponentActivity() {
+class ShareReceiverActivity :
+    ComponentActivity(),
+    SessionFreeActivity {
     @Inject
     lateinit var extractSharedUrl: ExtractSharedUrlUseCase
 

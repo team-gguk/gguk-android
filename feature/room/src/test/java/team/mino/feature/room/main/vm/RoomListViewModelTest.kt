@@ -28,11 +28,9 @@ import team.mino.core.domain.model.RoomColor
 import team.mino.core.domain.model.RoomListSortOption
 import team.mino.core.domain.model.RoomMemberSummary
 import team.mino.core.domain.model.RoomThumbnail
-import team.mino.core.domain.usecase.EnsureAnonymousSessionUseCase
 import team.mino.core.navigation.entry.PlaceDetailEntryOrigin
 import team.mino.core.navigation.entry.PlaceDetailRequestHolder
 import team.mino.core.navigation.entry.RoomDetailRequestHolder
-import team.mino.feature.room.fake.FakeAnonymousAuthRepository
 import team.mino.feature.room.fake.FakeLocationContext
 import team.mino.feature.room.fake.FakePlaceRepository
 import team.mino.feature.room.fake.FakeRoomFormLauncher
@@ -643,7 +641,6 @@ class RoomListViewModelTest {
             roomRepository = roomRepository,
             roomPlacesRepository = roomPlacesRepository,
             roomPreferencesRepository = roomPreferencesRepository,
-            ensureAnonymousSessionUseCase = EnsureAnonymousSessionUseCase(FakeAnonymousAuthRepository()),
             placeRepository = placeRepository,
             placeDetailRequestHolder = placeDetailRequestHolder,
             roomDetailRequestHolder = roomDetailRequestHolder,

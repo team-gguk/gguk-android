@@ -1,13 +1,13 @@
 package team.mino.feature.login.main.vm
 
 import team.mino.core.common.android.architecture.UiState
+import team.mino.core.errorhandling.MinoDomainException
 
 /**
  * 첫 로그인 화면의 상태.
  *
- * @property isMember 회원 여부. 실제 로그인이 붙기 전까지는 소셜 버튼을 누르면 참이 되는 mock이다(#320).
- *  다른 화면의 ViewModel도 같은 이름·의미로 둬 실제 연동 때 한 번에 교체한다.
+ * @property browseError 비회원 세션을 발급받지 못한 이유. 값이 있는 동안 실패 대화상자가 떠 있다.
  */
 internal data class LoginUiState(
-    val isMember: Boolean = false,
+    val browseError: MinoDomainException? = null,
 ) : UiState
