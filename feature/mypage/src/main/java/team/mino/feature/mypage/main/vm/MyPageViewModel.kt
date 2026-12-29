@@ -75,27 +75,17 @@ class MyPageViewModel
                 MyPageIntent.OnLoginClick -> launchSafely { postSideEffect(MyPageSideEffect.NavigateToLogin) }
                 is MyPageIntent.OnLoggedIn -> onLoggedIn(intent.provider, intent.accountKind)
                 MyPageIntent.OnSocialAccountClick ->
-                    launchSafely { postSideEffect(MyPageSideEffect.NavigateToAccount(state.value.loginProvider)) }
-                // ponytail: 로그아웃·탈퇴는 화면만 바꾸는 mock이다. account-management가 실제 세션 종료로 교체한다.
-                MyPageIntent.OnSignedOut -> {
-                    updateState { copy(isMember = false) }
-                    launchSafely { postSideEffect(MyPageSideEffect.ShowSignedOut) }
-                }
-                MyPageIntent.OnWithdrawn -> updateState { copy(isMember = false) }
+                    launchSafely { postSideEffect(MyPageSideEffect.NavigateToAccount) }
             }
         }
 
-        // 프로필·권한 재조회는 돌아올 때의 OnScreenResumed가 맡는다.
+        // 회원 여부는 세션 구독이, 프로필·권한 재조회는 돌아올 때의 OnScreenResumed가 맡는다.
         private fun onLoggedIn(
             provider: SocialProvider?,
             accountKind: LoginAccountKind,
         ) {
-            launchSafely {
-                // mock 로그아웃은 세션을 그대로 두어 구독이 다시 흐르지 않으므로 직접 읽는다.
-                val isMember = sessionRepository.currentState().isMember()
-                updateState { copy(isMember = isMember, loginProvider = provider ?: loginProvider) }
-                if (provider != null) postSideEffect(MyPageSideEffect.ShowSignedIn(provider, accountKind))
-            }
+            if (provider == null) return
+            launchSafely { postSideEffect(MyPageSideEffect.ShowSignedIn(provider, accountKind)) }
         }
 
         private fun SessionState.isMember(): Boolean = this is SessionState.Active && type == SessionType.MEMBER

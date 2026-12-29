@@ -34,8 +34,4 @@ sealed interface MyPageIntent : Intent {
     ) : MyPageIntent
 
     data object OnSocialAccountClick : MyPageIntent
-
-    data object OnSignedOut : MyPageIntent
-
-    data object OnWithdrawn : MyPageIntent
 }

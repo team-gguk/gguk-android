@@ -7,7 +7,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -36,7 +35,6 @@ import team.mino.core.navigation.activity.launcher.LOGIN_ACCOUNT_KIND_NEW
 import team.mino.core.navigation.activity.launcher.LOGIN_ENTRY_MY_PAGE
 import team.mino.core.navigation.activity.launcher.LOGIN_PROVIDER_GOOGLE
 import team.mino.core.navigation.activity.launcher.LOGIN_PROVIDER_KAKAO
-import team.mino.feature.mypage.AccountResult
 import team.mino.feature.mypage.R
 import team.mino.feature.mypage.main.vm.MyPageIntent
 import team.mino.feature.mypage.main.vm.MyPageSideEffect
@@ -49,9 +47,7 @@ import team.mino.feature.mypage.nameRes
 @Composable
 internal fun MyPageRoute(
     onNavigateToProfileSetup: () -> Unit,
-    onNavigateToAccount: (provider: SocialProvider) -> Unit,
-    accountResult: AccountResult?,
-    onAccountResultConsume: () -> Unit,
+    onNavigateToAccount: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: MyPageViewModel = hiltViewModel(),
 ) {
@@ -103,18 +99,6 @@ internal fun MyPageRoute(
             }
         }
 
-    LaunchedEffect(accountResult) {
-        accountResult?.let {
-            viewModel.processIntent(
-                when (it) {
-                    AccountResult.SignedOut -> MyPageIntent.OnSignedOut
-                    AccountResult.Withdrawn -> MyPageIntent.OnWithdrawn
-                },
-            )
-            onAccountResultConsume()
-        }
-    }
-
     val resources = LocalResources.current
     CollectSideEffect(sideEffect = viewModel.sideEffect) { effect ->
         when (effect) {
@@ -137,7 +121,7 @@ internal fun MyPageRoute(
 
             MyPageSideEffect.OpenPlayStoreListing -> context.openPlayStoreListing()
 
-            is MyPageSideEffect.NavigateToAccount -> onNavigateToAccount(effect.provider)
+            MyPageSideEffect.NavigateToAccount -> onNavigateToAccount()
 
             MyPageSideEffect.NavigateToLogin ->
                 viewModel.loginLauncher.launch(activity, resultLauncher = loginResultLauncher) {
@@ -149,11 +133,6 @@ internal fun MyPageRoute(
                     effect.accountKind.signedInMessageRes,
                     resources.getString(effect.provider.nameRes),
                 )
-                scope.launch { snackbarHostState.showSnackbar(message) }
-            }
-
-            MyPageSideEffect.ShowSignedOut -> {
-                val message = resources.getString(R.string.mypage_main_signed_out_message)
                 scope.launch { snackbarHostState.showSnackbar(message) }
             }
         }
