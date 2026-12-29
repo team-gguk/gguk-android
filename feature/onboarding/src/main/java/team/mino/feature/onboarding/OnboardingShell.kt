@@ -64,7 +64,7 @@ internal fun OnboardingShell(
             OnboardingFlowSideEffect.NavigateToTutorial -> navController.replaceWith(OnboardingTutorial)
             // 완료 표시는 이 지시가 나오기 전에 ViewModel이 이미 기록했다(research.md R-019).
             OnboardingFlowSideEffect.NavigateToHome -> onNavigateToHome()
-            // 초대 코드 자동 참여(SYS-010 Flow A)로 나머지 스텝을 건너뛰고 바로 그 방으로 간다.
+            // 초대 코드로 자동 참여한 방이 있으면 홈 대신 그 방으로 간다(SYS-010).
             is OnboardingFlowSideEffect.NavigateToHomeWithRoom -> onNavigateToHomeWithRoom(effect.roomId)
         }
     }

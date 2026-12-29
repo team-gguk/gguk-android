@@ -12,7 +12,6 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -26,8 +25,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import team.mino.core.common.ui.component.login.LoginSheet
-import team.mino.core.common.ui.component.login.LoginSheetPurpose
 import team.mino.core.designsystem.component.actionarea.ActionAreaAction
 import team.mino.core.designsystem.component.actionarea.MinoActionArea
 import team.mino.core.designsystem.component.button.ButtonSize
@@ -83,7 +80,6 @@ internal fun RoomFormScreen(
     descriptionState: TextFieldState,
     onIntent: (RoomFormIntent) -> Unit,
     modifier: Modifier = Modifier,
-    loginSnackbarHostState: SnackbarHostState? = null,
 ) {
     Column(
         modifier = modifier
@@ -124,16 +120,6 @@ internal fun RoomFormScreen(
                         onIntent = onIntent,
                     )
             }
-        }
-
-        // 비회원이 생성 CTA를 눌렀을 때의 로그인 시트. 통과하면 아래 확인 모달이 이어진다.
-        if (state.isLoginSheetVisible) {
-            LoginSheet(
-                purpose = LoginSheetPurpose.CreateRoom,
-                onSocialLoginClick = { onIntent(RoomFormIntent.SocialLoginClicked(it)) },
-                onDismissRequest = { onIntent(RoomFormIntent.LoginSheetDismissed) },
-                snackbarHostState = loginSnackbarHostState,
-            )
         }
 
         // 모달은 자기 창에 그려져 이 `Column`의 자리를 차지하지 않는다. 딤도 그 창이 직접 깔아

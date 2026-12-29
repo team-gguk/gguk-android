@@ -20,7 +20,9 @@
     <string name="mypage_main_login_guide_description">앱을 지우거나 기기를 바꿔도 그대로예요</string>
     <string name="mypage_main_login_button">로그인</string>
     <string name="mypage_main_social_login_label">소셜 로그인</string>
-    <string name="mypage_main_signed_in_message">%1$s 계정으로 로그인되었어요\n저장한 장소는 그대로 유지돼요</string>
+    <string name="mypage_main_signed_in_message">%1$s 계정으로 로그인되었어요</string>
+    <string name="mypage_main_signed_in_new_message">%1$s 계정으로 로그인되었어요\n저장한 장소는 그대로 유지돼요</string>
+    <string name="mypage_main_signed_in_existing_message">%1$s 계정으로 로그인되었어요\n저장한 장소도 모두 옮겼어요</string>
     <string name="mypage_main_signed_out_message">로그아웃했어요\n저장한 장소는 계정에 보관돼요</string>
 
     <string name="mypage_account_title">계정 정보</string>

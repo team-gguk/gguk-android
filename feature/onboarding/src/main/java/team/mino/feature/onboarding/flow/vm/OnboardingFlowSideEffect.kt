@@ -28,9 +28,8 @@ internal sealed interface OnboardingFlowSideEffect : SideEffect {
     data object NavigateToHome : OnboardingFlowSideEffect
 
     /**
-     * 튜토리얼을 마쳤고, 그 온보딩이 초대 딥링크로 자동 참여까지 끝난 것이었다(PRD SYS-010 Flow A,
-     * 신규 유저). 공동방 생성 유도·친구 초대 스텝은 건너뛰었지만 튜토리얼은 거쳤고, 끝나는 시점에
-     * 평소 홈이 아니라 참여한 그 방으로 바로 들어간다.
+     * 온보딩을 끝내고, 초대 딥링크로 자동 참여한 방으로 바로 들어간다(PRD SYS-010). 신규 유저는
+     * 튜토리얼을 마친 뒤에, 프로필 화면에서 프로필이 있는 계정으로 로그인한 사용자는 그 직후에 온다.
      */
     data class NavigateToHomeWithRoom(val roomId: String) : OnboardingFlowSideEffect
 }

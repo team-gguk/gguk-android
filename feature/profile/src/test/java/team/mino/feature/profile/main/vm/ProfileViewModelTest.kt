@@ -23,10 +23,13 @@ import org.junit.Test
 import team.mino.core.designsystem.component.profileavatar.MinoProfileAvatar
 import team.mino.core.domain.model.Profile
 import team.mino.core.domain.model.ProfileAvatar
+import team.mino.core.domain.model.SessionState
+import team.mino.core.domain.model.SessionType
 import team.mino.core.domain.usecase.SaveProfileUseCase
 import team.mino.core.domain.usecase.ValidateNicknameUseCase
 import team.mino.core.errorhandling.MinoDomainException
 import team.mino.feature.profile.fake.FakeProfileRepository
+import team.mino.feature.profile.fake.FakeSessionRepository
 import team.mino.feature.profile.main.model.ProfileEntryPoint
 import team.mino.feature.profile.main.model.profileAvatar
 import java.io.IOException
@@ -41,6 +44,7 @@ import java.io.IOException
 @OptIn(ExperimentalCoroutinesApi::class)
 class ProfileViewModelTest {
     private val profileRepository = FakeProfileRepository()
+    private val sessionRepository = FakeSessionRepository()
     private val validateNickname = ValidateNicknameUseCase()
 
     @Before
@@ -579,6 +583,34 @@ class ProfileViewModelTest {
         assertTrue(ProfileUiState(entryPoint = ProfileEntryPoint.MyPage).isBackEnabled)
     }
 
+    /** login spec US3 — 온보딩 중인 비회원에게만 보인다. */
+    @Test
+    fun `로그인 버튼은 온보딩 중인 비회원에게만 보인다`() {
+        assertTrue(ProfileUiState(entryPoint = ProfileEntryPoint.Onboarding, isGuest = true).isLoginVisible)
+        assertFalse(ProfileUiState(entryPoint = ProfileEntryPoint.Onboarding, isGuest = false).isLoginVisible)
+        assertFalse(ProfileUiState(entryPoint = ProfileEntryPoint.MyPage, isGuest = true).isLoginVisible)
+    }
+
+    /** login spec TS-020·FR-017 — 프로필이 없는 계정으로 로그인하면 버튼만 사라지고 입력은 남는다. */
+    @Test
+    fun `화면에 머문 채 회원이 되면 입력을 남기고 비회원 표시만 내린다`() =
+        runTest {
+            val viewModel = createViewModel()
+            val avatar = MinoProfileAvatar.entries[2]
+            viewModel.processIntent(ProfileIntent.NicknameChanged("민호"))
+            viewModel.processIntent(ProfileIntent.AvatarSelected(avatar))
+            assertTrue(viewModel.state.value.isGuest)
+
+            sessionRepository.state.value = SessionState.Active(type = SessionType.MEMBER, id = "session-2")
+            advanceUntilIdle()
+
+            val state = viewModel.state.value
+            assertFalse(state.isGuest)
+            assertEquals("민호", state.nickname)
+            assertEquals(avatar, state.selectedAvatar)
+            assertTrue(state.isSaveEnabled)
+        }
+
     /**
      * **진입점은 통제되지 않는다 — ViewModel이 보는 값은 언제나 [ProfileEntryPoint.MyPage]다.**
      *
@@ -599,6 +631,7 @@ class ProfileViewModelTest {
                     validateNickname = validateNickname,
                 ),
             profileRepository = profileRepository,
+            sessionRepository = sessionRepository,
         )
 
     /** 수집을 인텐트보다 먼저 걸어 둔다 — 채널로 나가는 일회성 신호는 놓치면 되돌릴 수 없다. */
