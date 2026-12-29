@@ -14,6 +14,8 @@ import kotlinx.serialization.Serializable
  *
  * [createdAt]은 ISO-8601 문자열이다. 화면이 쓰지 않으므로 도메인 모델에는 오르지 않는다.
  *
+ * [identities]는 연결된 로그인 수단이다. 프로필만 쓰는 호출이 이 필드 때문에 실패하지 않도록 기본값을 둔다.
+ *
  * 계약은 `docs/specs/profile/contracts/profile-api-contract.md` §1이 소유한다.
  */
 @Serializable
@@ -22,6 +24,7 @@ internal data class ProfileResponse(
     val nickname: String,
     val avatar: AvatarResponse? = null,
     val createdAt: String,
+    val identities: List<IdentityResponse> = emptyList(),
 )
 
 /**
