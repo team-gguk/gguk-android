@@ -690,6 +690,75 @@ class SessionManagerTest {
         }
 
     @Test
+    fun `EC-007 탈퇴의 응답을 잃은 뒤 다시 시도해 최종 거부되면 탈퇴를 마친 것으로 끝낸다`() =
+        testScope.runTest {
+            store.given(MEMBER_SESSION)
+            fillCache()
+            server.reply(WITHDRAW, Reply.Offline, TOKEN_EXPIRED)
+            server.reply(REFRESH, FINAL_REJECTION)
+            assertFails<MinoDomainException.Network> { repository.withdraw() }
+            assertUntouched(MEMBER_SESSION)
+
+            repository.withdraw()
+
+            assertEnded(SessionEndReason.WITHDRAWN)
+        }
+
+    @Test
+    fun `EC-007 토큰을 갱신한 뒤에 탈퇴의 응답을 잃어도 같은 세션으로 기억한다`() =
+        testScope.runTest {
+            store.given(MEMBER_SESSION)
+            server.reply(WITHDRAW, TOKEN_EXPIRED, Reply.Offline, TOKEN_EXPIRED)
+            server.reply(REFRESH, Reply.Tokens("access-2", "refresh-2"), FINAL_REJECTION)
+            assertFails<MinoDomainException.Network> { repository.withdraw() }
+
+            repository.withdraw()
+
+            assertNull(store.stored)
+            assertEquals(SessionEndReason.WITHDRAWN, store.endReason)
+        }
+
+    @Test
+    fun `R-004 탈퇴가 응답을 받고 실패했으면 다음 최종 거부는 만료로 끝낸다`() =
+        testScope.runTest {
+            store.given(MEMBER_SESSION)
+            server.reply(WITHDRAW, Reply.Failure(HttpStatusCode.BadGateway, "PROVIDER_UNAVAILABLE"), TOKEN_EXPIRED)
+            server.reply(REFRESH, FINAL_REJECTION)
+            assertFails<MinoDomainException.Http> { repository.withdraw() }
+
+            assertFails<MinoDomainException.Auth> { repository.withdraw() }
+
+            assertEquals(SessionEndReason.MEMBER_EXPIRED, store.endReason)
+        }
+
+    @Test
+    fun `R-004 탈퇴 요청이 아니라 갱신의 응답을 잃었으면 다음 최종 거부는 만료로 끝낸다`() =
+        testScope.runTest {
+            store.given(MEMBER_SESSION)
+            server.reply(WITHDRAW, TOKEN_EXPIRED, TOKEN_EXPIRED)
+            server.reply(REFRESH, Reply.Offline, Reply.Offline, FINAL_REJECTION)
+            assertFails<MinoDomainException.Network> { repository.withdraw() }
+
+            assertFails<MinoDomainException.Auth> { repository.withdraw() }
+
+            assertEquals(SessionEndReason.MEMBER_EXPIRED, store.endReason)
+        }
+
+    @Test
+    fun `R-004 다른 세션이 탈퇴의 응답을 잃은 것은 지금 세션의 최종 거부에 영향을 주지 않는다`() =
+        testScope.runTest {
+            store.given(MEMBER_SESSION)
+            server.reply(WITHDRAW, Reply.Offline, TOKEN_EXPIRED)
+            server.reply(REFRESH, FINAL_REJECTION)
+            assertFails<MinoDomainException.Network> { repository.withdraw() }
+
+            store.given(MEMBER_SESSION.copy(id = "another-member-session"))
+            assertFails<MinoDomainException.Auth> { repository.withdraw() }
+
+            assertEquals(SessionEndReason.MEMBER_EXPIRED, store.endReason)
+        }
+
+    @Test
     fun `회원의 로그인과 회원이 아닌 사용자의 로그아웃과 탈퇴는 버그로 드러난다`() =
         testScope.runTest {
             for (session in listOf(null, GUEST_SESSION)) {

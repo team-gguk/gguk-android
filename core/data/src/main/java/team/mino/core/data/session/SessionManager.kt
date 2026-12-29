@@ -48,6 +48,9 @@ internal class SessionManager @Inject constructor(
 ) : SessionTokenProvider {
     private val mutex = Mutex()
 
+    /** 탈퇴 요청의 응답을 잃은 세션의 id. [exclusively] 안에서만 읽고 쓴다 (account-management research.md R-004). */
+    private var unansweredWithdrawalSessionId: String? = null
+
     fun observeState(): Flow<SessionState> =
         sessionStore
             .observeSession()
@@ -118,7 +121,18 @@ internal class SessionManager @Inject constructor(
     suspend fun withdraw(): Unit =
         exclusively {
             val session = memberSession()
-            withRenewal(session, onFinalRejection = { expire(session) }) { authApiService.withdraw(it) }
+            withRenewal(
+                session,
+                // 응답을 잃은 탈퇴가 서버에서 처리됐다면 세션이 없어져 갱신도 거부된다.
+                onFinalRejection = { if (unansweredWithdrawalSessionId != session.id) expire(session) },
+            ) { accessToken ->
+                try {
+                    authApiService.withdraw(accessToken)
+                } catch (failure: MinoDomainException.Network) {
+                    unansweredWithdrawalSessionId = session.id
+                    throw failure
+                }
+            }
             endSession(SessionEndReason.WITHDRAWN)
         }
 

@@ -15,6 +15,7 @@ import io.ktor.client.plugins.logging.LogLevel
 import io.ktor.client.plugins.logging.Logger
 import io.ktor.client.plugins.logging.Logging
 import io.ktor.http.HttpHeaders
+import io.ktor.http.encodedPath
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
 import team.mino.core.data.BuildConfig
@@ -71,6 +72,8 @@ internal object NetworkModule {
             logger = Logger.ANDROID
             level = if (BuildConfig.FLAVOR == "qa") qaLogLevel else LogLevel.NONE
             sanitizeHeader { header -> header == HttpHeaders.Authorization }
+            // 로그인 수단 추가의 본문에는 소셜 ID 토큰이 실린다.
+            filter { request -> !request.url.encodedPath.endsWith("/identities") }
         }
     }
 }
