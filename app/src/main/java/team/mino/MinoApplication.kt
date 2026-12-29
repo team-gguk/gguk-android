@@ -8,6 +8,7 @@ import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.network.ktor3.KtorNetworkFetcherFactory
 import dagger.hilt.android.HiltAndroidApp
+import team.mino.feature.login.auth.SocialLoginInitializer
 import team.mino.logging.CrashlyticsTree
 import team.mino.logging.FileLineDebugTree
 import team.mino.session.SessionGuard
@@ -47,6 +48,7 @@ class MinoApplication :
     override fun onCreate() {
         super.onCreate()
         initializeLogger()
+        SocialLoginInitializer.initialize(this)
         sessionGuard.start(this)
     }
 

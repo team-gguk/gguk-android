@@ -2,11 +2,11 @@
 <resources>
 
     <!--
-      공유 인텐트 수신 Activity 전용 테마.
-      시트는 Compose가 딤과 함께 직접 그리므로, 창은 아무것도 그리지 않고 자리만 내준다.
+      아래 화면을 남긴 채 뜨는 Activity의 테마(공유 수신, 로그인, 방 만들기).
+      창은 아무것도 그리지 않는다. 시트의 딤이나 화면의 불투명 배경은 Compose가 그린다.
     -->
     <style name="Theme.Mino.Transparent" parent="android:Theme.Material.Light.NoActionBar">
-        <!-- 창을 불투명으로 취급하지 않아, 공유를 보낸 앱 화면이 뒤에 계속 그려진다 -->
+        <!-- 창을 불투명으로 취급하지 않아, 아래 화면이 뒤에 계속 그려진다 -->
         <item name="android:windowIsTranslucent">true</item>
         <!-- 부모 테마가 물려주는 불투명 배경을 지운다 -->
         <item name="android:windowBackground">@android:color/transparent</item>
