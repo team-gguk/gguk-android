@@ -27,7 +27,7 @@ updated: 2026-12-29
 
 **목적**: SDK 의존성, 앱 키 주입, 투명 테마
 
-- [ ] T001 카카오 저장소와 SDK 의존성, 앱 키 주입, 카카오 인증 콜백 매니페스트, R8 규칙, CI 환경변수를 더한다. `Theme.Mino.Transparent`를 공용 모듈로 옮기고 `LoginActivity`와 `RoomFormActivity`에 건다. 키가 없어도 빌드돼야 한다. [R-002](research.md), [R-003](research.md), [R-004](research.md) `settings.gradle.kts` `gradle/libs.versions.toml` `feature/login/build.gradle.kts` `feature/login/consumer-rules.pro` `feature/login/src/main/AndroidManifest.xml` `feature/roomform/src/main/AndroidManifest.xml` `feature/sharereceiver/src/main/res/values/themes.xml` `core/common/ui/src/main/res/values/themes.xml` `.github/workflows/cd-qa.yml` `.github/workflows/cd-internal.yml` `docs/operations/cd-pipeline.md`
+- [x] T001 카카오 저장소와 SDK 의존성, 앱 키 주입, 카카오 인증 콜백 매니페스트, R8 규칙, CI 환경변수를 더한다. `Theme.Mino.Transparent`를 공용 모듈로 옮기고 `LoginActivity`와 `RoomFormActivity`에 건다. 키가 없어도 빌드돼야 한다. [R-002](research.md), [R-003](research.md), [R-004](research.md) `settings.gradle.kts` `gradle/libs.versions.toml` `feature/login/build.gradle.kts` `feature/login/consumer-rules.pro` `feature/login/src/main/AndroidManifest.xml` `feature/roomform/src/main/AndroidManifest.xml` `feature/sharereceiver/src/main/res/values/themes.xml` `core/common/ui/src/main/res/values/themes.xml` `.github/workflows/cd-qa.yml` `.github/workflows/cd-internal.yml` `docs/operations/cd-pipeline.md`
 
 ---
 
@@ -35,11 +35,11 @@ updated: 2026-12-29
 
 **목적**: 모든 스토리가 쓰는 전환 계약, 로그인 유스케이스, SDK 호출, 시트
 
-- [ ] T002 [P] 전환 계약의 상수를 더한다 — US1~US5 공통. [contracts/login-launcher.md](contracts/login-launcher.md) `core/navigation/src/main/java/team/mino/core/navigation/activity/launcher/LoginLauncher.kt` `core/navigation/src/main/java/team/mino/core/navigation/activity/launcher/ProfileLauncher.kt`
-- [ ] T003 [until:T004] 두 유스케이스의 테스트를 쓴다 — US1·US3·US4. 계정 구분 세 갈래, 전후 조회의 실패가 로그인을 실패시키지 않음, 프로필이 있을 때만 온보딩 완료 기록, 프로필 확인 실패의 전파. [R-005](research.md), [R-006](research.md) `core/domain/src/test/kotlin/team/mino/core/domain/usecase/LoginUseCaseTest.kt` `core/domain/src/test/kotlin/team/mino/core/domain/usecase/ConfirmLoginProfileUseCaseTest.kt`
-- [ ] T004 `LoginResult`, `LoginUseCase`, `ConfirmLoginProfileUseCase`를 만든다 — US1·US3·US4. [blueprint.md](blueprint.md) 구성 요소 `core/domain/src/main/kotlin/team/mino/core/domain/model/LoginResult.kt` `core/domain/src/main/kotlin/team/mino/core/domain/usecase/LoginUseCase.kt` `core/domain/src/main/kotlin/team/mino/core/domain/usecase/ConfirmLoginProfileUseCase.kt`
-- [ ] T005 `SocialLoginClient`와 카카오·구글 구현, `SocialLoginInitializer`를 만들고 앱 시작에 초기화한다 — US1·US3. 키가 비어 있으면 SDK를 부르지 않는다. T001에 의존 [blueprint.md](blueprint.md) 구성 요소 `feature/login/src/main/java/team/mino/feature/login/auth/` `feature/login/src/main/java/team/mino/feature/login/di/` `app/src/main/java/team/mino/MinoApplication.kt`
-- [ ] T006 [P] 시트에 진행 중 표시와 닫기 막기를 더하고 `LoginTermsNotice`를 만든다 — US1·US3. 약관 안내는 Figma에 없어 디자인 시스템으로 그린다 `core/common/ui/src/main/java/team/mino/core/common/ui/component/login/` `core/common/ui/src/main/res/values/strings.xml`
+- [x] T002 [P] 전환 계약의 상수를 더한다 — US1~US5 공통. [contracts/login-launcher.md](contracts/login-launcher.md) `core/navigation/src/main/java/team/mino/core/navigation/activity/launcher/LoginLauncher.kt` `core/navigation/src/main/java/team/mino/core/navigation/activity/launcher/ProfileLauncher.kt`
+- [x] T003 [until:T004] 두 유스케이스의 테스트를 쓴다 — US1·US3·US4. 계정 구분 세 갈래, 전후 조회의 실패가 로그인을 실패시키지 않음, 프로필이 있을 때만 온보딩 완료 기록, 프로필 확인 실패의 전파. [R-005](research.md), [R-006](research.md) `core/domain/src/test/kotlin/team/mino/core/domain/usecase/LoginUseCaseTest.kt` `core/domain/src/test/kotlin/team/mino/core/domain/usecase/ConfirmLoginProfileUseCaseTest.kt`
+- [x] T004 `LoginResult`, `LoginUseCase`, `ConfirmLoginProfileUseCase`를 만든다 — US1·US3·US4. [blueprint.md](blueprint.md) 구성 요소 `core/domain/src/main/kotlin/team/mino/core/domain/model/LoginResult.kt` `core/domain/src/main/kotlin/team/mino/core/domain/usecase/LoginUseCase.kt` `core/domain/src/main/kotlin/team/mino/core/domain/usecase/ConfirmLoginProfileUseCase.kt`
+- [x] T005 `SocialLoginClient`와 카카오·구글 구현, `SocialLoginInitializer`를 만들고 앱 시작에 초기화한다 — US1·US3. 키가 비어 있으면 SDK를 부르지 않는다. T001에 의존 [blueprint.md](blueprint.md) 구성 요소 `feature/login/src/main/java/team/mino/feature/login/auth/` `feature/login/src/main/java/team/mino/feature/login/di/` `app/src/main/java/team/mino/MinoApplication.kt`
+- [x] T006 [P] 시트에 진행 중 표시와 닫기 막기를 더하고 `LoginTermsNotice`를 만든다 — US1·US3. 약관 안내는 Figma에 없어 디자인 시스템으로 그린다 `core/common/ui/src/main/java/team/mino/core/common/ui/component/login/` `core/common/ui/src/main/res/values/strings.xml`
 
 ---
 
@@ -49,9 +49,9 @@ updated: 2026-12-29
 
 **독립 검증**: `LoginViewModelTest`, `SplashViewModelTest`와 [quickstart.md](quickstart.md) §3의 V-1~V-5.
 
-- [ ] T007 [US1] [until:T008] 로그인 화면의 테스트를 쓴다. 성공, 취소, 두 갈래 실패, 진행 중 입력 무시, 이미 회원일 때, 프로필 확인만 다시 시도, 초대 확인 대화상자, 이전 중 표시와 이전 실패 `feature/login/src/test/java/team/mino/feature/login/`
-- [ ] T008 [US1] `LoginActivity`가 진입 맥락에 따라 화면과 시트를 그리고, 로그인 단계와 실패를 처리하고, 결과를 싣게 한다. 초대 확인 대화상자(US2), 시트(US3), 기록 이전 표시(US4), X 버튼(US5)도 한 화면이라 여기서 만든다. T002·T004·T005·T006에 의존. [blueprint.md](blueprint.md) 주요 흐름 `feature/login/src/main/java/team/mino/feature/login/` `feature/login/src/main/res/values/strings.xml`
-- [ ] T009 [US1] 스플래시가 초대로 온 비회원을 로그인 화면으로 보내고, 돌아온 뒤에도 비회원이면 참여 없이 진행하게 한다. mock 시트와 참여용 시트 문구를 없앤다. T008에 의존 `feature/splash/src/` `core/common/ui/src/main/java/team/mino/core/common/ui/component/login/LoginSheet.kt` `core/common/ui/src/main/res/values/strings.xml`
+- [x] T007 [US1] [until:T008] 로그인 화면의 테스트를 쓴다. 성공, 취소, 두 갈래 실패, 진행 중 입력 무시, 이미 회원일 때, 프로필 확인만 다시 시도, 초대 확인 대화상자, 이전 중 표시와 이전 실패 `feature/login/src/test/java/team/mino/feature/login/`
+- [x] T008 [US1] `LoginActivity`가 진입 맥락에 따라 화면과 시트를 그리고, 로그인 단계와 실패를 처리하고, 결과를 싣게 한다. 초대 확인 대화상자(US2), 시트(US3), 기록 이전 표시(US4), X 버튼(US5)도 한 화면이라 여기서 만든다. T002·T004·T005·T006에 의존. [blueprint.md](blueprint.md) 주요 흐름 `feature/login/src/main/java/team/mino/feature/login/` `feature/login/src/main/res/values/strings.xml`
+- [x] T009 [US1] 스플래시가 초대로 온 비회원을 로그인 화면으로 보내고, 돌아온 뒤에도 비회원이면 참여 없이 진행하게 한다. mock 시트와 참여용 시트 문구를 없앤다. T008에 의존 `feature/splash/src/` `core/common/ui/src/main/java/team/mino/core/common/ui/component/login/LoginSheet.kt` `core/common/ui/src/main/res/values/strings.xml`
 
 ---
 
@@ -61,7 +61,7 @@ updated: 2026-12-29
 
 **독립 검증**: `OnboardingFlowViewModelTest`와 [quickstart.md](quickstart.md) §3의 V-7·V-9.
 
-- [ ] T010 [US2] 온보딩이 비회원이면 초대 코드를 쓰지 않고 들고 있고, 프로필 저장 뒤 튜토리얼로 가게 한다. 프로필 화면의 로그인 결과를 받아 홈이나 초대받은 방으로 보낸다. [contracts/login-launcher.md](contracts/login-launcher.md) §3 `feature/onboarding/src/`
+- [x] T010 [US2] 온보딩이 비회원이면 초대 코드를 쓰지 않고 들고 있고, 프로필 저장 뒤 튜토리얼로 가게 한다. 프로필 화면의 로그인 결과를 받아 홈이나 초대받은 방으로 보낸다. [contracts/login-launcher.md](contracts/login-launcher.md) §3 `feature/onboarding/src/`
 
 ---
 
@@ -71,9 +71,9 @@ updated: 2026-12-29
 
 **독립 검증**: 각 모듈의 ViewModel 테스트와 [quickstart.md](quickstart.md) §3의 V-7·V-8.
 
-- [ ] T011 [US3] `RoomFormActivity`가 폼보다 먼저 로그인 여부를 가르고, 폼 안의 mock 로그인을 없앤다. [R-004](research.md) `feature/roomform/src/`
-- [ ] T012 [P] [US3] 온보딩의 프로필 화면에 비회원용 로그인 버튼을 두고, 로그인 결과에 따라 입력을 남기거나 화면을 닫는다 `feature/profile/src/`
-- [ ] T013 [P] [US3] 마이페이지가 회원 여부를 세션에서 읽고 `LoginLauncher`를 열게 한다. mock 로그인을 없앤다. 로그아웃과 탈퇴의 mock은 `account-management`가 맡는다 `feature/mypage/src/`
+- [x] T011 [US3] `RoomFormActivity`가 폼보다 먼저 로그인 여부를 가르고, 폼 안의 mock 로그인을 없앤다. [R-004](research.md) `feature/roomform/src/`
+- [x] T012 [P] [US3] 온보딩의 프로필 화면에 비회원용 로그인 버튼을 두고, 로그인 결과에 따라 입력을 남기거나 화면을 닫는다 `feature/profile/src/`
+- [x] T013 [P] [US3] 마이페이지가 회원 여부를 세션에서 읽고 `LoginLauncher`를 열게 한다. mock 로그인을 없앤다. 로그아웃과 탈퇴의 mock은 `account-management`가 맡는다 `feature/mypage/src/`
 
 ---
 
@@ -83,7 +83,7 @@ updated: 2026-12-29
 
 **독립 검증**: 두 모듈의 ViewModel 테스트와 [quickstart.md](quickstart.md) §3의 V-6.
 
-- [ ] T014 [US4] 홈과 알림이 `Active.id`가 바뀌면 처음부터 다시 조회하게 한다 `feature/home/src/` `feature/notifications/src/`
+- [x] T014 [US4] 홈과 알림이 `Active.id`가 바뀌면 처음부터 다시 조회하게 한다 `feature/home/src/` `feature/notifications/src/`
 
 ---
 
@@ -93,8 +93,8 @@ updated: 2026-12-29
 
 **독립 검증**: `RoomListViewModelTest`, `HomeViewModelRoomSheetTest`.
 
-- [ ] T015 [US5] 방 목록이 비회원의 공동방 열기를 막고 로그인으로 보낸다. 방 카드와 다른 탭·푸시가 남긴 요청을 모두 막는다. 로그인하면 그 방을 열고, 없어졌으면 안내한다 `feature/room/src/`
-- [ ] T016 [US5] 홈의 방 시트에서 같은 규칙을 지킨다. T014에 의존 `feature/home/src/`
+- [x] T015 [US5] 방 목록이 비회원의 공동방 열기를 막고 로그인으로 보낸다. 방 카드와 다른 탭·푸시가 남긴 요청을 모두 막는다. 로그인하면 그 방을 열고, 없어졌으면 안내한다 `feature/room/src/`
+- [x] T016 [US5] 홈의 방 시트에서 같은 규칙을 지킨다. T014에 의존 `feature/home/src/`
 
 ---
 
@@ -102,7 +102,7 @@ updated: 2026-12-29
 
 **목적**: 결정의 기록
 
-- [ ] T017 SDK 채택과 로그인 시트의 Activity화를 ADR로 남긴다. [R-001](research.md), [R-002](research.md) `docs/adr/`
+- [x] T017 SDK 채택과 로그인 시트의 Activity화를 ADR로 남긴다. [R-001](research.md), [R-002](research.md) `docs/adr/`
 
 ---
 
@@ -116,4 +116,4 @@ updated: 2026-12-29
 
 ## 마지막 확인
 
-- [ ] FINAL 마지막 확인
+- [x] FINAL 마지막 확인

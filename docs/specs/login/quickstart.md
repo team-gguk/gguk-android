@@ -7,7 +7,7 @@ QA(`com.mino.gguk.qa`)와 운영(`com.mino.gguk`)에 모두 한다. 팀원의 de
 - **카카오 디벨로퍼스**: 네이티브 앱 키, 카카오 로그인 활성화, OpenID Connect 활성화, 패키지명과 서명별 키 해시 등록
 - **Google Cloud**: 웹 클라이언트 ID, 패키지명과 SHA-1별 Android 클라이언트, 동의 화면
 - **서버**: 위 카카오 앱 키와 구글 웹 클라이언트 ID로 발급된 ID 토큰을 받아들이는지 확인
-- **로컬과 CI**: `KAKAO_NATIVE_APP_KEY`, `GOOGLE_WEB_CLIENT_ID`를 `local.properties`와 GitHub Secret에 넣는다
+- **로컬과 CI**: `KAKAO_NATIVE_APP_KEY_QA`, `KAKAO_NATIVE_APP_KEY_PROD`, `GOOGLE_WEB_CLIENT_ID`를 `local.properties`와 GitHub Secret에 넣는다
 
 ## 2. 자동 검증
 
