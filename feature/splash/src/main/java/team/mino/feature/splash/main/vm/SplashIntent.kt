@@ -1,7 +1,6 @@
 package team.mino.feature.splash.main.vm
 
 import team.mino.core.common.android.architecture.Intent
-import team.mino.core.common.ui.component.login.SocialProvider
 
 internal sealed interface SplashIntent : Intent {
     /**
@@ -16,12 +15,6 @@ internal sealed interface SplashIntent : Intent {
         val skipsMinimumExposure: Boolean = false,
     ) : SplashIntent
 
-    /** 로그인 화면이 세션을 확보하고 닫혔다. [inviteCode]는 [Start]와 같은 값이다. */
+    /** 로그인 화면이 세션을 확보하고 닫혔다. 둘러보기를 골라 비회원일 수 있다. [inviteCode]는 [Start]와 같은 값이다. */
     data class LoginFinished(val inviteCode: String? = null) : SplashIntent
-
-    /** 공동방 참여 로그인 시트의 소셜 버튼. 실제 로그인은 연결 전이라 수단과 무관하게 성공으로 본다. */
-    data class SocialLoginClicked(val provider: SocialProvider) : SplashIntent
-
-    /** 로그인 시트의 [나중에 할게요]·딤 탭·뒤로가기. 참여하지 않고 평소 진입으로 간다. */
-    data object LoginSheetDismissed : SplashIntent
 }
