@@ -10,6 +10,8 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.runBlocking
 import team.mino.core.domain.model.PushDestination
 import team.mino.core.domain.model.PushMessage
+import team.mino.core.domain.model.SessionState
+import team.mino.core.domain.repository.SessionRepository
 import team.mino.core.domain.usecase.ParsePushMessageUseCase
 import team.mino.core.domain.usecase.RegisterPushTokenUseCase
 import team.mino.core.domain.usecase.ResolvePushDestinationUseCase
@@ -20,6 +22,7 @@ import team.mino.core.navigation.activity.launcher.PUSH_DESTINATION_TYPE_PLACE
 import team.mino.core.navigation.activity.launcher.PUSH_DESTINATION_TYPE_ROOM
 import team.mino.core.navigation.activity.launcher.PUSH_DESTINATION_TYPE_SAVE_ERROR_GUIDE
 import team.mino.core.navigation.deeplink.MainDeepLinkIntentFactory
+import java.io.IOException
 import javax.inject.Inject
 
 /**
@@ -42,6 +45,9 @@ class MinoFirebaseMessagingService : FirebaseMessagingService() {
 
     @Inject
     lateinit var resolvePushDestination: ResolvePushDestinationUseCase
+
+    @Inject
+    lateinit var sessionRepository: SessionRepository
 
     @Inject
     lateinit var mainDeepLinkIntentFactory: MainDeepLinkIntentFactory
@@ -72,13 +78,31 @@ class MinoFirebaseMessagingService : FirebaseMessagingService() {
         val contentIntent = createContentIntent(message, resolvePushDestination(message))
         val notification = runBlocking { notificationBuilder.build(message, contentIntent) }
 
+        // 이미지를 받는 사이 세션이 끝날 수 있어 띄우기 직전에 본다(research.md R-020).
+        if (!hasSession()) return
+
         PushNotificationChannel.ensureCreated(this)
+        val notificationManager = NotificationManagerCompat.from(this)
+        val notificationId = notificationIdOf(remoteMessage)
         try {
-            NotificationManagerCompat.from(this).notify(notificationIdOf(remoteMessage), notification)
+            notificationManager.notify(notificationId, notification)
+            // 확인과 표시 사이에 세션이 끝나면 PushSessionObserver의 일괄 삭제가 먼저 지나갔을 수 있다.
+            if (!hasSession()) notificationManager.cancel(notificationId)
         } catch (_: SecurityException) {
             // 권한이 없으면 알림을 띄우지 않을 뿐, 요청하거나 대체 표시를 두지 않는다(FR-014). 권한은 마이페이지가 소유한다.
         }
     }
+
+    /**
+     * 업데이트한 뒤 아직 앱을 열지 않은 `LegacyPending`은 같은 사용자이므로 세션이 있는 것으로 본다.
+     * 저장소를 읽지 못하면 끝난 세션의 알림을 띄우지 않는 쪽을 택한다(FR-020).
+     */
+    private fun hasSession(): Boolean =
+        try {
+            runBlocking { sessionRepository.currentState() } != SessionState.None
+        } catch (_: IOException) {
+            false
+        }
 
     private fun createContentIntent(
         message: PushMessage,

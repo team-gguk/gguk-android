@@ -29,7 +29,7 @@ import team.mino.core.domain.usecase.RegisterPushTokenUseCase
 import java.io.IOException
 
 /**
- * 세션과 프로필의 변화가 토큰 등록으로 이어지는 때를 판정한다
+ * 세션과 프로필의 변화가 토큰 등록과 세션이 끝난 뒤의 정리로 이어지는 때를 판정한다
  * (`docs/specs/push-notification/research.md` R-017).
  *
  * 감시자는 `SessionGuard`처럼 메인 디스패처에서 돈다고 보고, 메인을 테스트 디스패처로 바꿔 가상 시간으로 돌린다.
@@ -38,13 +38,16 @@ import java.io.IOException
 class PushSessionObserverTest {
     private val sessionRepository = FakeSessionRepository()
     private val profileRepository = FakeProfileRepository()
-    private val pushRegistrationRepository = FakePushRegistrationRepository()
+    private val cleanupCalls = mutableListOf<String>()
+    private val pushRegistrationRepository = FakePushRegistrationRepository(cleanupCalls)
 
     private val observer =
         PushSessionObserver(
             sessionRepository = sessionRepository,
             profileRepository = profileRepository,
             registerPushToken = RegisterPushTokenUseCase(pushRegistrationRepository),
+            pushRegistrationRepository = pushRegistrationRepository,
+            postedNotifications = PostedNotifications { cleanupCalls += CANCEL_ALL },
         )
 
     @Before
@@ -165,12 +168,92 @@ class PushSessionObserverTest {
             assertEquals(1, pushRegistrationRepository.registerCount)
         }
 
+    @Test
+    fun `TS-029 TS-030 세션이 끝나면 떠 있는 알림을 먼저 지우고 토큰을 버린다`() =
+        runTest {
+            sessionRepository.state.value = MEMBER_SESSION
+            profileRepository.profile.value = PROFILE
+            observer.start()
+            advanceUntilIdle()
+            assertEquals(emptyList<String>(), cleanupCalls)
+
+            sessionRepository.state.value = SessionState.None
+            advanceUntilIdle()
+
+            assertEquals(listOf(CANCEL_ALL, DISCARD_TOKEN), cleanupCalls)
+        }
+
+    @Test
+    fun `EC-024 시작할 때 이미 세션이 없으면 알림을 지우고 토큰을 버린다`() =
+        runTest {
+            sessionRepository.state.value = SessionState.None
+
+            observer.start()
+            advanceUntilIdle()
+
+            assertEquals(listOf(CANCEL_ALL, DISCARD_TOKEN), cleanupCalls)
+        }
+
+    @Test
+    fun `TS-027 TS-028 비회원이 로그인해 세션이 교체되면 알림도 토큰도 그대로 둔다`() =
+        runTest {
+            sessionRepository.state.value = GUEST_SESSION
+            profileRepository.profile.value = PROFILE
+            observer.start()
+            advanceUntilIdle()
+
+            profileRepository.profile.value = null
+            advanceUntilIdle()
+            sessionRepository.state.value = MEMBER_SESSION
+            advanceUntilIdle()
+            profileRepository.profile.value = PROFILE
+            advanceUntilIdle()
+
+            assertEquals(emptyList<String>(), cleanupCalls)
+        }
+
+    @Test
+    fun `R-017 이전 버전의 세션을 아직 잇지 않았으면 정리도 등록도 하지 않는다`() =
+        runTest {
+            sessionRepository.state.value = SessionState.LegacyPending
+            observer.start()
+            advanceUntilIdle()
+
+            profileRepository.profile.value = PROFILE
+            advanceUntilIdle()
+
+            assertEquals(emptyList<String>(), cleanupCalls)
+            assertEquals(0, pushRegistrationRepository.registerCount)
+        }
+
+    @Test
+    fun `FR-020 토큰 버리기가 끝나지 않아도 다음 변화를 받는다`() =
+        runTest {
+            pushRegistrationRepository.discardNeverCompletes = true
+            observer.start()
+            advanceUntilIdle()
+            assertEquals(listOf(CANCEL_ALL, DISCARD_TOKEN), cleanupCalls)
+
+            sessionRepository.state.value = MEMBER_SESSION
+            advanceUntilIdle()
+            profileRepository.profile.value = PROFILE
+            advanceUntilIdle()
+            assertEquals(1, pushRegistrationRepository.registerCount)
+
+            sessionRepository.state.value = SessionState.None
+            advanceUntilIdle()
+            assertEquals(listOf(CANCEL_ALL, DISCARD_TOKEN, CANCEL_ALL, DISCARD_TOKEN), cleanupCalls)
+        }
+
     private companion object {
         val GUEST_SESSION = SessionState.Active(type = SessionType.GUEST, id = "session-1")
         val MEMBER_SESSION = SessionState.Active(type = SessionType.MEMBER, id = "session-2")
         val PROFILE = Profile(nickname = "미노", avatar = ProfileAvatar.Person1)
     }
 }
+
+private const val CANCEL_ALL = "cancelAll"
+private const val DISCARD_TOKEN = "discardToken"
 
 /** 처음 [readFailures]번의 구독은 저장소를 읽지 못한 것처럼 `IOException`으로 끝난다. */
 private class FakeSessionRepository : SessionRepository {
@@ -212,12 +295,21 @@ private class FakeProfileRepository : ProfileRepository {
     override suspend fun currentUserId(): String? = error("감시자는 프로필을 구독만 한다")
 }
 
-private class FakePushRegistrationRepository : PushRegistrationRepository {
+/** 알림 삭제와의 순서를 볼 수 있게 토큰 버리기를 [cleanupCalls]에 함께 적는다. */
+private class FakePushRegistrationRepository(
+    private val cleanupCalls: MutableList<String>,
+) : PushRegistrationRepository {
     var registerCount = 0
     var neverCompletes = false
+    var discardNeverCompletes = false
 
     override suspend fun registerCurrentToken() {
         registerCount++
         if (neverCompletes) awaitCancellation()
+    }
+
+    override suspend fun discardToken() {
+        cleanupCalls += DISCARD_TOKEN
+        if (discardNeverCompletes) awaitCancellation()
     }
 }

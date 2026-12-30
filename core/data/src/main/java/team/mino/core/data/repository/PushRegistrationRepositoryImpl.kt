@@ -1,7 +1,11 @@
 package team.mino.core.data.repository
 
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import team.mino.core.data.datasource.ProfileLocalDataSource
+import team.mino.core.data.datasource.PushTokenState
+import team.mino.core.data.datasource.PushTokenStateLocalDataSource
 import team.mino.core.data.datasource.UserRemoteDataSource
 import team.mino.core.data.push.AppVersionProvider
 import team.mino.core.data.push.PushTokenProvider
@@ -32,37 +36,62 @@ internal class PushRegistrationRepositoryImpl @Inject constructor(
     private val userRemoteDataSource: UserRemoteDataSource,
     private val sessionTokenProvider: SessionTokenProvider,
     private val profileLocalDataSource: ProfileLocalDataSource,
+    private val pushTokenStateLocalDataSource: PushTokenStateLocalDataSource,
     private val appVersionProvider: AppVersionProvider,
 ) : PushRegistrationRepository {
-    /**
-     * **실패를 삼키는 함수다.** 등록 실패는 사용자에게 보이지 않고 앱의 다른 기능을 막지 않는다는 것이
-     * 계약이므로(FR-004·UX-002), [PlaceRepositoryImpl.recordAccess]와 같은 형태로 여기서 끝낸다.
-     *
-     * [runCatchingDomain]은 [MinoDomainException]만 잡고 `CancellationException`과 버그는 통과시킨다 —
-     * 취소를 삼키면 코루틴 취소가 깨지고, 버그를 삼키면 CEH에 닿지 못한다(`docs/conventions/error_handling.md`
-     * §3·§4). 실패 분기는 [onDomainFailure]로 반드시 소비한다(같은 문서 §7-4).
-     *
-     * 프로필 확인 실패, 토큰 조회 실패(EC-001), 서버 등록 실패(EC-002)를 여기서 따로 가르지 않는다 — 모두 원천의 매핑 지점
-     * (`push/extension/Task.kt`·`HttpClient`의 `convertDomainException`)에서 [MinoDomainException]으로 바뀌어
-     * 같은 분기로 들어온다. 원천의 예외를 여기서 매핑하지 않는 것은 원천당 매핑 지점 하나라는 규칙(같은 문서 §3)이다.
-     *
-     * [IOException]만 따로 잡는다. 프로필 캐시(DataStore)의 디스크 실패는 도메인 예외로 바뀌지 않고 그대로 올라온다
-     * (`docs/specs/push-notification/research.md` R-025).
-     */
-    override suspend fun registerCurrentToken() {
-        try {
-            runCatchingDomain {
-                if (!canRegister()) return
+    /** 등록과 폐기의 차례를 지킨다. 인스턴스가 하나여야 하므로 바인딩이 `@Singleton`이다(`research.md` R-019). */
+    private val mutex = Mutex()
+
+    override suspend fun registerCurrentToken() =
+        runExclusively {
+            if (canRegister()) {
+                if (pushTokenStateLocalDataSource.get() == PushTokenState.DISCARD_PENDING) {
+                    pushTokenProvider.deleteToken()
+                }
+                // 보내기 전에 적는다. 보낸 뒤에 적으면 그 사이 앱이 죽었을 때 등록된 토큰을 버리지 않게 된다.
+                pushTokenStateLocalDataSource.set(PushTokenState.IN_USE)
                 userRemoteDataSource.putPushToken(
                     token = pushTokenProvider.currentToken(),
                     platform = PLATFORM_ANDROID,
                     appVersion = appVersionProvider.versionName()?.take(APP_VERSION_MAX_LENGTH),
                 )
-            }.onDomainFailure {
-                // 알릴 곳도 되돌릴 상태도 없다 — 다음 등록 계기에 다시 시도한다(EC-001·EC-002·EC-004).
             }
-        } catch (_: IOException) {
-            // 기기 저장소를 읽지 못했다. 위와 같이 다음 등록 계기에 다시 시도한다.
+        }
+
+    override suspend fun discardToken() =
+        runExclusively {
+            if (pushTokenStateLocalDataSource.get() != PushTokenState.CLEAN) {
+                // 지우기 전에 적는다. 지우지 못하면 이 값이 남아 다음 등록이 먼저 버린다(EC-021).
+                pushTokenStateLocalDataSource.set(PushTokenState.DISCARD_PENDING)
+                pushTokenProvider.deleteToken()
+                pushTokenStateLocalDataSource.set(PushTokenState.CLEAN)
+            }
+        }
+
+    /**
+     * [block]을 한 번에 하나씩 돌리고 **실패를 삼킨다.** 등록 실패는 사용자에게 보이지 않고
+     * 앱의 다른 기능을 막지 않는다는 것이 계약이므로(FR-004·UX-002), [PlaceRepositoryImpl.recordAccess]와 같은 형태로 여기서 끝낸다.
+     *
+     * [runCatchingDomain]은 [MinoDomainException]만 잡고 `CancellationException`과 버그는 통과시킨다 —
+     * 취소를 삼키면 코루틴 취소가 깨지고, 버그를 삼키면 CEH에 닿지 못한다(`docs/conventions/error_handling.md`
+     * §3·§4). 실패 분기는 [onDomainFailure]로 반드시 소비한다(같은 문서 §7-4).
+     *
+     * 프로필 확인 실패, 토큰 조회 실패(EC-001), 토큰 폐기 실패(EC-021), 서버 등록 실패(EC-002)를
+     * 여기서 따로 가르지 않는다 — 모두 원천의 매핑 지점(`push/extension/Task.kt`·`HttpClient`의 `convertDomainException`)에서 [MinoDomainException]으로 바뀌어
+     * 같은 분기로 들어온다. 원천의 예외를 여기서 매핑하지 않는 것은 원천당 매핑 지점 하나라는 규칙(같은 문서 §3)이다.
+     *
+     * [IOException]만 따로 잡는다. 프로필 캐시와 토큰 상태(DataStore)의 디스크 실패는 도메인 예외로 바뀌지 않고 그대로 올라온다
+     * (`docs/specs/push-notification/research.md` R-025).
+     */
+    private suspend fun runExclusively(block: suspend () -> Unit) {
+        mutex.withLock {
+            try {
+                runCatchingDomain { block() }.onDomainFailure {
+                    // 알릴 곳이 없다. 다음 계기에 다시 시도한다(EC-001·EC-002·EC-004).
+                }
+            } catch (_: IOException) {
+                // 기기 저장소를 읽거나 쓰지 못했다. 위와 같이 다음 계기에 다시 시도한다.
+            }
         }
     }
 

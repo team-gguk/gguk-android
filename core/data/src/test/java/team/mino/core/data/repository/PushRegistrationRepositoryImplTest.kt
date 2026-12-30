@@ -1,10 +1,14 @@
 package team.mino.core.data.repository
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
@@ -12,6 +16,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import team.mino.core.data.datasource.ProfileEntry
 import team.mino.core.data.datasource.ProfileLocalDataSource
+import team.mino.core.data.datasource.PushTokenState
+import team.mino.core.data.datasource.PushTokenStateLocalDataSource
 import team.mino.core.data.datasource.UserRemoteDataSource
 import team.mino.core.data.network.FakeSessionTokenProvider
 import team.mino.core.data.network.dto.request.ProfileRequest
@@ -23,15 +29,20 @@ import team.mino.core.errorhandling.MinoDomainException
 import java.io.IOException
 
 /**
- * 푸시 토큰의 등록 조건, 함께 보내는 값, 실패의 처리를 판정한다
- * (`docs/specs/push-notification/contracts/push-token-api.md` §2, `research.md` R-018·R-024·R-025).
+ * 푸시 토큰의 등록 조건, 함께 보내는 값, 토큰 상태의 전이, 실패의 처리를 판정한다
+ * (`docs/specs/push-notification/contracts/push-token-api.md` §2, `data-model.md` §5,
+ * `research.md` R-018·R-019·R-024·R-025).
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class PushRegistrationRepositoryImplTest {
+    /** 상태 기록, 토큰 삭제, 서버 등록이 불린 순서. */
+    private val events = mutableListOf<String>()
     private val sessionTokenProvider =
         FakeSessionTokenProvider(SessionToken(sessionId = "session-1", accessToken = "access-token"))
     private val profileLocalDataSource = FakePushProfileLocalDataSource()
-    private val userRemoteDataSource = FakePushUserRemoteDataSource()
-    private val pushTokenProvider = FakePushTokenProvider()
+    private val userRemoteDataSource = FakePushUserRemoteDataSource(events)
+    private val pushTokenProvider = FakePushTokenProvider(events)
+    private val pushTokenStateLocalDataSource = FakePushTokenStateLocalDataSource(events)
     private var appVersion: String? = "1.1.0"
 
     private val repository =
@@ -40,6 +51,7 @@ class PushRegistrationRepositoryImplTest {
             userRemoteDataSource = userRemoteDataSource,
             sessionTokenProvider = sessionTokenProvider,
             profileLocalDataSource = profileLocalDataSource,
+            pushTokenStateLocalDataSource = pushTokenStateLocalDataSource,
             appVersionProvider = AppVersionProvider { appVersion },
         )
 
@@ -197,7 +209,185 @@ class PushRegistrationRepositoryImplTest {
             assertTrue(userRemoteDataSource.pushTokenRequests.isEmpty())
         }
 
+    // --- 세션이 끝나면 토큰을 버린다 (FR-020 · R-019) ---
+
+    @Test
+    fun `FR-020 쓰던 토큰은 버릴 것으로 적은 뒤 지우고 꾹 서버에는 요청하지 않는다`() =
+        runTest {
+            pushTokenStateLocalDataSource.state = PushTokenState.IN_USE
+
+            repository.discardToken()
+
+            assertEquals(listOf("set:DISCARD_PENDING", "delete", "set:CLEAN"), events)
+        }
+
+    @Test
+    fun `FR-020 이미 버린 토큰은 다시 버리지 않는다`() =
+        runTest {
+            pushTokenStateLocalDataSource.state = PushTokenState.CLEAN
+
+            repository.discardToken()
+
+            assertTrue(events.isEmpty())
+            assertEquals(PushTokenState.CLEAN, pushTokenStateLocalDataSource.state)
+        }
+
+    @Test
+    fun `FR-020 토큰을 지우지 못하면 실패를 삼키고 버릴 것으로 남긴다`() =
+        runTest {
+            pushTokenStateLocalDataSource.state = PushTokenState.IN_USE
+            pushTokenProvider.deleteError = networkError()
+
+            repository.discardToken()
+
+            assertEquals(listOf("set:DISCARD_PENDING", "delete"), events)
+            assertEquals(PushTokenState.DISCARD_PENDING, pushTokenStateLocalDataSource.state)
+        }
+
+    @Test
+    fun `FR-020 버리지 못한 토큰은 다시 버리면 지워진다`() =
+        runTest {
+            pushTokenStateLocalDataSource.state = PushTokenState.DISCARD_PENDING
+
+            repository.discardToken()
+
+            assertEquals(1, events.count { it == "delete" })
+            assertEquals(PushTokenState.CLEAN, pushTokenStateLocalDataSource.state)
+        }
+
+    // --- 토큰의 상태에 따른 등록 (FR-018 · FR-020 · R-019) ---
+
+    @Test
+    fun `EC-021 버릴 토큰이 남아 있으면 버린 뒤 새 토큰으로 등록한다`() =
+        runTest {
+            profileLocalDataSource.storedEntry.value = CACHED_PROFILE
+            pushTokenStateLocalDataSource.state = PushTokenState.DISCARD_PENDING
+
+            repository.registerCurrentToken()
+
+            assertEquals(listOf("delete", "put"), events.filter { it == "delete" || it == "put" })
+            assertEquals("reissued-fcm-token", userRemoteDataSource.pushTokenRequests.single().token)
+            assertEquals(PushTokenState.IN_USE, pushTokenStateLocalDataSource.state)
+        }
+
+    @Test
+    fun `EC-021 버릴 토큰을 버리지 못하면 등록하지 않는다`() =
+        runTest {
+            profileLocalDataSource.storedEntry.value = CACHED_PROFILE
+            pushTokenStateLocalDataSource.state = PushTokenState.DISCARD_PENDING
+            pushTokenProvider.deleteError = networkError()
+
+            repository.registerCurrentToken()
+
+            assertEquals(listOf("delete"), events)
+            assertEquals(PushTokenState.DISCARD_PENDING, pushTokenStateLocalDataSource.state)
+        }
+
+    @Test
+    fun `FR-018 쓰던 토큰은 버리지 않고 그대로 다시 등록한다`() =
+        runTest {
+            profileLocalDataSource.storedEntry.value = CACHED_PROFILE
+            pushTokenStateLocalDataSource.state = PushTokenState.IN_USE
+
+            repository.registerCurrentToken()
+
+            assertTrue("delete" !in events)
+            assertEquals("fcm-token", userRemoteDataSource.pushTokenRequests.single().token)
+            assertEquals(PushTokenState.IN_USE, pushTokenStateLocalDataSource.state)
+        }
+
+    @Test
+    fun `FR-020 버린 뒤의 등록은 서버에 보내기 전에 쓰는 중으로 적는다`() =
+        runTest {
+            profileLocalDataSource.storedEntry.value = CACHED_PROFILE
+            pushTokenStateLocalDataSource.state = PushTokenState.CLEAN
+
+            repository.registerCurrentToken()
+
+            assertEquals(listOf("set:IN_USE", "put"), events)
+        }
+
+    @Test
+    fun `EC-023 등록 중에 부른 버리기는 등록이 끝난 뒤에 돈다`() =
+        runTest {
+            profileLocalDataSource.storedEntry.value = CACHED_PROFILE
+            pushTokenStateLocalDataSource.state = PushTokenState.CLEAN
+            val putGate = CompletableDeferred<Unit>()
+            userRemoteDataSource.putGate = putGate
+
+            launch { repository.registerCurrentToken() }
+            runCurrent()
+            launch { repository.discardToken() }
+            runCurrent()
+            assertEquals(listOf("set:IN_USE", "put"), events)
+
+            putGate.complete(Unit)
+            runCurrent()
+            assertEquals(
+                listOf("set:IN_USE", "put", "set:DISCARD_PENDING", "delete", "set:CLEAN"),
+                events,
+            )
+        }
+
+    // --- 토큰의 상태를 읽고 쓰는 실패도 삼킨다 (R-025) ---
+
+    @Test
+    fun `FR-004 등록 중 토큰의 상태를 읽다가 난 IOException을 삼키고 등록을 건너뛴다`() =
+        runTest {
+            profileLocalDataSource.storedEntry.value = CACHED_PROFILE
+            pushTokenStateLocalDataSource.readError = IOException("disk")
+
+            repository.registerCurrentToken()
+
+            assertEquals(1, pushTokenStateLocalDataSource.readCount)
+            assertTrue(events.isEmpty())
+        }
+
+    @Test
+    fun `FR-004 등록 중 토큰의 상태를 쓰다가 난 IOException을 삼키고 등록을 건너뛴다`() =
+        runTest {
+            profileLocalDataSource.storedEntry.value = CACHED_PROFILE
+            pushTokenStateLocalDataSource.writeError = IOException("disk")
+
+            repository.registerCurrentToken()
+
+            assertEquals(listOf("set:IN_USE"), events)
+        }
+
+    @Test
+    fun `R-025 버리는 중 토큰의 상태를 읽다가 난 IOException을 삼킨다`() =
+        runTest {
+            pushTokenStateLocalDataSource.readError = IOException("disk")
+
+            repository.discardToken()
+
+            assertEquals(1, pushTokenStateLocalDataSource.readCount)
+            assertTrue(events.isEmpty())
+        }
+
+    @Test
+    fun `R-025 버리는 중 토큰의 상태를 쓰다가 난 IOException을 삼킨다`() =
+        runTest {
+            pushTokenStateLocalDataSource.writeError = IOException("disk")
+
+            repository.discardToken()
+
+            assertEquals(listOf("set:DISCARD_PENDING"), events)
+        }
+
     // --- 취소는 삼키지 않는다 ---
+
+    @Test
+    fun `토큰을 버리는 중의 취소는 전파하고 버릴 것으로 남긴다`() =
+        runTest {
+            val cancellation = CancellationException("cancelled")
+            pushTokenProvider.deleteError = cancellation
+
+            val result = runCatching { repository.discardToken() }
+
+            assertSame(cancellation, result.exceptionOrNull())
+            assertEquals(PushTokenState.DISCARD_PENDING, pushTokenStateLocalDataSource.state)
+        }
 
     @Test
     fun `토큰 조회 중의 취소는 전파한다`() =
@@ -247,9 +437,12 @@ private data class PushTokenCall(
     val appVersion: String?,
 )
 
-private class FakePushTokenProvider : PushTokenProvider {
+private class FakePushTokenProvider(
+    private val events: MutableList<String>,
+) : PushTokenProvider {
     var token = "fcm-token"
     var error: Throwable? = null
+    var deleteError: Throwable? = null
     var lookupCount = 0
 
     override suspend fun currentToken(): String {
@@ -257,12 +450,42 @@ private class FakePushTokenProvider : PushTokenProvider {
         error?.let { throw it }
         return token
     }
+
+    override suspend fun deleteToken() {
+        events += "delete"
+        deleteError?.let { throw it }
+        token = "reissued-fcm-token"
+    }
 }
 
-private class FakePushUserRemoteDataSource : UserRemoteDataSource {
+private class FakePushTokenStateLocalDataSource(
+    private val events: MutableList<String>,
+) : PushTokenStateLocalDataSource {
+    var state = PushTokenState.IN_USE
+    var readError: Throwable? = null
+    var writeError: Throwable? = null
+    var readCount = 0
+
+    override suspend fun get(): PushTokenState {
+        readCount++
+        readError?.let { throw it }
+        return state
+    }
+
+    override suspend fun set(state: PushTokenState) {
+        events += "set:$state"
+        writeError?.let { throw it }
+        this.state = state
+    }
+}
+
+private class FakePushUserRemoteDataSource(
+    private val events: MutableList<String>,
+) : UserRemoteDataSource {
     var registered = false
     var registeredError: Throwable? = null
     var putError: Throwable? = null
+    var putGate: CompletableDeferred<Unit>? = null
     var registeredCheckCount = 0
     val pushTokenRequests = mutableListOf<PushTokenCall>()
 
@@ -278,6 +501,8 @@ private class FakePushUserRemoteDataSource : UserRemoteDataSource {
         appVersion: String?,
     ) {
         pushTokenRequests += PushTokenCall(token, platform, appVersion)
+        events += "put"
+        putGate?.await()
         putError?.let { throw it }
     }
 
