@@ -92,7 +92,7 @@ interface PushRegistrationRepository {
 }
 ```
 
-두 함수 모두 `MinoDomainException`을 밖으로 내보내지 않고 `CancellationException`만 그대로 전파한다. 서로 겹쳐 돌지 않는다.
+두 함수 모두 `MinoDomainException`과 기기 저장소의 `IOException`을 밖으로 내보내지 않는다([research.md R-025](research.md)). `CancellationException`은 그대로 전파한다. 서로 겹쳐 돌지 않는다.
 
 서버 API 계약은 [`contracts/push-token-api.md`](contracts/push-token-api.md), 조회·등록을 묶는 구현 구조는 [research.md R-005](research.md#r-005-토큰-조회등록은-coredata에-기존-인증-제공자-패턴을-그대로-재사용한다)가 소유한다.
 

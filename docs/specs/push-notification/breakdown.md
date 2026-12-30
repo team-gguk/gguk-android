@@ -1,8 +1,8 @@
 ---
-version: 1.1.0
+version: 1.2.0
 status: created
 based_on:
-  blueprint: { version: 2.0.0 }
+  blueprint: { version: 2.1.0 }
 created: 2026-11-22
 updated: 2026-12-30
 ---
@@ -89,17 +89,19 @@ updated: 2026-12-30
 
 ### 앱 버전과 등록 조건
 
-- [ ] T056 [US1] [until:T057] 푸시 토큰 요청의 테스트를 더하고 실패를 확인한다. 본문에 `token`·`platform`·`appVersion`이 실리고, 앱 버전이 `null`이면 `appVersion` 필드가 빠진다([토큰 API 계약 §1](contracts/push-token-api.md#1-엔드포인트)) `core/data/src/test/java/team/mino/core/data/network/UserApiServiceTest.kt`
-- [ ] T057 [US1] `putPushToken`에 `appVersion: String?`을 더한다(T056을 통과시킨다). DTO의 `appVersion`은 기본값이 `null`이고 `platform`에는 기본값을 두지 않는다([R-024](research.md#r-024-앱-버전은-설치된-패키지의-versionname을-보낸다)). `UserRemoteDataSource`의 Fake가 있는 두 테스트의 시그니처도 맞춘다. Repository는 T059까지 `null`을 넘긴다 `core/data/src/main/java/team/mino/core/data/network/dto/request/PushTokenRequest.kt` `core/data/src/main/java/team/mino/core/data/network/service/UserApiService.kt` `core/data/src/main/java/team/mino/core/data/datasource/UserRemoteDataSource.kt` `core/data/src/main/java/team/mino/core/data/datasource/UserRemoteDataSourceImpl.kt` `core/data/src/main/java/team/mino/core/data/repository/PushRegistrationRepositoryImpl.kt` `core/data/src/test/java/team/mino/core/data/repository/ProfileRegistrationRepositoryImplTest.kt` `core/data/src/test/java/team/mino/core/data/repository/ProfileRepositoryImplTest.kt`
-- [ ] T058 [US1] [until:T059] `PushRegistrationRepositoryImplTest`를 새로 쓰고 실패를 확인한다. 세션이 없으면 토큰 조회도 요청도 없음(EC-003) · 프로필 캐시가 있으면 원격 확인 없이 등록 · 캐시가 없고 원격이 미등록이면 요청 없음(TS-020) · 캐시가 없고 원격이 등록이면 등록 · 앱 버전은 32자까지 · 토큰 조회, 프로필 확인, 등록의 `MinoDomainException`은 삼킴 · `CancellationException`은 전파. 근거는 [R-018](research.md#r-018-등록-조건은-repository-한-곳이-확인한다) `core/data/src/test/java/team/mino/core/data/repository/PushRegistrationRepositoryImplTest.kt`
-- [ ] T059 [US1] `registerCurrentToken()`에 등록 조건과 앱 버전을 넣는다(T058을 통과시킨다). 순서는 [토큰 API 계약 §2](contracts/push-token-api.md#2-데이터-흐름)의 1·2·5단계다. 토큰의 상태(3·4단계)는 T076이 넣는다. **`ProfileRegistrationRepository`를 쓰지 않는다**(R-018). `PackageManager`를 읽는 곳은 테스트가 값을 바꿔 넣을 수 있게 `AppVersionProvider`로 나눠 주입한다(R-024) `core/data/src/main/java/team/mino/core/data/repository/PushRegistrationRepositoryImpl.kt` `core/data/src/main/java/team/mino/core/data/push/AppVersionProvider.kt` `core/data/src/main/java/team/mino/core/data/push/di/PushProviderModule.kt`
+- [x] T056 [US1] [until:T057] 푸시 토큰 요청의 테스트를 더하고 실패를 확인한다. 본문에 `token`·`platform`·`appVersion`이 실리고, 앱 버전이 `null`이면 `appVersion` 필드가 빠진다([토큰 API 계약 §1](contracts/push-token-api.md#1-엔드포인트)) `core/data/src/test/java/team/mino/core/data/network/UserApiServiceTest.kt`
+- [x] T057 [US1] `putPushToken`에 `appVersion: String?`을 더한다(T056을 통과시킨다). DTO의 `appVersion`은 기본값이 `null`이고 `platform`에는 기본값을 두지 않는다([R-024](research.md#r-024-앱-버전은-설치된-패키지의-versionname을-보낸다)). `UserRemoteDataSource`의 Fake가 있는 두 테스트의 시그니처도 맞춘다. Repository는 T059까지 `null`을 넘긴다 `core/data/src/main/java/team/mino/core/data/network/dto/request/PushTokenRequest.kt` `core/data/src/main/java/team/mino/core/data/network/service/UserApiService.kt` `core/data/src/main/java/team/mino/core/data/datasource/UserRemoteDataSource.kt` `core/data/src/main/java/team/mino/core/data/datasource/UserRemoteDataSourceImpl.kt` `core/data/src/main/java/team/mino/core/data/repository/PushRegistrationRepositoryImpl.kt` `core/data/src/test/java/team/mino/core/data/repository/ProfileRegistrationRepositoryImplTest.kt` `core/data/src/test/java/team/mino/core/data/repository/ProfileRepositoryImplTest.kt`
+- [x] T058 [US1] [until:T059] `PushRegistrationRepositoryImplTest`를 새로 쓰고 실패를 확인한다. 세션이 없으면 토큰 조회도 요청도 없음(EC-003) · 프로필 캐시가 있으면 원격 확인 없이 등록 · 캐시가 없고 원격이 미등록이면 요청 없음(TS-020) · 캐시가 없고 원격이 등록이면 등록 · 앱 버전은 32자까지 · 토큰 조회, 프로필 확인, 등록의 `MinoDomainException`은 삼킴 · `CancellationException`은 전파. 근거는 [R-018](research.md#r-018-등록-조건은-repository-한-곳이-확인한다) `core/data/src/test/java/team/mino/core/data/repository/PushRegistrationRepositoryImplTest.kt`
+- [x] T059 [US1] `registerCurrentToken()`에 등록 조건과 앱 버전을 넣는다(T058을 통과시킨다). 순서는 [토큰 API 계약 §2](contracts/push-token-api.md#2-데이터-흐름)의 1·2·5단계다. 토큰의 상태(3·4단계)는 T076이 넣는다. **`ProfileRegistrationRepository`를 쓰지 않는다**(R-018). `PackageManager`를 읽는 곳은 테스트가 값을 바꿔 넣을 수 있게 `AppVersionProvider`로 나눠 주입한다(R-024) `core/data/src/main/java/team/mino/core/data/repository/PushRegistrationRepositoryImpl.kt` `core/data/src/main/java/team/mino/core/data/push/AppVersionProvider.kt` `core/data/src/main/java/team/mino/core/data/push/di/PushProviderModule.kt`
 
 ### 첫 프로필 저장 뒤의 등록
 
-- [ ] T060 [US1] `:core:notification`에 유닛 테스트 의존 `libs.junit`과 `libs.kotlinx.coroutines.test`를 `testImplementation`으로 더한다 `core/notification/build.gradle.kts`
-- [ ] T061 [US1] [until:T062] `PushSessionObserverTest`를 새로 쓰고 실패를 확인한다. 첫 값에서는 등록하지 않음 · 세션이 있는 채 프로필이 생기면 한 번 등록(TS-021) · 프로필이 그대로 있으면서 닉네임만 바뀌면 등록하지 않음 · 세션 id가 바뀌고 프로필이 다시 생기면 등록 · 등록이 끝나지 않아도 다음 변화를 받음 · `IOException`이면 다시 구독. 근거는 [R-017](research.md#r-017-세션과-프로필의-변화는-프로세스에-하나인-감시자가-푸시에-옮긴다) `core/notification/src/test/java/team/mino/core/notification/PushSessionObserverTest.kt`
-- [ ] T062 [US1] `PushSessionObserver`를 만들고 등록을 배선한다(T061을 통과시킨다). `@Singleton`이고 공개 멤버는 `start()` 하나다. 다시 구독하는 형태는 `SessionGuard`를 따른다. 세션이 끝났을 때의 정리는 T078이 더한다([blueprint.md §구성 요소](blueprint.md#구성-요소)) `core/notification/src/main/java/team/mino/core/notification/PushSessionObserver.kt`
-- [ ] T063 [US1] `MinoApplication.onCreate`에서 `PushSessionObserver.start()`를 부른다. 자리는 `sessionGuard.start(this)` 옆이다. T062에 의존 `app/src/main/java/team/mino/MinoApplication.kt`
+- [x] T060 [US1] `:core:notification`에 유닛 테스트 의존 `libs.junit`과 `libs.kotlinx.coroutines.test`를 `testImplementation`으로 더한다 `core/notification/build.gradle.kts`
+- [x] T061 [US1] [until:T062] `PushSessionObserverTest`를 새로 쓰고 실패를 확인한다. 첫 값에서는 등록하지 않음 · 세션이 있는 채 프로필이 생기면 한 번 등록(TS-001) · 프로필이 그대로 있으면서 닉네임만 바뀌면 등록하지 않음 · 세션 id가 바뀌고 프로필이 다시 생기면 등록 · 등록이 끝나지 않아도 다음 변화를 받음 · `IOException`이면 다시 구독. 근거는 [R-017](research.md#r-017-세션과-프로필의-변화는-프로세스에-하나인-감시자가-푸시에-옮긴다) `core/notification/src/test/java/team/mino/core/notification/PushSessionObserverTest.kt`
+- [x] T062 [US1] `PushSessionObserver`를 만들고 등록을 배선한다(T061을 통과시킨다). `@Singleton`이고 공개 멤버는 `start()` 하나다. 다시 구독하는 형태는 `SessionGuard`를 따른다. 세션이 끝났을 때의 정리는 T078이 더한다([blueprint.md §구성 요소](blueprint.md#구성-요소)) `core/notification/src/main/java/team/mino/core/notification/PushSessionObserver.kt`
+- [x] T063 [US1] `MinoApplication.onCreate`에서 `PushSessionObserver.start()`를 부른다. 자리는 `sessionGuard.start(this)` 옆이다. T062에 의존 `app/src/main/java/team/mino/MinoApplication.kt`
+- [x] T084 [US1] [until:T085] `PushRegistrationRepositoryImplTest`에 프로필 캐시를 읽다가 `IOException`이 나는 경우를 더하고 실패를 확인한다. 예외가 밖으로 나오지 않고, 토큰 조회와 요청이 없다([R-025](research.md#r-025-기기-저장소의-읽기쓰기-실패도-repository가-삼킨다)) `core/data/src/test/java/team/mino/core/data/repository/PushRegistrationRepositoryImplTest.kt`
+- [x] T085 [US1] `registerCurrentToken()`이 `IOException`도 삼키게 한다(T084를 통과시킨다). `PushSessionObserver`가 따로 잡던 것은 필요 없어지므로 걷어낸다. `PushRegistrationRepository`와 `RegisterPushTokenUseCase`의 KDoc을 [data-model.md §4](data-model.md#4-pushregistrationrepository-계약만--구현은-coredata)와 지금의 호출 지점에 맞춘다 `core/data/src/main/java/team/mino/core/data/repository/PushRegistrationRepositoryImpl.kt` `core/notification/src/main/java/team/mino/core/notification/PushSessionObserver.kt` `core/domain/src/main/kotlin/team/mino/core/domain/repository/PushRegistrationRepository.kt` `core/domain/src/main/kotlin/team/mino/core/domain/usecase/RegisterPushTokenUseCase.kt`
 - [ ] T064 [US1] [quickstart.md §1](quickstart.md#1-토큰-등록-확인-fr-001fr-005fr-017-ts-001ts-005ts-020ts-021)의 절차 1~3과 실패 주입을 다시 확인한다. 로그인 화면과 프로필 저장 전에는 요청이 없고(TS-020), 저장한 직후 `appVersion`이 실린 요청이 나간다(TS-021). 결과를 이 줄 아래에 기록한다 `docs/specs/push-notification/quickstart.md`
 
 ---
@@ -207,8 +209,8 @@ updated: 2026-12-30
 
 - [ ] T073 [P] [US5] `PushTokenState`와 `PushTokenStateLocalDataSource`(+`Impl`), 바인딩 모듈을 만든다. 공유 DataStore의 `push_token_state` 키를 쓰고, 값이 없으면 `IN_USE`다([data-model.md §5](data-model.md#5-등록-토큰의-상태-coredata-내부)). 형태는 `OnboardingProgressLocalDataSource`를 따른다 `core/data/src/main/java/team/mino/core/data/datasource/PushTokenStateLocalDataSource.kt` `core/data/src/main/java/team/mino/core/data/datasource/PushTokenStateLocalDataSourceImpl.kt` `core/data/src/main/java/team/mino/core/data/datasource/di/PushTokenStateDataSourceModule.kt`
 - [ ] T074 [P] [US5] `PushTokenProvider`에 `suspend fun deleteToken()`을 더한다. `FirebaseMessaging.deleteToken()`을 기존 `awaitDomain()`으로 기다린다. T058이 만든 Fake도 맞춘다 `core/data/src/main/java/team/mino/core/data/push/PushTokenProvider.kt` `core/data/src/main/java/team/mino/core/data/push/PushTokenProviderImpl.kt` `core/data/src/test/java/team/mino/core/data/repository/PushRegistrationRepositoryImplTest.kt`
-- [ ] T075 [US5] [until:T076] `PushRegistrationRepositoryImplTest`에 [data-model.md §5](data-model.md#5-등록-토큰의-상태-coredata-내부) 전이 표의 행 전부를 더하고 실패를 확인한다. `CLEAN`이면 버리지 않음 · 버리기에 실패하면 `DISCARD_PENDING`이 남음 · `DISCARD_PENDING`에서 등록하면 버린 뒤 등록하고, 버리지 못하면 등록하지 않음(EC-021) · `IN_USE`면 버리지 않고 같은 토큰으로 등록(FR-018) · 등록 중에 부른 버리기는 등록이 끝난 뒤에 돎(EC-023) `core/data/src/test/java/team/mino/core/data/repository/PushRegistrationRepositoryImplTest.kt`
-- [ ] T076 [US5] `PushRegistrationRepository.discardToken()`을 더하고 토큰의 상태와 `Mutex`를 구현에 넣는다(T075를 통과시킨다). 순서는 [토큰 API 계약 §2](contracts/push-token-api.md#2-데이터-흐름), 이유는 [R-019](research.md#r-019-세션이-끝나면-토큰을-버리고-버리지-못했으면-다음-등록-전에-버린다). 꾹 서버에는 요청하지 않는다(FR-015). 인터페이스의 Fake가 있는 두 feature 테스트도 맞춘다. T073·T074에 의존 `core/domain/src/main/kotlin/team/mino/core/domain/repository/PushRegistrationRepository.kt` `core/data/src/main/java/team/mino/core/data/repository/PushRegistrationRepositoryImpl.kt` `feature/splash/src/test/java/team/mino/feature/splash/main/vm/SplashViewModelTest.kt` `feature/mypage/src/test/java/team/mino/feature/mypage/main/vm/MyPageViewModelTest.kt`
+- [ ] T075 [US5] [until:T076] `PushRegistrationRepositoryImplTest`에 [data-model.md §5](data-model.md#5-등록-토큰의-상태-coredata-내부) 전이 표의 행 전부를 더하고 실패를 확인한다. `CLEAN`이면 버리지 않음 · 버리기에 실패하면 `DISCARD_PENDING`이 남음 · `DISCARD_PENDING`에서 등록하면 버린 뒤 등록하고, 버리지 못하면 등록하지 않음(EC-021) · `IN_USE`면 버리지 않고 같은 토큰으로 등록(FR-018) · 등록 중에 부른 버리기는 등록이 끝난 뒤에 돎(EC-023) · 토큰의 상태를 읽거나 쓰다가 난 `IOException`은 삼킴(R-025) `core/data/src/test/java/team/mino/core/data/repository/PushRegistrationRepositoryImplTest.kt`
+- [ ] T076 [US5] `PushRegistrationRepository.discardToken()`을 더하고 토큰의 상태와 `Mutex`를 구현에 넣는다(T075를 통과시킨다). 순서는 [토큰 API 계약 §2](contracts/push-token-api.md#2-데이터-흐름), 이유는 [R-019](research.md#r-019-세션이-끝나면-토큰을-버리고-버리지-못했으면-다음-등록-전에-버린다). 꾹 서버에는 요청하지 않는다(FR-015). 인터페이스의 Fake가 있는 테스트 셋도 맞춘다. T073·T074에 의존 `core/domain/src/main/kotlin/team/mino/core/domain/repository/PushRegistrationRepository.kt` `core/data/src/main/java/team/mino/core/data/repository/PushRegistrationRepositoryImpl.kt` `feature/splash/src/test/java/team/mino/feature/splash/main/vm/SplashViewModelTest.kt` `feature/mypage/src/test/java/team/mino/feature/mypage/main/vm/MyPageViewModelTest.kt` `core/notification/src/test/java/team/mino/core/notification/PushSessionObserverTest.kt`
 
 ### 알림 지우기와 막기 (`:core:notification`)
 
@@ -261,7 +263,7 @@ updated: 2026-12-30
 
 T056부터의 순서는 다음과 같다.
 
-- **US1**: T056 → T057 → T058 → T059가 순차다. 감시자(T060 → T061 → T062 → T063)는 이 넷과 파일이 겹치지 않는다. T064는 둘이 모두 끝난 뒤다.
+- **US1**: T056 → T057 → T058 → T059가 순차다. 감시자(T060 → T061 → T062 → T063)는 이 넷과 파일이 겹치지 않는다. T084 → T085는 둘이 모두 끝난 뒤, T064는 그 뒤다.
 - **US2**: US1을 기다리지 않는다. 저장 오류(T065 → T066 → T068, T067은 T068 앞), 도착지 버리기(T069), 예전 공동방(T070 → T071)은 서로 독립이다. T072는 셋이 모두 끝난 뒤다.
 - **US5**: US1에 의존한다. T076은 T059의 구현을, T078은 T062의 감시자를 넓힌다. T073·T074 → T075 → T076 → T077 → T078의 순서이고, T079는 T066과 같은 파일을 고치므로 그 뒤다.
 - **US6**: 코드 작업이 없고 다른 스토리를 기다리지 않는다.

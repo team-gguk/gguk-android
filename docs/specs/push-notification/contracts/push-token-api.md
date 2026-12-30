@@ -56,7 +56,7 @@ discardToken()
   상태가 CLEAN이면 끝. 아니면 DISCARD_PENDING을 적고 → PushTokenProvider.deleteToken() → CLEAN
 ```
 
-어느 단계든 `MinoDomainException`은 삼키고 `CancellationException`은 그대로 전파한다. 토큰 상태는 [data-model.md §5](../data-model.md)가 정한다.
+어느 단계든 `MinoDomainException`과 기기 저장소의 `IOException`은 삼키고([R-025](../research.md)) `CancellationException`은 그대로 전파한다. 토큰 상태는 [data-model.md §5](../data-model.md)가 정한다.
 
 ---
 
