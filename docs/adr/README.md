@@ -47,7 +47,7 @@ ADR은 [`adr-writer` 스킬](../../.claude/skills/adr-writer/SKILL.md)이 자동
 | 2026-08-18 | [방 카드·방 칩·방 헤더 컴포넌트는 `:core:design-system`이 소유한다](2026-08-18-room-card-components-in-design-system.md) | Accepted | Chea-yunzi |
 | 2026-08-18 | [디자인 검수는 Phase 종료가 아니라 컴포넌트가 완성되는 즉시 붙인다](2026-08-18-design-audit-at-component-completion.md) | Superseded by [SDD 워크플로를 외부 CLI `sdd-android`로 교체하고, 기존 산출물은 새 형식의 1.0.0에서 다시 시작한다](2026-11-20-sdd-android-cli-adoption.md) | Jaesung Lee |
 | 2026-08-19 | [공유 래스터 이미지는 `:core:common:ui`에 두고, WebP·밀도 규칙은 배치 규약이 소유한다](2026-08-19-raster-image-placement-and-format.md) | Accepted | Jaesung Lee |
-| 2026-08-22 | [비회원 사용자 구분은 Firebase 익명 인증이 소유하고, 앱은 세션·신원 증명을 저장하지 않는다](2026-08-22-firebase-anonymous-auth-session.md) | Accepted | Jaesung Lee |
+| 2026-08-22 | [비회원 사용자 구분은 Firebase 익명 인증이 소유하고, 앱은 세션·신원 증명을 저장하지 않는다](2026-08-22-firebase-anonymous-auth-session.md) | Superseded by [세션은 꾹 서버가 발급하고, 앱이 토큰을 백업에서 빠지는 전용 DataStore에 보관하며 갱신한다](2026-12-29-mino-server-issued-session.md) | Jaesung Lee |
 | 2026-08-22 | [도메인 예외 매핑 지점은 원천마다 하나씩 두고, 인증 실패용 `Auth` 리프를 추가한다](2026-08-22-domain-exception-mapping-per-source.md) | Accepted | Jaesung Lee |
 | 2026-08-22 | [익명 세션 확보의 재시도·지연 판정은 호출 화면이 소유하고, 데이터 레이어는 멱등한 1회 확보만 제공한다](2026-08-22-session-retry-owned-by-caller.md) | Accepted | Jaesung Lee |
 | 2026-08-24 | [초대 링크 문자열 조립은 도메인 인터페이스로 계약하고, 호스트를 아는 구현은 `:core:data`가 갖는다](2026-08-24-invite-link-assembly-domain-interface.md) | Accepted | Jaesung Lee |
@@ -66,3 +66,8 @@ ADR은 [`adr-writer` 스킬](../../.claude/skills/adr-writer/SKILL.md)이 자동
 | 2026-09-14 | [R8 설정은 컨벤션 플러그인이 갖고, keep 규칙은 의존을 가진 모듈이 소유한다](2026-09-14-r8-config-in-convention-plugin-keep-rule-ownership.md) | Accepted | Jaesung Lee |
 | 2026-09-15 | [빌드 JVM은 Temurin 21로 벤더까지 고정하고, 바이트코드 타깃도 21로 올린다](2026-09-15-build-jvm-temurin-21-vendor-pinned.md) | Accepted | Jaesung Lee |
 | 2026-11-20 | [SDD 워크플로를 외부 CLI `sdd-android`로 교체하고, 기존 산출물은 새 형식의 1.0.0에서 다시 시작한다](2026-11-20-sdd-android-cli-adoption.md) | Accepted | Jaesung Lee |
+| 2026-12-29 | [세션은 꾹 서버가 발급하고, 앱이 토큰을 백업에서 빠지는 전용 DataStore에 보관하며 갱신한다](2026-12-29-mino-server-issued-session.md) | Accepted | full_avocado |
+| 2026-12-29 | [인증 실패의 `errorCode`는 `ApiService`가 아니라 세션 계층이 읽는다](2026-12-29-session-layer-reads-auth-error-code.md) | Accepted | full_avocado |
+| 2026-12-29 | [소셜 로그인은 카카오 SDK와 Credential Manager로 ID 토큰만 받는다](2026-12-29-social-login-sdk-kakao-credential-manager.md) | Accepted | full_avocado |
+| 2026-12-29 | [로그인 시트는 컴포저블로 공유하지 않고 `:feature:login`의 투명 Activity로 띄운다](2026-12-29-login-sheet-in-transparent-activity.md) | Accepted | full_avocado |
+| 2026-12-29 | [소셜 로그인의 세 지점은 예외를 종류와 무관하게 잡는다 (P-005의 예외)](2026-12-29-social-login-broad-catch-exception.md) | Proposed | full_avocado |

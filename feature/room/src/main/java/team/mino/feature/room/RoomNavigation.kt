@@ -17,7 +17,7 @@ data object RoomGraph : Route
  * 계속 살려 두어야 리스트↔상세 전환에서 카메라가 리셋되지 않는다.
  *
  * @param initialRoomId 이 탭이 리스트가 아니라 특정 방의 상세로 바로 시작해야 할 때(초대 딥링크
- *  SYS-010 진입). `RoomListViewModel`이 `selectedRoomId`의 초기값으로 복원한다 — 카드를 눌러 여는
+ *  SYS-010 진입). `RoomListViewModel`이 만들어질 때 이 방을 연다 — 카드를 눌러 여는
  *  것과 같은 로컬 상태 전환이라 별도 목적지를 두지 않는다. 기본값은 프리미티브 인자의 방식을 따른
  *  `RoomFormViewModel`과 같은 이유(JVM 단위 테스트에서 `SavedStateHandle` 디코딩)로 둔다.
  */

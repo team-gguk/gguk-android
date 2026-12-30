@@ -1,6 +1,8 @@
 package team.mino.feature.home.main.screen
 
 import android.Manifest
+import android.app.Activity
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
@@ -19,6 +21,8 @@ import team.mino.core.common.ui.error.CollectDomainError
 import team.mino.core.common.ui.scaffold.LocalSnackbarHostState
 import team.mino.core.errorhandling.DomainErrorEmitter
 import team.mino.core.errorhandling.MinoDomainException
+import team.mino.core.navigation.activity.launcher.EXTRA_LOGIN_ENTRY
+import team.mino.core.navigation.activity.launcher.LOGIN_ENTRY_LEGACY_ROOM
 import team.mino.feature.home.R
 import team.mino.feature.home.main.vm.HomeIntent
 import team.mino.feature.home.main.vm.HomeSideEffect
@@ -51,6 +55,7 @@ internal fun HomeRoute(
     val scope = rememberCoroutineScope()
     val resources = LocalResources.current
     val context = LocalContext.current
+    val activity = checkNotNull(LocalActivity.current) { "HomeRoute는 Activity 컨텍스트 안에서만 그려진다." }
 
     // 권한 요청 자체는 [SYS-004]의 소관이고 홈이 정하는 것은 「물어야 하는 시점」뿐이다(R-009).
     // 거부도 좌표를 못 얻은 것도 결과가 같아 둘 다 null로 되돌린다 — ViewModel이 소진으로 흡수한다(EC-009).
@@ -63,6 +68,11 @@ internal fun HomeRoute(
             } else {
                 viewModel.processIntent(HomeIntent.LocationPermissionResult(null))
             }
+        }
+
+    val loginResultLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            viewModel.processIntent(HomeIntent.LoginResult(isLoggedIn = result.resultCode == Activity.RESULT_OK))
         }
 
     CollectSideEffect(viewModel.sideEffect) { effect ->
@@ -78,6 +88,16 @@ internal fun HomeRoute(
                     // 실패는 아래 CollectDomainError가 받는다(conventions/error_handling.md §5).
                     snackbarHostState.showSnackbar(resources.getString(R.string.home_save_result_success))
                 }
+
+            HomeSideEffect.NavigateToLogin -> {
+                viewModel.processIntent(HomeIntent.LoginOpened)
+                viewModel.loginLauncher.launch(activity, resultLauncher = loginResultLauncher) {
+                    putExtra(EXTRA_LOGIN_ENTRY, LOGIN_ENTRY_LEGACY_ROOM)
+                }
+            }
+
+            HomeSideEffect.RoomUnavailable ->
+                scope.launch { snackbarHostState.showSnackbar(resources.getString(R.string.home_room_unavailable)) }
         }
     }
 

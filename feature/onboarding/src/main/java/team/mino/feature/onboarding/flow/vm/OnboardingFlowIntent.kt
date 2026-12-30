@@ -18,13 +18,16 @@ internal sealed interface OnboardingFlowIntent : Intent {
      * Activity 최초 생성 1회. 저장된 진행 상태를 읽어 재개할 스텝을 정한다.
      *
      * @param pendingInviteCode App Links(SYS-010)로 열려 신규 유저가 온보딩에 들어왔을 때의 초대 코드.
-     *  일반 진입이면 `null`이다. 재개 지점 판정과는 무관하고, 프로필 저장([onProfileSaved])이 끝나는
-     *  시점에만 쓰인다.
+     *  일반 진입이면 `null`이다. 재개 지점 판정과는 무관하고, 프로필 저장([ProfileSaved])이 끝나는
+     *  시점이나 프로필 화면에서 로그인한 시점에, 회원일 때만 쓰인다.
      */
     data class Start(val pendingInviteCode: String? = null) : OnboardingFlowIntent
 
-    /** 프로필 Activity가 `RESULT_OK`로 끝났다. */
+    /** 프로필 Activity가 저장을 마치고 `RESULT_OK`로 끝났다. */
     data object ProfileSaved : OnboardingFlowIntent
+
+    /** 프로필 Activity가 저장 없이, 프로필이 있는 계정으로 로그인해 `RESULT_OK`로 끝났다. */
+    data object ProfileSignedIn : OnboardingFlowIntent
 
     /** 공동방 폼이 방을 만들고 끝났다. */
     data class RoomCreated(
@@ -34,7 +37,7 @@ internal sealed interface OnboardingFlowIntent : Intent {
     /** 공동방 폼의 [건너뛰기]. 방을 만들지 않고 다음 스텝으로 간다. */
     data object RoomFormSkipped : OnboardingFlowIntent
 
-    /** 공동방 폼이 `RESULT_CANCELED`로 끝났다. 스텝을 넘기지 않고 폼을 다시 연다. */
+    /** 공동방 폼이 `RESULT_CANCELED`로 끝났다. 회원이면 폼을 다시 열고, 비회원이면 튜토리얼로 간다. */
     data object RoomFormCanceled : OnboardingFlowIntent
 
     /** 친구 초대 화면 우상단 [X]. */

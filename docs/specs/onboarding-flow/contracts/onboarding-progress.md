@@ -18,6 +18,7 @@ interface OnboardingProgressRepository {
     suspend fun setCurrentStep(step: OnboardingStep)
     suspend fun setCreatedRoomId(roomId: String)
     suspend fun markCompleted()
+    suspend fun reset()
 }
 ```
 
@@ -27,6 +28,7 @@ interface OnboardingProgressRepository {
 | `setCurrentStep` | `onboarding_last_step` | — | throw | FR-024 |
 | `setCreatedRoomId` | `onboarding_created_room_id` | — | throw | FR-008·EC-021 |
 | `markCompleted` | `onboarding_completed` | — | throw | FR-021·FR-024 |
+| `reset` | 진행 상태 키 전부를 지운다 | — | throw | 기획서 SCR-002 「다른 계정으로 바뀌면 그 계정에 프로필이 있는지만 본다」 |
 
 - **`Flow`를 반환하지 않는다.** 진행 상태를 관찰해야 하는 화면이 없다 — 읽는 시점은 온보딩 진입과 스플래시 분기 두 번뿐이다.
 - **`Result`를 반환하지 않는다.** 실패는 throw다 — [`error_handling.md`](../../../conventions/error_handling.md) §3.

@@ -2,6 +2,7 @@ package team.mino.feature.mypage.main.vm
 
 import team.mino.core.common.android.architecture.Intent
 import team.mino.core.common.ui.component.login.SocialProvider
+import team.mino.core.domain.model.LoginAccountKind
 
 sealed interface MyPageIntent : Intent {
     data object OnScreenResumed : MyPageIntent
@@ -26,13 +27,11 @@ sealed interface MyPageIntent : Intent {
 
     data object OnLoginClick : MyPageIntent
 
-    data class OnSocialLoginClick(val provider: SocialProvider) : MyPageIntent
-
-    data object OnLoginSheetDismissed : MyPageIntent
+    /** 로그인하고 돌아왔다. [provider]는 비어 있을 수 있다(`docs/specs/login/contracts/login-launcher.md` §2). */
+    data class OnLoggedIn(
+        val provider: SocialProvider?,
+        val accountKind: LoginAccountKind,
+    ) : MyPageIntent
 
     data object OnSocialAccountClick : MyPageIntent
-
-    data object OnSignedOut : MyPageIntent
-
-    data object OnWithdrawn : MyPageIntent
 }

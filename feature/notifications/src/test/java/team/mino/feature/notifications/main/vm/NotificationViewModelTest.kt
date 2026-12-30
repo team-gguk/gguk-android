@@ -22,9 +22,12 @@ import org.junit.Test
 import team.mino.core.domain.model.Notification
 import team.mino.core.domain.model.NotificationTarget
 import team.mino.core.domain.model.NotificationType
+import team.mino.core.domain.model.SessionState
+import team.mino.core.domain.model.SessionType
 import team.mino.core.domain.usecase.ResolveNotificationDestinationUseCase
 import team.mino.core.errorhandling.MinoDomainException
 import team.mino.feature.notifications.fake.FakeNotificationRepository
+import team.mino.feature.notifications.fake.FakeSessionRepository
 import java.io.IOException
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.ExperimentalTime
@@ -51,6 +54,7 @@ import kotlin.time.Instant
 @OptIn(ExperimentalCoroutinesApi::class)
 class NotificationViewModelTest {
     private val notificationRepository = FakeNotificationRepository()
+    private val sessionRepository = FakeSessionRepository()
 
     @Before
     fun setUp() {
@@ -521,6 +525,34 @@ class NotificationViewModelTest {
             )
         }
 
+    /** 계정이 바뀌면 목록을 처음부터 받고, 이전 계정으로 나가 있던 요청의 응답은 섞이지 않는다(세션 계약 S-7). */
+    @Test
+    fun `계정이 바뀌면 처음부터 다시 조회하고 세션이 없어지면 조회하지 않는다`() =
+        runTest {
+            notificationRepository.setPage(page = 0, items = notifications(count = 2, prefix = "guest"), hasNext = true)
+            val viewModel = createViewModel()
+            viewModel.processIntent(NotificationIntent.Load)
+            val gate = CompletableDeferred<Unit>()
+            notificationRepository.gate = gate
+            viewModel.processIntent(NotificationIntent.ReachedEnd)
+
+            sessionRepository.state.value = SessionState.None
+            assertEquals(listOf(0, 1), notificationRepository.requestedPages)
+
+            val memberItems = notifications(count = 3, prefix = "member")
+            notificationRepository.gate = null
+            notificationRepository.setPage(page = 0, items = memberItems, hasNext = true)
+            notificationRepository.setPage(page = 1, items = notifications(count = 1, prefix = "late"), hasNext = false)
+            sessionRepository.state.value = SessionState.Active(type = SessionType.MEMBER, id = "session-2")
+            gate.complete(Unit)
+
+            val state = viewModel.state.value
+            assertEquals(listOf(0, 1, 0), notificationRepository.requestedPages)
+            assertEquals(memberItems.map { it.id }, state.items.map { it.id })
+            assertEquals(NotificationPhase.Content, state.phase)
+            assertFalse(state.isAppending)
+        }
+
     /**
      * 케이스마다 새 인스턴스를 만든다 — 이동 자물쇠(EC-011)가 인스턴스에 남으므로 재사용하면 뒤 케이스의
      * 클릭이 앞 케이스에 막힌다.
@@ -533,6 +565,7 @@ class NotificationViewModelTest {
         NotificationViewModel(
             notificationRepository = notificationRepository,
             resolveNotificationDestination = ResolveNotificationDestinationUseCase(),
+            sessionRepository = sessionRepository,
         )
 
     /** 수집을 인텐트보다 먼저 걸어 둔다 — 채널로 나가는 일회성 신호는 놓치면 되돌릴 수 없다. */

@@ -32,6 +32,8 @@
 
     <string name="home_save_result_success">다른 방에 저장했어요</string>
 
+    <string name="home_room_unavailable">방을 열 수 없어요</string>
+
     <string name="home_error_load_failed">장소를 불러오지 못했어요</string>
     <string name="home_error_action_failed">잠시 후 다시 시도해 주세요</string>
 </resources>

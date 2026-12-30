@@ -10,7 +10,10 @@ import team.mino.core.common.android.architecture.mviContainer
 import team.mino.core.common.android.extension.launchSafely
 import team.mino.core.designsystem.component.profileavatar.MinoProfileAvatar
 import team.mino.core.domain.model.ProfileAvatar
+import team.mino.core.domain.model.SessionState
+import team.mino.core.domain.model.SessionType
 import team.mino.core.domain.repository.ProfileRepository
+import team.mino.core.domain.repository.SessionRepository
 import team.mino.core.domain.usecase.SaveProfileUseCase
 import team.mino.core.domain.usecase.ValidateNicknameUseCase
 import team.mino.core.errorhandling.DomainErrorEmitter
@@ -41,6 +44,7 @@ internal class ProfileViewModel
         private val validateNickname: ValidateNicknameUseCase,
         private val saveProfile: SaveProfileUseCase,
         private val profileRepository: ProfileRepository,
+        private val sessionRepository: SessionRepository,
     ) :
     ViewModel(),
         MviContainer<ProfileUiState, ProfileSideEffect> by mviContainer(
@@ -65,6 +69,16 @@ internal class ProfileViewModel
                 runCatchingDomain { profileRepository.refreshProfile() }
                     .onSuccess { prefillIfAllowed() }
                     .onDomainFailure { error -> emitDomainError(error) }
+            }
+            observeSession()
+        }
+
+        /** 이 화면에 머문 채 회원이 될 수 있어 계속 구독한다. 입력하던 값은 건드리지 않는다. */
+        private fun observeSession() {
+            launchSafely {
+                sessionRepository.observeState().collect { session ->
+                    updateState { copy(isGuest = (session as? SessionState.Active)?.type == SessionType.GUEST) }
+                }
             }
         }
 

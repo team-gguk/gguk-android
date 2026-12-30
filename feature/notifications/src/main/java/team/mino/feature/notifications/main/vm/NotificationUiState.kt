@@ -14,7 +14,7 @@ import team.mino.feature.notifications.main.model.NotificationItemUiModel
  */
 internal data class NotificationUiState(
     /**
-     * 지금까지 이어 붙인 전체. **어느 경로에서도 줄어들지 않는다**(spec UX-012).
+     * 지금까지 이어 붙인 전체. **같은 계정에서는 어느 경로에서도 줄어들지 않는다**(spec UX-012).
      *
      * `PersistentList`로 좁힌 것은 묶음을 이을 때 앞의 항목을 다시 복사하지 않기 위해서다 — `ImmutableList`로
      * 두면 `+`가 stdlib의 전량 복사로 해석돼 묶음마다 누적 길이만큼 복사가 일어난다.

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="roomlist_room_unavailable">방을 열 수 없어요</string>
     <string name="placedetail_saved_rooms">저장된 방</string>
     <string name="placedetail_current_location">현재 위치</string>
     <string name="placedetail_action_view_place">장소보기</string>

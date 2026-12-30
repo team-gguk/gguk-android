@@ -13,11 +13,16 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,11 +55,6 @@ enum class LoginSheetPurpose(
         R.string.login_sheet_create_room_description,
         R.string.login_sheet_later,
     ),
-    JoinRoom(
-        R.string.login_sheet_join_room_title,
-        R.string.login_sheet_join_room_description,
-        R.string.login_sheet_later,
-    ),
     SignInOrSignUp(
         R.string.login_sheet_sign_in_title,
         R.string.login_sheet_sign_in_description,
@@ -76,6 +76,9 @@ enum class LoginSheetPurpose(
  * @param snackbarHostState 시트 안에 띄울 안내(로그인 실패 등)의 호스트. 시트는 별도 창이라 셸의 스낵바가
  *  딤 뒤로 가려지므로, 시트가 떠 있는 동안의 안내는 이 호스트로 시트 상단에 그린다. Figma는 시트 위에 떠 있지만
  *  M3 시트 창 밖에는 그릴 수 없어 시트 안 맨 위로 둔다.
+ * @param isInProgress 로그인이 도는 중인지. 켜져 있으면 로그인 버튼과 닫기(하단 버튼·딤 탭·끌어내리기·뒤로가기)를
+ *  모두 무시한다. 시작하자마자 켠다.
+ * @param loadingProvider 버튼에 진행 표시를 그릴 수단. 표시를 늦출 수 있게 [isInProgress]와 나눴다.
  * @param providers 버튼으로 내놓을 로그인 수단. 이미 연결한 수단을 빼야 하는 맥락(로그인 방법 추가)에서만 좁힌다.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -86,22 +89,33 @@ fun LoginSheet(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState? = null,
+    isInProgress: Boolean = false,
+    loadingProvider: SocialProvider? = null,
     providers: List<SocialProvider> = SocialProvider.entries,
 ) {
+    val currentIsInProgress by rememberUpdatedState(isInProgress)
+    val sheetState = rememberModalBottomSheetState(
+        skipPartiallyExpanded = true,
+        confirmValueChange = { it != SheetValue.Hidden || !currentIsInProgress },
+    )
     ModalBottomSheet(
-        onDismissRequest = onDismissRequest,
+        // 뒤로가기는 confirmValueChange가 막아도 이 콜백까지 온다.
+        onDismissRequest = { if (!currentIsInProgress) onDismissRequest() },
         modifier = modifier,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetState = sheetState,
         shape = SheetShape,
         containerColor = MinoAndroidTheme.colors.backgroundElevatedNormal,
-        scrimColor = Color.Black.copy(alpha = SCRIM_ALPHA),
+        scrimColor = MinoAndroidTheme.colors.materialDimmer,
         dragHandle = { SheetHandle() },
     ) {
         LoginSheetContent(
             purpose = purpose,
-            onSocialLoginClick = onSocialLoginClick,
+            // 닫히는 중에 로그인이 시작되면 시트 없이 진행 상태만 남는다.
+            onSocialLoginClick = { if (sheetState.targetValue != SheetValue.Hidden) onSocialLoginClick(it) },
             onDismissRequest = onDismissRequest,
             snackbarHostState = snackbarHostState,
+            isInProgress = isInProgress,
+            loadingProvider = loadingProvider,
             providers = providers,
         )
     }
@@ -118,6 +132,8 @@ fun LoginSheetContent(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState? = null,
+    isInProgress: Boolean = false,
+    loadingProvider: SocialProvider? = null,
     providers: List<SocialProvider> = SocialProvider.entries,
 ) {
     Column(
@@ -144,26 +160,35 @@ fun LoginSheetContent(
         Spacer(Modifier.height(TitleDescriptionSpacing))
         Text(
             text = stringResource(purpose.description),
-            style = MinoAndroidTheme.typography.body1NormalMedium,
+            style = MinoAndroidTheme.typography.body2NormalMedium,
             color = DescriptionColor,
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(DescriptionButtonsSpacing))
         Column(verticalArrangement = Arrangement.spacedBy(ButtonSpacing)) {
             providers.forEach { provider ->
-                SocialLoginButton(provider = provider, onClick = { onSocialLoginClick(provider) })
+                SocialLoginButton(
+                    provider = provider,
+                    onClick = { onSocialLoginClick(provider) },
+                    enabled = !isInProgress,
+                    isLoading = provider == loadingProvider,
+                )
             }
         }
         Spacer(Modifier.height(ButtonsDismissSpacing))
         Text(
             text = stringResource(purpose.dismissLabel),
-            style = MinoAndroidTheme.typography.body2NormalBold,
+            style = MinoAndroidTheme.typography.body1NormalBold,
             color = MinoAndroidTheme.colors.labelAlternative,
             modifier = Modifier
                 .clip(RoundedCornerShape(6.dp))
-                .rippleSingleClickable(onClick = onDismissRequest)
-                .padding(horizontal = 7.dp, vertical = 8.dp),
+                .rippleSingleClickable(enabled = !isInProgress, onClick = onDismissRequest)
+                .padding(horizontal = 7.dp, vertical = 4.dp),
         )
+        // 이미 회원인 사용자가 수단만 더하는 맥락에는 약관 안내가 필요 없다.
+        if (purpose != LoginSheetPurpose.AddMethod) {
+            LoginTermsNotice(Modifier.padding(top = DismissTermsSpacing))
+        }
     }
 }
 
@@ -178,10 +203,8 @@ private fun SheetHandle(modifier: Modifier = Modifier) {
     )
 }
 
-private const val SCRIM_ALPHA = 0.52f
-
-private val SheetShape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
-private val HandleWidth = 38.dp
+private val SheetShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+private val HandleWidth = 40.dp
 private val HandleHeight = 4.dp
 private val HandleTopPadding = 12.dp
 private val HandleBottomPadding = 24.dp
@@ -192,19 +215,69 @@ private val TitleDescriptionSpacing = 8.dp
 private val DescriptionButtonsSpacing = 28.dp
 private val ButtonSpacing = 8.dp
 private val ButtonsDismissSpacing = 12.dp
+private val DismissTermsSpacing = 12.dp
 
 // Figma raw #7C7E85 — 같은 값의 토큰이 없다.
 private val DescriptionColor = Color(0xFF7C7E85)
 
+@Composable
+private fun LoginSheetPreviewFrame(
+    purpose: LoginSheetPurpose,
+    modifier: Modifier = Modifier,
+    snackbarHostState: SnackbarHostState? = null,
+    loadingProvider: SocialProvider? = null,
+) {
+    MinoAndroidAppTheme {
+        Column(
+            modifier = modifier.background(MinoAndroidTheme.colors.backgroundElevatedNormal, SheetShape),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            SheetHandle()
+            LoginSheetContent(
+                purpose = purpose,
+                onSocialLoginClick = {},
+                onDismissRequest = {},
+                snackbarHostState = snackbarHostState,
+                isInProgress = loadingProvider != null,
+                loadingProvider = loadingProvider,
+            )
+        }
+    }
+}
+
 @Suppress("ComposeModifierMissing") // 프리뷰 함수는 modifier가 불필요
 @UiModePreviews
 @Composable
-private fun LoginSheetContentPreview() {
-    MinoAndroidAppTheme {
-        Column {
-            LoginSheetPurpose.entries.forEach {
-                LoginSheetContent(purpose = it, onSocialLoginClick = {}, onDismissRequest = {})
-            }
-        }
-    }
+private fun LoginSheetCreateRoomPreview() {
+    LoginSheetPreviewFrame(purpose = LoginSheetPurpose.CreateRoom)
+}
+
+@Suppress("ComposeModifierMissing") // 프리뷰 함수는 modifier가 불필요
+@UiModePreviews
+@Composable
+private fun LoginSheetSignInOrSignUpPreview() {
+    LoginSheetPreviewFrame(purpose = LoginSheetPurpose.SignInOrSignUp)
+}
+
+@Suppress("ComposeModifierMissing") // 프리뷰 함수는 modifier가 불필요
+@UiModePreviews
+@Composable
+private fun LoginSheetAddMethodPreview() {
+    LoginSheetPreviewFrame(purpose = LoginSheetPurpose.AddMethod)
+}
+
+@Suppress("ComposeModifierMissing") // 프리뷰 함수는 modifier가 불필요
+@UiModePreviews
+@Composable
+private fun LoginSheetLoadingPreview() {
+    LoginSheetPreviewFrame(purpose = LoginSheetPurpose.SignInOrSignUp, loadingProvider = SocialProvider.Kakao)
+}
+
+@Suppress("ComposeModifierMissing") // 프리뷰 함수는 modifier가 불필요
+@UiModePreviews
+@Composable
+private fun LoginSheetFailurePreview() {
+    val snackbarHostState = remember { SnackbarHostState() }
+    LaunchedEffect(Unit) { snackbarHostState.showSnackbar("로그인하지 못했어요") }
+    LoginSheetPreviewFrame(purpose = LoginSheetPurpose.SignInOrSignUp, snackbarHostState = snackbarHostState)
 }

@@ -1,23 +1,18 @@
 package team.mino.core.data.network
 
-import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
-import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.HttpRequestData
 import io.ktor.http.ContentType
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.TextContent
-import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import team.mino.core.data.network.extension.convertDomainException
 import team.mino.core.data.network.service.UserApiService
 import team.mino.core.errorhandling.MinoDomainException
 
@@ -45,16 +40,7 @@ import team.mino.core.errorhandling.MinoDomainException
  * `MinoIdentityProofPlugin`의 헤더 첨부는 [IdentityProofAttachmentTest]가 소유하므로 여기서 다시 보지 않는다.
  */
 class UserApiServiceTest {
-    private fun service(engine: MockEngine): UserApiService =
-        UserApiService(
-            HttpClient(engine) {
-                expectSuccess = true
-                convertDomainException()
-                install(ContentNegotiation) {
-                    json(Json { ignoreUnknownKeys = true })
-                }
-            },
-        )
+    private fun service(engine: MockEngine): UserApiService = userApiService(engine)
 
     // region hasProfile — 등록 여부 게이트
 
@@ -241,8 +227,6 @@ class UserApiServiceTest {
         assertEquals(null, returned)
         assertEquals(401, thrown?.code)
     }
-
-    private fun errorBody(errorCode: String): String = """{"errorCode":"$errorCode","message":"메시지"}"""
 
     private companion object {
         /** `ProfileResponse`를 만족하지 않는 성공 본문. 게이트는 이것으로도 등록을 판정해야 한다. */
