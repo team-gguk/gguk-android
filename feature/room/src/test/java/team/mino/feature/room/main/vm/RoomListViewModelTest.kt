@@ -754,6 +754,31 @@ class RoomListViewModelTest {
             )
         }
 
+    /** [세션 계약 S-7] 저장 탭은 탭을 오가도 살아 있어, 다른 탭에서 로그인한 것을 스스로 알아야 한다. */
+    @Test
+    fun `계정이 바뀌면 열어 둔 상세와 이전 계정의 방과 핀을 버리고 다시 조회한다`() =
+        runTest {
+            givenGuestWithRooms()
+            roomPlacesRepository.givenPlaces(place(id = "pin-1"))
+            placeRepository.givenPlaceDetail(placeDetail(pinId = "pin-1", roomId = "personal"))
+            val viewModel = createViewModel()
+            placeDetailRequestHolder.request("pin-1", PlaceDetailEntryOrigin.NOTIFICATION)
+            advanceUntilIdle()
+            assertEquals("personal", viewModel.state.value.selectedRoomId)
+            assertEquals("pin-1", viewModel.state.value.selectedPinId)
+
+            roomPlacesRepository.givenPlaces()
+            roomRepository.givenRooms(room(id = "member-personal", isPersonal = true))
+            sessionRepository.state.value = MEMBER
+            advanceUntilIdle()
+
+            val state = viewModel.state.value
+            assertNull(state.selectedRoomId)
+            assertNull(state.selectedPinId)
+            assertEquals("member-personal", state.personalRoom?.id)
+            assertEquals(emptyList<Any>(), state.groupRooms + state.mapPins)
+        }
+
     /** [login EC-015] */
     @Test
     fun `로그인하는 사이 방이 없어졌으면 열지 않고 안내한다`() =

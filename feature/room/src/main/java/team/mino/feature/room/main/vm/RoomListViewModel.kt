@@ -10,10 +10,15 @@ import androidx.lifecycle.ViewModel
 import androidx.navigation.toRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import team.mino.core.common.android.architecture.MviContainer
 import team.mino.core.common.android.architecture.mviContainer
 import team.mino.core.common.android.extension.currentDeviceLocation
@@ -115,6 +120,44 @@ class RoomListViewModel @Inject constructor(
         openInitialRoom()
         observePlaceDetailRequests()
         observeRoomDetailRequests()
+        observeAccountChange()
+    }
+
+    /**
+     * 계정이 바뀌면 이전 계정의 방·장소와 열어 둔 상세를 버리고 다시 조회한다(세션 계약 S-7). 탭을 오가도 이
+     * ViewModel은 살아 있어, 두면 새 계정에 없는 방의 상세가 남는다.
+     *
+     * 로그인한 뒤 열 방([roomIdAfterLogin])은 남긴다 — 이 계정 변경이 끝난 뒤 [onLoginResult]가 연다.
+     */
+    private fun observeAccountChange() {
+        launchSafely {
+            sessionRepository
+                .observeState()
+                .filterIsInstance<SessionState.Active>()
+                .map { it.id }
+                .distinctUntilChanged()
+                .drop(1)
+                .collect {
+                    // 이전 계정으로 나간 요청의 응답이 새 계정의 목록에 섞이지 않게 한다.
+                    (roomPlacesJobs.values + roomMembersJobs.values).forEach { job -> job.cancel() }
+                    roomPlacesJobs.clear()
+                    roomMembersJobs.clear()
+                    placesByRoomId = emptyMap()
+                    updateState {
+                        copy(
+                            personalRoom = null,
+                            groupRooms = persistentListOf(),
+                            mapPins = persistentListOf(),
+                            showNudge = false,
+                            showGhostCard = false,
+                            selectedRoomId = null,
+                            selectedPinId = null,
+                            returnsToHomeOnClose = false,
+                        )
+                    }
+                    observeMyRooms()
+                }
+        }
     }
 
     /**
