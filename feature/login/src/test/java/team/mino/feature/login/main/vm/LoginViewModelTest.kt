@@ -451,6 +451,24 @@ class LoginViewModelTest {
         }
 
     @Test
+    fun `TS-038 UX-003 비회원 세션 발급이 1초를 넘으면 둘러보기 버튼에 진행을 보이고 실패하면 거둔다`() =
+        runTest(testDispatcher) {
+            val response = CompletableDeferred<Unit>()
+            val viewModel = createViewModel(FakeSessionRepository { response.await() })
+
+            viewModel.processIntent(LoginIntent.BrowseClicked)
+            advanceTimeBy(PROGRESS_DELAY_MILLIS - 1)
+            assertFalse(viewModel.state.value.isBrowseLoading)
+
+            advanceTimeBy(2)
+            assertTrue(viewModel.state.value.isBrowseLoading)
+            assertNull(viewModel.state.value.loadingProvider)
+
+            response.completeExceptionally(MinoDomainException.Network(IOException()))
+            assertFalse(viewModel.state.value.isBrowseLoading)
+        }
+
+    @Test
     fun `TS-029 UX-003 비회원이 로그인하면 1초를 넘을 때 옮기는 중임을 보이고 끝나면 거둔다`() =
         runTest(testDispatcher) {
             val response = CompletableDeferred<Unit>()

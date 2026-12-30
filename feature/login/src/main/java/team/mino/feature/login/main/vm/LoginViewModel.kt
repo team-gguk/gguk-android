@@ -53,7 +53,7 @@ internal class LoginViewModel @Inject constructor(
     /** 진행 중인 세션 발급. 응답을 기다리는 동안 온 탭은 무시한다. */
     private var browseJob: Job? = null
 
-    /** 로그인이 길어지면 진행 표시를 켜는 타이머. */
+    /** 로그인이나 세션 발급이 길어지면 진행 표시를 켜는 타이머. */
     private var progressJob: Job? = null
 
     // 프로필 확인만 다시 시도할 때 결과에 실을 값. 열렸을 때 이미 회원이었으면 초깃값 그대로다.
@@ -203,14 +203,19 @@ internal class LoginViewModel @Inject constructor(
         }
     }
 
+    /** 발급했으면 진행 표시를 켠 채 끝낸다. */
     private fun browse() {
         if (!canStart()) return
 
         updateState { copy(isInviteConfirmVisible = false, browseError = null) }
+        showProgressAfterDelay { copy(isBrowseLoading = true) }
         browseJob = launchSafely {
             runCatchingDomain { startGuestSession() }
                 .onSuccess { postSideEffect(LoginSideEffect.Finish) }
-                .onDomainFailure { updateState { copy(browseError = it) } }
+                .onDomainFailure { error ->
+                    hideProgress()
+                    updateState { copy(browseError = error) }
+                }
         }
     }
 
@@ -224,7 +229,7 @@ internal class LoginViewModel @Inject constructor(
 
     private fun hideProgress() {
         progressJob?.cancel()
-        updateState { copy(loadingProvider = null, isMigrating = false) }
+        updateState { copy(loadingProvider = null, isBrowseLoading = false, isMigrating = false) }
     }
 
     private suspend fun currentSessionType(): SessionType? =
