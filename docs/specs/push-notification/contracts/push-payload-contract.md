@@ -2,7 +2,7 @@
 
 **대상**: FR-006·FR-007·FR-009·FR-012·FR-013 — 수신한 메시지를 시스템 알림으로 표시하고 도착지를 정한다.
 
-**근거**: 사용자가 `/mino-plan` 실행 중 제공한 서버 설계 문서 캡처(2026-09-03). 배포된 OpenAPI 문서는 FCM data 페이로드 스키마를 신지 않으므로([research.md R-001](../research.md#r-001-fcm-메시지는-data-only-페이로드를-전제한다) 참고 — FCM 전송 자체가 REST가 아니라 별도 채널), 이 계약의 근거는 OpenAPI가 아니라 위 캡처다. **서버가 실제로 이 형태로 보내는지는 실기기·Firebase 콘솔 테스트 메시지로 재확인이 필요하다** — [quickstart.md](../quickstart.md) §2.
+**근거**: 사용자가 `/mino-plan` 실행 중 제공한 서버 설계 문서 캡처(2026-09-03). 배포된 OpenAPI 문서는 FCM data 페이로드 스키마를 신지 않으므로([research.md R-001](../research.md#r-001-fcm-메시지는-data-only-페이로드를-전제한다) 참고 — FCM 전송 자체가 REST가 아니라 별도 채널), 이 계약의 근거는 OpenAPI가 아니라 위 캡처다. 받는 사람을 가리키는 필드는 없다([research.md R-019](../research.md)). **서버가 실제로 이 형태로 보내는지는 실기기·Firebase 콘솔 테스트 메시지로 재확인이 필요하다** — [quickstart.md](../quickstart.md) §2.
 
 ---
 
@@ -72,10 +72,26 @@
 
 ## 3. 알림 표시 규칙과의 연결
 
-- `title`·`body`는 [SCR-007] 알림함 FR-004가 정한 6종 문구 그대로 온다(FR-007) — 앱이 조립하지 않고 그대로 `NotificationCompat.Builder`의 제목·본문에 싣는다.
+- 앱은 `title`·`body`를 받은 그대로 알림의 제목과 본문에 싣는다. spec FR-007은 제목에 유형 문구, 본문에 대상 이름을 두도록 정하는데, §2의 예시처럼 지금 서버는 대표 알림을 뺀 6종을 반대로 보낸다. 서버가 고칠 일이며 앱은 바꿔 끼우지 않는다.
 - `imageUrl`이 있으면 `NotificationCompat.BigPictureStyle`로 확장 이미지를 싣는다. 없으면 텍스트만(기본 스타일).
 - 채널은 하나(FR-008) — 유형별 분기 없이 모두 같은 채널 ID로 보낸다.
 
 ## 4. `type`이 이 표에 없을 때(EC-008)
 
 앱이 모르는 문자열이면 `ParsePushMessageUseCase`가 `PushMessage.type = null`을 반환하고, 호출자(`MinoFirebaseMessagingService`)는 알림을 표시하지 않고 조용히 반환한다 — `ResolvePushDestinationUseCase`를 호출하지 않는다.
+
+## 5. 업데이트 안내 (FR-021)
+
+서버가 구버전(1.0.0, 1.0.1)에 보내는 모양이다. 새 유형을 만들지 않고, 새 버전 앱에 더할 코드도 없다.
+
+```json
+{
+  "type": "NEARBY_PLACE_SUMMARY",
+  "title": "업데이트해 주세요",
+  "body": "2월 28일까지 업데이트하지 않으면 초기화됩니다"
+}
+```
+
+- 누르면 대표 알림과 같이 알림 탭 목록이 열린다. 알림함에는 남기지 않는다.
+- 이 유형을 빌려 쓰는 것과 대상을 고르는 방법은 서버의 확인이 필요하다(spec 4장).
+- 구버전은 본문을 기본 스타일로 그린다. 좁은 화면에서 본문이 잘리는지는 [quickstart.md](../quickstart.md) §4에서 확인한다.

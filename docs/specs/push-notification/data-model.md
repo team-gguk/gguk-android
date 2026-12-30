@@ -1,8 +1,6 @@
 # 데이터 모델: 푸시 알림 (Push Notification)
 
-**plan 버전**: 1.0.0 기준
-
-이 문서는 `core:domain`에 새로 추가되는 도메인 모델만 다룬다. 서버 응답 스키마(DTO)는 [`contracts/push-token-api.md`](contracts/push-token-api.md)·[`contracts/push-payload-contract.md`](contracts/push-payload-contract.md)가 소유한다.
+이 문서는 `core:domain`의 푸시 도메인 모델과 앱이 저장하는 토큰 상태(§5)를 다룬다. 서버 응답 스키마(DTO)는 [`contracts/push-token-api.md`](contracts/push-token-api.md)·[`contracts/push-payload-contract.md`](contracts/push-payload-contract.md)가 소유한다.
 
 ---
 
@@ -58,6 +56,7 @@ data class PushMessage(
 sealed interface PushDestination {
     data class PlaceDetail(val pinId: String) : PushDestination
     data class RoomDetail(val roomId: String) : PushDestination
+    data object SaveErrorGuide : PushDestination
     data object NotificationTab : PushDestination
 }
 ```
@@ -71,7 +70,7 @@ sealed interface PushDestination {
 | `NEARBY_PLACE` | `PlaceDetail(targetId)` | `NotificationTab` | FR-009, FR-013 |
 | `ROOM_MEMBER_JOINED` | `RoomDetail(targetId)` | `NotificationTab` | FR-009, FR-013 |
 | `ROOM_JOINED_SELF` | `RoomDetail(targetId)` | `NotificationTab` | FR-009, FR-013 |
-| `SAVE_FAILED` | — (`targetId` 없음이 정상) | `NotificationTab` | FR-009 |
+| `SAVE_FAILED` | — (`targetId` 없음이 정상) | `SaveErrorGuide`([R-022](research.md)) | FR-009, FR-013 |
 | `NEARBY_PLACE_SUMMARY` | — (`targetId` 없음이 정상) | `NotificationTab` | FR-012 |
 | `null`(모르는 유형) | — | 알림 자체를 표시하지 않는다(EC-008) — `ResolvePushDestinationUseCase`를 호출하지 않는다 | FR-013 |
 
@@ -83,11 +82,37 @@ sealed interface PushDestination {
 // core:domain/repository/PushRegistrationRepository.kt
 interface PushRegistrationRepository {
     /**
-     * 현재 등록 토큰을 조회해 서버에 등록한다. 실패는 삼키고 재시도하지 않는다 — FR-004,
-     * `PlaceRepository.recordAccess`와 같은 형태. `CancellationException`만 그대로 전파한다.
+     * 현재 등록 토큰을 조회해 서버에 등록한다. 세션이나 프로필이 없으면 아무것도 보내지 않는다(FR-001).
+     * 실패는 삼키고 재시도하지 않는다 — FR-004, `PlaceRepository.recordAccess`와 같은 형태.
      */
     suspend fun registerCurrentToken()
+
+    /** 끝난 세션이 쓰던 토큰을 버린다. 실패하면 다음 등록이 먼저 버린다. 꾹 서버에는 요청하지 않는다(FR-015). */
+    suspend fun discardToken()
 }
 ```
 
+두 함수 모두 `MinoDomainException`을 밖으로 내보내지 않고 `CancellationException`만 그대로 전파한다. 서로 겹쳐 돌지 않는다.
+
 서버 API 계약은 [`contracts/push-token-api.md`](contracts/push-token-api.md), 조회·등록을 묶는 구현 구조는 [research.md R-005](research.md#r-005-토큰-조회등록은-coredata에-기존-인증-제공자-패턴을-그대로-재사용한다)가 소유한다.
+
+---
+
+## 5. 등록 토큰의 상태 (`core:data` 내부)
+
+토큰 값은 저장하지 않는다. 공유 `DataStore<Preferences>`의 `push_token_state`에 상태만 적는다. 이유는 [research.md R-019](research.md)에 있다.
+
+| 값 | 뜻 |
+|---|---|
+| `IN_USE` | 어느 세션이 등록했거나 등록하려 했다. 값이 없을 때도 이것으로 본다 |
+| `DISCARD_PENDING` | 그 세션이 끝났다. 버리기 전에는 등록하지 않는다 |
+| `CLEAN` | 버렸다. 다음에 받는 토큰은 새 값이다 |
+
+| 계기 | 지금 값 | 하는 일 | 다음 값 |
+|---|---|---|---|
+| 세션이 `None`이 됨 | `CLEAN` | 없음 | `CLEAN` |
+| 세션이 `None`이 됨 | 그 밖 | `DISCARD_PENDING`을 적고 토큰을 지운다 | 성공 `CLEAN` / 실패 `DISCARD_PENDING` |
+| 등록 | `DISCARD_PENDING` | 토큰을 지운다. 실패하면 등록하지 않는다 | 성공하면 아래 줄로 / 실패 `DISCARD_PENDING` |
+| 등록 | `CLEAN`·`IN_USE` | `IN_USE`를 적고 서버에 보낸다 | `IN_USE` |
+
+비회원이 로그인하면 `None`을 지나지 않으므로 상태가 `IN_USE`로 남고 같은 토큰을 다시 등록한다.
