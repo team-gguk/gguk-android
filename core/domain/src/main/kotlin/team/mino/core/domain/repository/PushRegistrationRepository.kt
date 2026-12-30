@@ -8,9 +8,9 @@ package team.mino.core.domain.repository
  */
 interface PushRegistrationRepository {
     /**
-     * 현재 등록 토큰을 조회해 서버에 등록한다.
+     * 현재 등록 토큰을 조회해 서버에 등록한다. 세션이나 프로필이 없으면 아무것도 보내지 않는다(FR-001).
      *
-     * **`MinoDomainException`을 밖으로 내보내지 않는다.** 실패는 구현 안에서 삼키고 재시도하지 않는다 —
+     * **`MinoDomainException`과 기기 저장소의 `IOException`을 밖으로 내보내지 않는다.** 실패는 구현 안에서 삼키고 재시도하지 않는다 —
      * [PlaceRepository.recordAccess]와 같은 형태다(FR-004). 호출자는 결과를 확인하지 않아도 된다.
      *
      * **취소는 예외다.** `CancellationException`은 삼키지 않고 그대로 전파한다

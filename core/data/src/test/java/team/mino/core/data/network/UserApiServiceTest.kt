@@ -213,6 +213,42 @@ class UserApiServiceTest {
 
     // endregion
 
+    // region putPushToken — 푸시 토큰 등록
+
+    @Test
+    fun `putPushToken은 토큰과 플랫폼과 앱 버전을 함께 보낸다 (FR-017, TS-021)`() =
+        runTest {
+            var requested: HttpRequestData? = null
+            val engine = jsonEngine(PUSH_TOKEN_BODY) { requested = it }
+
+            service(engine).putPushToken(token = "fcm-token", platform = "android", appVersion = "1.1.0")
+
+            assertEquals(HttpMethod.Put, requested?.method)
+            assertEquals("$USERS_ME_PATH/push-token", requested?.url?.encodedPath)
+            assertEquals(
+                """{"token":"fcm-token","platform":"android","appVersion":"1.1.0"}""",
+                (requested?.body as TextContent).text,
+            )
+            assertEquals(ContentType.Application.Json, requested?.body?.contentType?.withoutParameters())
+        }
+
+    /** `"appVersion":null`이 아니라 필드 자체가 없어야 한다. `platform`은 그대로 남는다(토큰 API 계약 §1). */
+    @Test
+    fun `putPushToken은 앱 버전이 null이면 appVersion 필드를 보내지 않는다 (FR-017)`() =
+        runTest {
+            var requested: HttpRequestData? = null
+            val engine = jsonEngine(PUSH_TOKEN_BODY) { requested = it }
+
+            service(engine).putPushToken(token = "fcm-token", platform = "android", appVersion = null)
+
+            assertEquals(
+                """{"token":"fcm-token","platform":"android"}""",
+                (requested?.body as TextContent).text,
+            )
+        }
+
+    // endregion
+
     /** 401 본문에 대해 `hasProfile()`이 `false`를 돌려주지 않고 `Http(401)`을 그대로 던지는지. */
     private suspend fun assertHasProfileRethrows(engine: MockEngine) {
         var thrown: MinoDomainException.Http? = null
@@ -231,5 +267,7 @@ class UserApiServiceTest {
     private companion object {
         /** `ProfileResponse`를 만족하지 않는 성공 본문. 게이트는 이것으로도 등록을 판정해야 한다. */
         const val REGISTRATION_ONLY_BODY = """{"data":{"id":1}}"""
+
+        const val PUSH_TOKEN_BODY = """{"data":{"ok":true}}"""
     }
 }

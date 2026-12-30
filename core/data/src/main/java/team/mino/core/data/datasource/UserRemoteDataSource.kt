@@ -20,5 +20,6 @@ internal interface UserRemoteDataSource {
     suspend fun putPushToken(
         token: String,
         platform: String,
+        appVersion: String?,
     )
 }
