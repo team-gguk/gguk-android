@@ -270,8 +270,8 @@ internal class HomeViewModel
         }
 
         /**
-         * 로그인했으면 처음부터 다시 조회해 누른 방을 연다. 새 계정으로 로그인하면 세션 id가 그대로라
-         * [observeAccount]가 움직이지 않으므로 여기서 직접 [restart]한다.
+         * 로그인했으면 처음부터 다시 조회해 누른 방을 연다. 계정이 바뀌어 [observeAccount]가 이미 다시
+         * 조회했더라도, 그때는 누른 방을 몰랐으므로 여기서 한 번 더 [restart]한다.
          */
         private fun onLoginResult(isLoggedIn: Boolean) {
             val roomId = roomIdAfterLogin
