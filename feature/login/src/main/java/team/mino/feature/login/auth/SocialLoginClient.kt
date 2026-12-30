@@ -4,6 +4,7 @@ import android.app.Activity
 import android.util.Log
 import kotlinx.coroutines.CancellationException
 import team.mino.core.common.ui.component.login.SocialProvider
+import timber.log.Timber
 import java.io.IOException
 import javax.inject.Inject
 
@@ -49,14 +50,12 @@ internal class SocialLoginClientImpl @Inject constructor(
         } catch (e: Exception) {
             // SDK가 던지는 예외의 종류는 문서로 약속돼 있지 않다. 어떤 것이든 앱을 죽이지 않고 로그인 실패로 끝낸다.
             // (`docs/adr/2026-12-29-social-login-broad-catch-exception.md`).
-            Log.w(TAG, "$provider 로그인 실패", e)
-            SocialLoginOutcome.Failed(isNetwork = e.isNetworkFailure())
+            val isNetwork = e.isNetworkFailure()
+            // 운영 앱은 WARN부터 Crashlytics에 남긴다. 키·서명 설정 오류만 보이도록 연결 실패는 남기지 않는다.
+            Timber.log(if (isNetwork) Log.INFO else Log.WARN, e, "$provider 로그인 실패")
+            SocialLoginOutcome.Failed(isNetwork = isNetwork)
         }
 
     private fun Throwable.isNetworkFailure(): Boolean =
         GoogleLoginClient.isNetworkFailure(this) || generateSequence(this) { it.cause }.any { it is IOException }
-
-    private companion object {
-        const val TAG = "SocialLoginClient"
-    }
 }

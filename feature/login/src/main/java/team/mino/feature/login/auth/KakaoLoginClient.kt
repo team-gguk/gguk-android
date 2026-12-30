@@ -1,6 +1,7 @@
 package team.mino.feature.login.auth
 
 import android.app.Activity
+import com.kakao.sdk.auth.TokenManagerProvider
 import com.kakao.sdk.auth.model.OAuthToken
 import com.kakao.sdk.common.model.AuthError
 import com.kakao.sdk.common.model.AuthErrorCause
@@ -21,9 +22,12 @@ internal class KakaoLoginClient @Inject constructor() {
         if (BuildConfig.KAKAO_NATIVE_APP_KEY.isEmpty()) return SocialLoginOutcome.Failed(isNetwork = false)
 
         return try {
-            // OpenID Connect가 꺼져 있으면 로그인에 성공해도 ID 토큰이 없다.
-            login(activity).idToken?.let(SocialLoginOutcome::Success)
-                ?: SocialLoginOutcome.Failed(isNetwork = false)
+            val token = login(activity)
+            // 앱이 쓰는 것은 ID 토큰뿐이라, SDK가 저장한 카카오 토큰은 기기에 남기지 않는다.
+            TokenManagerProvider.instance.manager.clear()
+            SocialLoginOutcome.Success(
+                checkNotNull(token.idToken) { "카카오 ID 토큰이 없다. 콘솔에서 OpenID Connect가 꺼져 있는지 확인한다" },
+            )
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

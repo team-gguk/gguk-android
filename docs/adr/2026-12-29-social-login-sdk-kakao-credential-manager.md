@@ -26,6 +26,7 @@
 ## 결과
 
 - 두 SDK 모두 Activity를 요구한다. 로그인 UI를 어디에 둘지는 [로그인 Activity ADR](2026-12-29-login-sheet-in-transparent-activity.md)이 정한다.
+- 카카오 SDK가 저장하는 access·refresh 토큰은 ID 토큰을 꺼낸 뒤 바로 지운다. 카카오 API를 부르게 되면 이 방침을 다시 정한다.
 - 카카오 콘솔에서 OpenID Connect를 켜야 한다. 꺼져 있으면 인증에 성공해도 ID 토큰이 없어 로그인 실패로 끝난다.
 - `KAKAO_NATIVE_APP_KEY_QA`·`KAKAO_NATIVE_APP_KEY_PROD`(카카오는 패키지명마다 키를 따로 쓴다)와 `GOOGLE_WEB_CLIENT_ID`가 빌드에 필요하다. 없어도 빌드는 되고 해당 로그인만 실패한다.
 - nonce는 보내지 않는다. 로그인 API에 받을 자리가 없다.

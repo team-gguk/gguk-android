@@ -28,14 +28,11 @@ internal class GoogleLoginClient @Inject constructor() {
                 return SocialLoginOutcome.Cancelled
             }
 
-        return if (
+        check(
             credential is CustomCredential &&
-            credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
-        ) {
-            SocialLoginOutcome.Success(GoogleIdTokenCredential.createFrom(credential.data).idToken)
-        } else {
-            SocialLoginOutcome.Failed(isNetwork = false)
-        }
+                credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL,
+        ) { "구글 ID 토큰이 아닌 자격 증명을 받았다: ${credential.type}" }
+        return SocialLoginOutcome.Success(GoogleIdTokenCredential.createFrom(credential.data).idToken)
     }
 
     companion object {
