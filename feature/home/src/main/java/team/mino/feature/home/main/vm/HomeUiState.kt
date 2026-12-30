@@ -21,7 +21,7 @@ import team.mino.feature.home.main.model.SavePickerState
  * @property phase 카드 자리에 무엇이 놓이는지. 상단(방 뱃지·인사 문구·정렬 칩)은 어느 값에서도 남는다.
  * @property room 지금 보고 있는 방. 첫 덱을 받기 전이라 아직 정해지지 않았으면 `null`이다.
  * @property rooms 방 시트가 늘어놓을 방 목록(spec FR-018). 순회 판정용 목록과 같은 값이지만 **시트가 그리는
- *  것**이라 상태로도 올라온다 — 홈에 머무는 동안 다시 받지 않으므로 첫 조회 뒤 바뀌지 않는다.
+ *  것**이라 상태로도 올라온다 — 계정이 바뀌지 않는 한 다시 받지 않으므로 첫 조회 뒤 바뀌지 않는다.
  * @property sort 방이 바뀌면 선언 순서상 첫 정렬로 되돌아간다(spec FR-013).
  * @property cards 남은 카드. 최상단이 첫 원소이며, 넘긴 카드는 여기서 덜어낸다.
  * @property isTransitioning 전환 애니메이션이 도는 중. 참인 동안 스와이프 의도는 큐에 쌓지 않고 버린다

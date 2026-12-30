@@ -9,14 +9,19 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import dagger.hilt.android.AndroidEntryPoint
 import team.mino.core.designsystem.theme.MinoAndroidAppTheme
+import team.mino.core.navigation.activity.launcher.EXTRA_LOGIN_ENTRY
+import team.mino.core.navigation.activity.launcher.EXTRA_LOGIN_HAS_INVITE
 import team.mino.core.navigation.activity.launcher.EXTRA_MAIN_ROOM_ID
 import team.mino.core.navigation.activity.launcher.EXTRA_ONBOARDING_INVITE_CODE
 import team.mino.core.navigation.activity.launcher.EXTRA_PUSH_DESTINATION_ID
 import team.mino.core.navigation.activity.launcher.EXTRA_PUSH_DESTINATION_TYPE
+import team.mino.core.navigation.activity.launcher.LOGIN_ENTRY_START
 import team.mino.core.navigation.activity.launcher.LoginLauncher
 import team.mino.core.navigation.activity.launcher.MainLauncher
 import team.mino.core.navigation.activity.launcher.OnboardingLauncher
+import team.mino.core.navigation.deeplink.EXTRA_SPLASH_SKIP_MINIMUM_EXPOSURE
 import team.mino.core.navigation.entry.MainEntryGate
+import team.mino.core.navigation.entry.SessionFreeActivity
 import javax.inject.Inject
 
 /**
@@ -29,19 +34,21 @@ import javax.inject.Inject
  *
  * **App Links(SYS-010) 진입 인자.** `gguk.org/r/{code}`로 열렸으면 `intent.data`가 그 URI이고
  * [inviteCode]는 마지막 경로 세그먼트다 — 일반 런처 진입은 `intent.data`가 애초에 없어 자연히 `null`이다.
- * 이 값의 해석(미리보기·참여)은 여기서 하지 않는다: 기존 유저는 [SplashShell]의 시작 Intent에 실어
+ * 이 값의 해석(미리보기·참여)은 여기서 하지 않는다: 온보딩을 마친 회원은 [SplashShell]의 시작 Intent에 실어
  * `SplashViewModel`이 자동 참여하고, 신규 유저는 온보딩의 프로필 저장 시점까지 그대로 들고 가야 하므로
  * [onNavigateToOnboarding]에서만 [EXTRA_ONBOARDING_INVITE_CODE]로 넘긴다.
  *
  * 메인·초대방·온보딩 전환은 `withFinish = true`다 — 스플래시로 되돌아올 수 있으면 판정이 끝난 뒤 다시
  * 대기 화면이 뜬다. 종료된 Activity는 결과를 받을 수 없어 `resultLauncher`와 함께 쓰지 않는다.
  *
- * **로그인만 예외다.** 세션이 없으면 로그인 화면을 결과 받는 형태로 열고 스플래시는 그 아래 남는다 —
+ * **로그인만 예외다.** 세션이 없거나 초대로 온 비회원이면 로그인 화면을 결과 받는 형태로 열고 스플래시는 그 아래 남는다 —
  * 로그인 뒤의 행선지(온보딩·메인·초대방)와 게이트·푸시 extra·초대 코드 전달을 이 한 자리가 그대로
  * 이어 맡기 위해서다. 세션 없이 돌아오면(뒤로가기) 앱을 닫는다.
  */
 @AndroidEntryPoint
-class SplashActivity : ComponentActivity() {
+class SplashActivity :
+    ComponentActivity(),
+    SessionFreeActivity {
     @Inject
     lateinit var mainLauncher: MainLauncher
 
@@ -63,7 +70,7 @@ class SplashActivity : ComponentActivity() {
      *
      * 로그인 화면이 떠 있는 채 초대 링크로 다시 들어오면 새 스플래시·로그인이 그 위에 쌓인다. 비우지 않으면
      * 아래 남은 예전 로그인 화면이 세션이 생긴 뒤에도 뒤로가기로 다시 보이고, 거기서 누르면 전환이 한 번 더
-     * 나간다. 로그인을 거치지 않은 진입(푸시 우회·기존 유저의 초대 링크)은 지금 태스크를 그대로 둔다.
+     * 나간다. 로그인을 거치지 않은 진입(푸시 우회·회원의 초대 링크)은 지금 태스크를 그대로 둔다.
      * 로그인 화면 아래에서 프로세스가 죽어도 남도록 상태로 저장한다.
      */
     private var clearTaskOnExit = false
@@ -74,12 +81,14 @@ class SplashActivity : ComponentActivity() {
         clearTaskOnExit = savedInstanceState?.getBoolean(KEY_CLEAR_TASK_ON_EXIT) ?: false
 
         val inviteCode = intent.data?.lastPathSegment
+        val skipsMinimumExposure = intent.getBooleanExtra(EXTRA_SPLASH_SKIP_MINIMUM_EXPOSURE, false)
 
         enableEdgeToEdge()
         setContent {
             MinoAndroidAppTheme {
                 SplashShell(
                     inviteCode = inviteCode,
+                    skipsMinimumExposure = skipsMinimumExposure,
                     onNavigateToMain = { navigateToMain() },
                     onNavigateToInvitedRoom = { roomId -> navigateToMain(invitedRoomId = roomId) },
                     // 온보딩 갈래는 푸시 extra를 버리고 게이트도 켜지 않는다 — 온보딩을 마친 뒤 Main으로 갈 때
@@ -94,7 +103,10 @@ class SplashActivity : ComponentActivity() {
                     },
                     onNavigateToLogin = {
                         clearTaskOnExit = true
-                        loginLauncher.launch(this, resultLauncher = it)
+                        loginLauncher.launch(this, resultLauncher = it) {
+                            putExtra(EXTRA_LOGIN_ENTRY, LOGIN_ENTRY_START)
+                            putExtra(EXTRA_LOGIN_HAS_INVITE, inviteCode != null)
+                        }
                     },
                     onLoginCanceled = ::finish,
                     modifier = Modifier.fillMaxSize(),

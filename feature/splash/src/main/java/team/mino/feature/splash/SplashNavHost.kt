@@ -19,6 +19,7 @@ import team.mino.feature.splash.main.screen.SplashRoute
 internal fun SplashNavHost(
     navController: NavHostController,
     inviteCode: String?,
+    skipsMinimumExposure: Boolean,
     onNavigateToMain: () -> Unit,
     onNavigateToInvitedRoom: (String) -> Unit,
     onNavigateToOnboarding: () -> Unit,
@@ -34,6 +35,7 @@ internal fun SplashNavHost(
         screen<SplashMain> {
             SplashRoute(
                 inviteCode = inviteCode,
+                skipsMinimumExposure = skipsMinimumExposure,
                 onNavigateToMain = onNavigateToMain,
                 onNavigateToInvitedRoom = onNavigateToInvitedRoom,
                 onNavigateToOnboarding = onNavigateToOnboarding,

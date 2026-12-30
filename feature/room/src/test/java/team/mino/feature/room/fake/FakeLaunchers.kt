@@ -3,6 +3,7 @@ package team.mino.feature.room.fake
 import android.app.Activity
 import android.content.Intent
 import androidx.activity.result.ActivityResultLauncher
+import team.mino.core.navigation.activity.launcher.LoginLauncher
 import team.mino.core.navigation.activity.launcher.RoomFormLauncher
 
 /**
@@ -12,6 +13,16 @@ import team.mino.core.navigation.activity.launcher.RoomFormLauncher
  * 이 더블은 어떤 테스트에서도 실제로 호출되지 않는다 — 생성자를 만족시키기 위한 자리다.
  */
 internal class FakeRoomFormLauncher : RoomFormLauncher {
+    override fun launch(
+        activity: Activity,
+        resultLauncher: ActivityResultLauncher<Intent>?,
+        withFinish: Boolean,
+        intentBuilder: (Intent.() -> Intent)?,
+    ) = Unit
+}
+
+/** [FakeRoomFormLauncher]와 같은 자리채움. */
+internal class FakeLoginLauncher : LoginLauncher {
     override fun launch(
         activity: Activity,
         resultLauncher: ActivityResultLauncher<Intent>?,

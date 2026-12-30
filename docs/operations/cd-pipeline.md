@@ -52,10 +52,15 @@ fastlane/             Appfile · Fastfile (internal·promote 레인)
 | `KEYSTORE_PROD_B64` | `keystore/prod.jks`의 base64 | ② |
 | `GOOGLE_SERVICES_JSON_B64` | `app/google-services.json`의 base64 | ①② |
 | `MAPS_API_KEY` | Maps SDK API 키 (원문, `local.properties`의 값과 동일) | ①② |
+| `KAKAO_NATIVE_APP_KEY_QA` | QA 앱(`com.mino.gguk.qa`)의 카카오 네이티브 앱 키 (원문, `local.properties`의 값과 동일) | ① |
+| `KAKAO_NATIVE_APP_KEY_PROD` | 운영 앱(`com.mino.gguk`)의 카카오 네이티브 앱 키 (원문, `local.properties`의 값과 동일) | ② |
+| `GOOGLE_WEB_CLIENT_ID` | 구글 로그인용 웹 클라이언트 ID (원문, `local.properties`의 값과 동일) | ①② |
 | `PLAY_SERVICE_ACCOUNT_JSON` | Play 업로드용 서비스계정 JSON (원문) | ②③ |
 | `DISCORD_WEBHOOK_URL` | 배포 알림 webhook | ①②③ |
 
 > base64 시크릿 등록 예: `base64 -i <파일> | pbcopy` 후 웹에 붙여넣거나, `base64 -i <파일> | gh secret set <시크릿명>`
+
+로그인 키 두 개는 없어도 빌드되고 해당 소셜 로그인만 실패한다. 콘솔 설정은 [로그인 검증 절차](../specs/login/quickstart.md) §1을 따른다.
 
 `google-services.json`은 `.gitignore` 대상이라 레포에 없고, `:app`이 google-services 플러그인을 적용하므로 파일이 없으면 Gradle 빌드가 중단된다. Gradle 빌드를 돌리지 않는 ③이 제외인 이유다. 파일 하나에 `com.mino.gguk`·`com.mino.gguk.qa` 두 패키지가 모두 들어 있어 flavor별 분리는 하지 않는다.
 

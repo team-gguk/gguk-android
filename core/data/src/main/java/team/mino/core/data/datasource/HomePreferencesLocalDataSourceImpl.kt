@@ -25,6 +25,10 @@ internal class HomePreferencesLocalDataSourceImpl @Inject constructor(
         dataStore.edit { preferences -> preferences[LAST_ROOM_ID_KEY] = roomId }
     }
 
+    override suspend fun clearLastRoomId() {
+        dataStore.edit { preferences -> preferences.remove(LAST_ROOM_ID_KEY) }
+    }
+
     override suspend fun isGuideDismissed(): Boolean = dataStore.data.first()[GUIDE_DISMISSED_KEY] ?: false
 
     override suspend fun dismissGuide() {

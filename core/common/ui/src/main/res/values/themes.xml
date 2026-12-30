@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!--
+      아래 화면을 남긴 채 뜨는 Activity의 테마(공유 수신, 로그인, 방 만들기).
+      창은 아무것도 그리지 않는다. 시트의 딤이나 화면의 불투명 배경은 Compose가 그린다.
+    -->
+    <style name="Theme.Mino.Transparent" parent="android:Theme.Material.Light.NoActionBar">
+        <!-- 창을 불투명으로 취급하지 않아, 아래 화면이 뒤에 계속 그려진다 -->
+        <item name="android:windowIsTranslucent">true</item>
+        <!-- 부모 테마가 물려주는 불투명 배경을 지운다 -->
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <!-- 창 전환 애니메이션을 없애 진입·종료 흔적을 남기지 않는다 -->
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
+</resources>

@@ -2,7 +2,7 @@ package team.mino.core.domain.repository
 
 interface ProfileRegistrationRepository {
     /**
-     * 현재 익명 세션에 등록된 프로필이 있는지 돌려준다. 프로필의 값을 **채우지는** 않는다 — 값은
+     * 현재 세션에 등록된 프로필이 있는지 돌려준다. 프로필의 값을 **채우지는** 않는다 — 값은
      * [ProfileRepository]가 소유한다.
      *
      * 다만 **미등록으로 판정하면 캐시된 프로필을 비운다.** 서버가 모르는 세션의 캐시는 정의상 맞지 않는 값이라

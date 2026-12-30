@@ -40,6 +40,7 @@ private fun ProfileScreenInitialPreview() {
             state = ProfileUiState(entryPoint = ProfileEntryPoint.Onboarding),
             onIntent = {},
             onBackClick = {},
+            onLoginClick = {},
         )
     }
 }
@@ -53,6 +54,7 @@ private fun ProfileScreenFilledPreview() {
             state = filledState(entryPoint = ProfileEntryPoint.Onboarding),
             onIntent = {},
             onBackClick = {},
+            onLoginClick = {},
         )
     }
 }
@@ -75,6 +77,7 @@ private fun ProfileScreenNicknameErrorPreview() {
             ),
             onIntent = {},
             onBackClick = {},
+            onLoginClick = {},
         )
     }
 }
@@ -88,6 +91,7 @@ private fun ProfileScreenSavingPreview() {
             state = filledState(entryPoint = ProfileEntryPoint.Onboarding).copy(isSaving = true),
             onIntent = {},
             onBackClick = {},
+            onLoginClick = {},
         )
     }
 }
@@ -101,6 +105,7 @@ private fun ProfileScreenMyPageEntryPreview() {
             state = entryPointComparisonState(entryPoint = ProfileEntryPoint.MyPage),
             onIntent = {},
             onBackClick = {},
+            onLoginClick = {},
         )
     }
 }
@@ -114,6 +119,21 @@ private fun ProfileScreenOnboardingEntryPreview() {
             state = entryPointComparisonState(entryPoint = ProfileEntryPoint.Onboarding),
             onIntent = {},
             onBackClick = {},
+            onLoginClick = {},
+        )
+    }
+}
+
+/** 둘러보기로 온보딩 중인 비회원. 아바타 그리드 아래에 로그인 버튼이 놓인다. */
+@UiModePreviews
+@Composable
+private fun ProfileScreenOnboardingGuestPreview() {
+    ProfileScreenPreviewContainer {
+        ProfileScreen(
+            state = ProfileUiState(entryPoint = ProfileEntryPoint.Onboarding, isGuest = true),
+            onIntent = {},
+            onBackClick = {},
+            onLoginClick = {},
         )
     }
 }

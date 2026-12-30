@@ -3,6 +3,7 @@ package team.mino.feature.onboarding.flow.vm
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -21,7 +22,12 @@ import org.junit.Test
 import team.mino.core.domain.model.InvitationPreview
 import team.mino.core.domain.model.OnboardingProgress
 import team.mino.core.domain.model.OnboardingStep
+import team.mino.core.domain.model.SessionEndReason
+import team.mino.core.domain.model.SessionState
+import team.mino.core.domain.model.SessionType
+import team.mino.core.domain.model.SocialCredential
 import team.mino.core.domain.repository.RoomInvitationRepository
+import team.mino.core.domain.repository.SessionRepository
 import team.mino.core.domain.usecase.JoinRoomByInviteCodeUseCase
 import team.mino.core.domain.usecase.ResolveOnboardingStepUseCase
 import team.mino.feature.onboarding.fake.FakeOnboardingProgressRepository
@@ -52,6 +58,7 @@ class OnboardingFlowViewModelTest {
     private val progressRepository = FakeOnboardingProgressRepository()
     private val resolveOnboardingStep = ResolveOnboardingStepUseCase()
     private val roomInvitationRepository = FakeRoomInvitationRepository()
+    private val sessionRepository = FakeSessionRepository()
 
     @Before
     fun setUp() {
@@ -264,6 +271,73 @@ class OnboardingFlowViewModelTest {
             assertEquals(listOf(Call.SetCurrentStep(OnboardingStep.ROOM_FORM)), progressRepository.calls)
         }
 
+    /** 비회원은 초대 코드를 쓰지 않고, 공동방 만들기·친구 초대 없이 튜토리얼로 간다(login FR-011). */
+    @Test
+    fun `비회원이 프로필을 저장하면 초대에 참여하지 않고 튜토리얼로 간다`() =
+        runTest {
+            sessionRepository.type = SessionType.GUEST
+            val fixture = startedAt(OnboardingStep.PROFILE, pendingInviteCode = INVITE_CODE)
+
+            fixture.viewModel.processIntent(OnboardingFlowIntent.ProfileSaved)
+
+            assertEquals(OnboardingStep.TUTORIAL, fixture.step)
+            assertNull(fixture.viewModel.state.value.invitedRoomId)
+            assertEquals(listOf(OnboardingFlowSideEffect.NavigateToTutorial), fixture.effects)
+            assertTrue(roomInvitationRepository.previewedCodes.isEmpty())
+            assertEquals(listOf(Call.SetCurrentStep(OnboardingStep.TUTORIAL)), progressRepository.calls)
+        }
+
+    /** 비회원으로 시작했어도 프로필 화면에서 로그인한 뒤 저장하면 들고 있던 초대를 쓴다(login TS-022). */
+    @Test
+    fun `비회원으로 시작해 로그인한 뒤 프로필을 저장하면 초대받은 방에 참여한다`() =
+        runTest {
+            sessionRepository.type = SessionType.GUEST
+            roomInvitationRepository.previewRoomId = ROOM_ID
+            val fixture = startedAt(OnboardingStep.PROFILE, pendingInviteCode = INVITE_CODE)
+
+            sessionRepository.type = SessionType.MEMBER
+            fixture.viewModel.processIntent(OnboardingFlowIntent.ProfileSaved)
+
+            assertEquals(ROOM_ID, fixture.viewModel.state.value.invitedRoomId)
+            assertEquals(listOf(OnboardingFlowSideEffect.NavigateToTutorial), fixture.effects)
+        }
+
+    @Test
+    fun `프로필이 있는 계정으로 로그인하면 완료를 기록하고 홈으로 간다`() =
+        runTest {
+            val fixture = startedAt(OnboardingStep.PROFILE)
+
+            fixture.viewModel.processIntent(OnboardingFlowIntent.ProfileSignedIn)
+
+            assertEquals(listOf(OnboardingFlowSideEffect.NavigateToHome), fixture.effects)
+            assertEquals(listOf(Call.MarkCompleted), progressRepository.calls)
+        }
+
+    @Test
+    fun `초대를 들고 프로필이 있는 계정으로 로그인하면 참여한 방으로 간다`() =
+        runTest {
+            roomInvitationRepository.previewRoomId = ROOM_ID
+            val fixture = startedAt(OnboardingStep.PROFILE, pendingInviteCode = INVITE_CODE)
+
+            fixture.viewModel.processIntent(OnboardingFlowIntent.ProfileSignedIn)
+
+            assertEquals(listOf(ROOM_ID to INVITE_CODE), roomInvitationRepository.joinedRooms)
+            assertEquals(listOf(OnboardingFlowSideEffect.NavigateToHomeWithRoom(ROOM_ID)), fixture.effects)
+            assertEquals(listOf(Call.MarkCompleted), progressRepository.calls)
+        }
+
+    @Test
+    fun `로그인한 뒤 초대 참여가 실패하면 홈으로 간다`() =
+        runTest {
+            roomInvitationRepository.previewFailure = IllegalStateException("만료된 코드")
+            val fixture = startedAt(OnboardingStep.PROFILE, pendingInviteCode = INVITE_CODE)
+
+            fixture.viewModel.processIntent(OnboardingFlowIntent.ProfileSignedIn)
+
+            assertEquals(listOf(OnboardingFlowSideEffect.NavigateToHome), fixture.effects)
+            assertEquals(listOf(Call.MarkCompleted), progressRepository.calls)
+        }
+
     // endregion
 
     // region ROOM_FORM — 표 3~5행
@@ -408,6 +482,20 @@ class OnboardingFlowViewModelTest {
             assertTrue(progressRepository.calls.isEmpty())
         }
 
+    /** 비회원에게 폼을 다시 열면 곧바로 닫혀 끝없이 되풀이된다. */
+    @Test
+    fun `비회원의 공동방 폼이 취소되면 폼을 다시 열지 않고 튜토리얼로 간다`() =
+        runTest {
+            sessionRepository.type = SessionType.GUEST
+            val fixture = startedAt(OnboardingStep.ROOM_FORM)
+
+            fixture.viewModel.processIntent(OnboardingFlowIntent.RoomFormCanceled)
+
+            assertEquals(OnboardingStep.TUTORIAL, fixture.step)
+            assertEquals(listOf(OnboardingFlowSideEffect.NavigateToTutorial), fixture.effects)
+            assertEquals(listOf(Call.SetCurrentStep(OnboardingStep.TUTORIAL)), progressRepository.calls)
+        }
+
     // endregion
 
     // region INVITE — 표 6행: InviteClosed · setCurrentStep(TUTORIAL) · TUTORIAL · NavigateToTutorial
@@ -526,6 +614,7 @@ class OnboardingFlowViewModelTest {
             val fixture = startedAt(OnboardingStep.TUTORIAL)
 
             fixture.viewModel.processIntent(OnboardingFlowIntent.ProfileSaved)
+            fixture.viewModel.processIntent(OnboardingFlowIntent.ProfileSignedIn)
             fixture.viewModel.processIntent(OnboardingFlowIntent.RoomCreated(ROOM_ID))
             fixture.viewModel.processIntent(OnboardingFlowIntent.RoomFormSkipped)
             fixture.viewModel.processIntent(OnboardingFlowIntent.RoomFormCanceled)
@@ -543,6 +632,7 @@ class OnboardingFlowViewModelTest {
             onboardingProgressRepository = progressRepository,
             resolveOnboardingStep = resolveOnboardingStep,
             joinRoomByInviteCode = JoinRoomByInviteCodeUseCase(roomInvitationRepository),
+            sessionRepository = sessionRepository,
         )
 
     /**
@@ -611,6 +701,27 @@ class OnboardingFlowViewModelTest {
         ) {
             joinedRooms += roomId to inviteCode
         }
+    }
+
+    /** 온보딩은 세션의 종류만 읽는다. 다른 함수를 부르면 터진다. */
+    private class FakeSessionRepository : SessionRepository {
+        var type: SessionType = SessionType.MEMBER
+
+        override suspend fun currentState(): SessionState = SessionState.Active(type = type, id = "session-1")
+
+        override fun observeState(): Flow<SessionState> = error("unused")
+
+        override suspend fun startGuestSession(): Unit = error("unused")
+
+        override suspend fun resumeLegacySession(): Unit = error("unused")
+
+        override suspend fun login(credential: SocialCredential): Unit = error("unused")
+
+        override suspend fun logout(): Unit = error("unused")
+
+        override suspend fun withdraw(): Unit = error("unused")
+
+        override suspend fun consumeEndReason(): SessionEndReason? = error("unused")
     }
 
     private companion object {

@@ -1,11 +1,17 @@
 package team.mino.feature.home.main.vm
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.job
 import team.mino.core.common.android.architecture.MviContainer
 import team.mino.core.common.android.architecture.mviContainer
 import team.mino.core.common.android.extension.launchSafely
@@ -16,9 +22,12 @@ import team.mino.core.domain.model.DeckSort
 import team.mino.core.domain.model.NextDeck
 import team.mino.core.domain.model.RoomSummary
 import team.mino.core.domain.model.RoomType
+import team.mino.core.domain.model.SessionState
+import team.mino.core.domain.model.SessionType
 import team.mino.core.domain.repository.HomeDeckRepository
 import team.mino.core.domain.repository.HomePreferencesRepository
 import team.mino.core.domain.repository.PlaceRepository
+import team.mino.core.domain.repository.SessionRepository
 import team.mino.core.domain.usecase.ResolveNextDeckUseCase
 import team.mino.core.domain.usecase.ResolveRoomEntryDeckUseCase
 import team.mino.core.errorhandling.DomainErrorEmitter
@@ -26,6 +35,7 @@ import team.mino.core.errorhandling.MinoDomainException
 import team.mino.core.errorhandling.domainErrorEmitter
 import team.mino.core.errorhandling.onDomainFailure
 import team.mino.core.errorhandling.runCatchingDomain
+import team.mino.core.navigation.activity.launcher.LoginLauncher
 import team.mino.feature.home.main.model.HomePhase
 import team.mino.feature.home.main.model.HomeTooltip
 import team.mino.feature.home.main.model.SavePickerState
@@ -49,23 +59,26 @@ import kotlin.time.Duration.Companion.seconds
  * 쓰이는 것([exhausted]·[previewedDecks])은 필드에 둔다 — 그 값들은 어느 픽셀에도 대응하지 않는다.
  * 둘 다 홈에 머무는 동안만 살아 있고 기기에 저장하지 않는다(`research.md` R-004).
  *
- * [rooms]만 양쪽에 있다 — 순회 판정이 쓰면서 방 시트도 그린다. 첫 조회 뒤 바뀌지 않으므로 그 지점에서
+ * [rooms]만 양쪽에 있다 — 순회 판정이 쓰면서 방 시트도 그린다. 계정이 바뀌기 전에는 첫 조회 뒤 바뀌지 않으므로 그 지점에서
  * 한 번 상태로 옮기고, 이후 판정은 계속 필드를 읽는다.
  */
 @HiltViewModel
 internal class HomeViewModel
     @Inject
     constructor(
+        private val savedStateHandle: SavedStateHandle,
         private val homeDeckRepository: HomeDeckRepository,
         private val homePreferencesRepository: HomePreferencesRepository,
         private val resolveNextDeck: ResolveNextDeckUseCase,
         private val placeRepository: PlaceRepository,
         private val resolveRoomEntryDeck: ResolveRoomEntryDeckUseCase,
+        private val sessionRepository: SessionRepository,
+        val loginLauncher: LoginLauncher,
     ) :
     ViewModel(),
         MviContainer<HomeUiState, HomeSideEffect> by mviContainer(HomeUiState()),
         DomainErrorEmitter by domainErrorEmitter() {
-        /** 순회 대상 방 목록. 홈에 머무는 동안 다시 받지 않는다 — 받아 오는 사이 순서가 바뀌면 전환 대상이 뒤바뀐다. */
+        /** 순회 대상 방 목록. 계정이 바뀌지 않는 한 홈에 머무는 동안 다시 받지 않는다 — 받아 오는 사이 순서가 바뀌면 전환 대상이 뒤바뀐다. */
         private var rooms: List<RoomSummary> = emptyList()
 
         /** 다 본 덱과 **빈 덱**. 빈 덱을 같이 담는 것이 EC-009·EC-013을 예외 분기 없이 흡수하는 지점이다. */
@@ -93,17 +106,30 @@ internal class HomeViewModel
 
         private var tooltipJob: Job? = null
 
+        /** [restart]가 진행 중인 작업을 끊을 때 남겨 두는 계정 구독. */
+        private var accountObserver: Job? = null
+
+        /**
+         * 로그인을 기다리는 방. 값이 있는 동안에는 로그인 화면을 또 열지 않는다.
+         *
+         * 로그인 화면이 떠 있는 채 프로세스가 죽어도 결과를 이어받도록, 화면을 연 뒤에는 [SavedStateHandle]에도
+         * 남긴다([onLoginOpened]). 열기 전에 남기면 열리지 않은 로그인을 되살아난 화면이 계속 기다린다.
+         */
+        private var roomIdAfterLogin: String? = savedStateHandle[KEY_ROOM_ID_AFTER_LOGIN]
+
         init {
-            start()
+            observeAccount()
         }
 
         fun processIntent(intent: HomeIntent) {
             // 가이드는 phase와 직교하므로 어느 화면에서든 여기서 먼저 막힌다(FR-019, EC-016).
             // 막는 것은 사용자 조작이다 — 권한 다이얼로그 응답은 시스템이 돌려주는 것이라 버리면 덱을 받을
-            // 차례가 영영 오지 않는다(EC-009).
+            // 차례가 영영 오지 않는다(EC-009). 로그인 화면을 열고 돌아온 결과도 같다.
             if (state.value.isGuideVisible &&
                 intent != HomeIntent.DismissGuide &&
-                intent !is HomeIntent.LocationPermissionResult
+                intent !is HomeIntent.LocationPermissionResult &&
+                intent != HomeIntent.LoginOpened &&
+                intent !is HomeIntent.LoginResult
             ) {
                 return
             }
@@ -125,7 +151,44 @@ internal class HomeViewModel
                 HomeIntent.DismissRoomSheet -> dismissRoomSheet()
                 HomeIntent.DismissGuide -> dismissGuide()
                 is HomeIntent.LocationPermissionResult -> onLocationPermissionResult(intent.location)
+                HomeIntent.LoginOpened -> onLoginOpened()
+                is HomeIntent.LoginResult -> onLoginResult(intent.isLoggedIn)
             }
+        }
+
+        /**
+         * 최초 조회와 계정이 바뀐 뒤의 재조회가 같은 경로다. 세션이 없으면 조회하지 않는다
+         * (`docs/specs/anonymous-auth-session/contracts/session-repository.md` S-7).
+         */
+        private fun observeAccount() =
+            launchSafely {
+                accountObserver = coroutineContext.job
+                sessionRepository
+                    .observeState()
+                    .filterIsInstance<SessionState.Active>()
+                    .map { it.id }
+                    .distinctUntilChanged()
+                    .collect { restart() }
+            }
+
+        private fun restart() {
+            // 이전 계정으로 나간 요청의 응답이 새 계정의 화면을 덮지 않게 한다.
+            viewModelScope.coroutineContext.job.children
+                .filter { it != accountObserver }
+                .forEach { it.cancel() }
+            discardAccountData()
+            start()
+        }
+
+        /** [grantedLocation]은 계정이 아니라 기기의 값이라 남긴다. */
+        private fun discardAccountData() {
+            rooms = emptyList()
+            exhausted.clear()
+            previewedDecks.clear()
+            roomAwaitingLocation = null
+            onLocationDeckExhausted = ::advance
+            hasShownCard = false
+            updateState { HomeUiState() }
         }
 
         /**
@@ -133,16 +196,25 @@ internal class HomeViewModel
          *
          * 저장은 **바뀌었을 때만** 한다. 들어올 때마다 같은 값을 다시 쓰면 무엇이 사용자의 방 변경이었는지
          * 기록에서 구별되지 않는다.
+         *
+         * 로그인하기 전에 누른 방이 있으면 그 방이 먼저다([openRequestedRoom]).
          */
         private fun start() =
             launchSafely {
                 val guideDismissed = homePreferencesRepository.isGuideDismissed()
                 updateState { copy(isGuideVisible = !guideDismissed) }
 
-                rooms = getRoomSummaries() ?: return@launchSafely
+                val loadedRooms = getRoomSummaries()
+                if (loadedRooms == null) {
+                    savedStateHandle.remove<String>(KEY_ROOM_ID_TO_OPEN)
+                    return@launchSafely
+                }
+                rooms = loadedRooms
                 // 순회 판정은 위 필드가 하고, 방 시트가 그릴 목록만 상태로 함께 올린다(FR-018).
                 val listedRooms = rooms.toImmutableList()
                 updateState { copy(rooms = listedRooms) }
+
+                if (openRequestedRoom()) return@launchSafely
 
                 val lastRoomId = homePreferencesRepository.getLastRoomId()
                 val startRoom =
@@ -158,6 +230,58 @@ internal class HomeViewModel
                 updateState { copy(room = startRoom) }
                 openDeck(startRoom, DeckSort.GGUK_PICK)
             }
+
+        /**
+         * 로그인하기 전에 누른 방을 연다(login spec FR-024). 그 방이 없어졌으면 안내만 하고 `false`를 돌려줘
+         * 평소의 시작 방으로 간다(login spec EC-015).
+         *
+         * 요청은 다 연 뒤에 지운다. 여는 도중 계정 변경이 도착해 [restart]가 이 작업을 끊어도 다음 조회가 이어받는다.
+         */
+        private suspend fun openRequestedRoom(): Boolean {
+            val roomId: String = savedStateHandle[KEY_ROOM_ID_TO_OPEN] ?: return false
+            val room = rooms.firstOrNull { it.id == roomId }
+            if (room == null) {
+                postSideEffect(HomeSideEffect.RoomUnavailable)
+            } else {
+                // 다른 방을 거치지 않고 바로 들어가므로, 이 방만 비었는지 모든 방이 비었는지를 목록으로 가른다(EC-011).
+                hasShownCard = rooms.any { it.placeCount > 0 }
+                homePreferencesRepository.setLastRoomId(room.id)
+                enterRoom(room)
+            }
+            savedStateHandle.remove<String>(KEY_ROOM_ID_TO_OPEN)
+            return room != null
+        }
+
+        /** 비회원에게는 개인방만 연다(login spec FR-023). */
+        private suspend fun requiresLogin(room: RoomSummary): Boolean {
+            if (room.type == RoomType.PERSONAL) return false
+            val session = sessionRepository.currentState()
+            return session !is SessionState.Active || session.type != SessionType.MEMBER
+        }
+
+        private suspend fun requestLogin(roomId: String) {
+            if (roomIdAfterLogin != null) return
+            roomIdAfterLogin = roomId
+            postSideEffect(HomeSideEffect.NavigateToLogin)
+        }
+
+        private fun onLoginOpened() {
+            savedStateHandle[KEY_ROOM_ID_AFTER_LOGIN] = roomIdAfterLogin
+        }
+
+        /**
+         * 로그인했으면 처음부터 다시 조회해 누른 방을 연다. 계정이 바뀌어 [observeAccount]가 이미 다시
+         * 조회했더라도, 그때는 누른 방을 몰랐으므로 여기서 한 번 더 [restart]한다.
+         */
+        private fun onLoginResult(isLoggedIn: Boolean) {
+            val roomId = roomIdAfterLogin
+            roomIdAfterLogin = null
+            savedStateHandle.remove<String>(KEY_ROOM_ID_AFTER_LOGIN)
+            if (!isLoggedIn || roomId == null) return
+
+            savedStateHandle[KEY_ROOM_ID_TO_OPEN] = roomId
+            restart()
+        }
 
         /**
          * 좌→우 넘김. **서버를 부르지 않는다** — 넘김은 화면 안에서 끝나는 「카드 열람 확인」이다(FR-023, TS-035).
@@ -232,9 +356,19 @@ internal class HomeViewModel
          * **[PlaceRepository]가 주입돼 있어도 [PlaceRepository.recordAccess]는 부르지 않는다.** 그 의존은
          * `다른 방 저장`의 [PlaceRepository.duplicatePin] 때문에 있는 것이지 기록 때문이 아니다 — R-019가
          * 처음 세울 때는 기록도 이 경로였으나 spec 4.0.0이 소유를 [SCR-006]으로 넘겼다.
+         *
+         * 비회원이 공동방의 카드를 누르면 상세로 보내지 않는다. 방 탭으로 넘어간 뒤에 막으면 로그인을 취소했을 때
+         * 홈이 아니라 방 탭에 남는다(login spec FR-025).
          */
         private fun openPlaceDetail(pinId: String) =
-            launchSafely { postSideEffect(HomeSideEffect.NavigateToPlaceDetail(pinId)) }
+            launchSafely {
+                val room = state.value.room
+                if (room != null && requiresLogin(room)) {
+                    requestLogin(room.id)
+                } else {
+                    postSideEffect(HomeSideEffect.NavigateToPlaceDetail(pinId))
+                }
+            }
 
         /**
          * 정렬 칩 직접 선택(FR-010, TS-020·021).
@@ -304,14 +438,20 @@ internal class HomeViewModel
          *
          * [ResolveRoomEntryDeckUseCase]로 그 방 안에서만 다음 칸을 고른다 — [advance]로 넘기면 그 방이
          * 소진일 때 다른 방으로 튕긴다.
+         *
+         * 비회원이 공동방을 고르면 시트도 덱도 그대로 두고 로그인으로 보낸다(login spec FR-023). 보던 방이어도 같다.
          */
         private fun selectRoom(roomId: String) {
             val room = rooms.firstOrNull { it.id == roomId } ?: return
-            if (room.id == state.value.room?.id) {
-                updateState { copy(isRoomSheetOpen = false) }
-                return
-            }
             launchSafely {
+                if (requiresLogin(room)) {
+                    requestLogin(room.id)
+                    return@launchSafely
+                }
+                if (room.id == state.value.room?.id) {
+                    updateState { copy(isRoomSheetOpen = false) }
+                    return@launchSafely
+                }
                 homePreferencesRepository.setLastRoomId(room.id)
                 enterRoom(room)
             }
@@ -578,5 +718,11 @@ internal class HomeViewModel
 
             /** 툴팁 노출 시간(FR-015·016). */
             val TOOLTIP_DURATION = 3.seconds
+
+            /** 로그인 화면의 결과를 기다리는 방. */
+            const val KEY_ROOM_ID_AFTER_LOGIN = "room_id_after_login"
+
+            /** 로그인을 마쳐 다음 조회가 끝나면 열 방. */
+            const val KEY_ROOM_ID_TO_OPEN = "room_id_to_open"
         }
     }

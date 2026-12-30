@@ -1,5 +1,6 @@
 package team.mino.feature.home.main.vm
 
+import androidx.lifecycle.SavedStateHandle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.toList
@@ -30,7 +31,9 @@ import team.mino.core.domain.usecase.ResolveNextDeckUseCase
 import team.mino.core.domain.usecase.ResolveRoomEntryDeckUseCase
 import team.mino.feature.home.fake.FakeHomeDeckRepository
 import team.mino.feature.home.fake.FakeHomePreferencesRepository
+import team.mino.feature.home.fake.FakeLoginLauncher
 import team.mino.feature.home.fake.FakePlaceRepository
+import team.mino.feature.home.fake.FakeSessionRepository
 import team.mino.feature.home.main.model.HomePhase
 import team.mino.feature.home.main.model.HomeTooltip
 
@@ -66,6 +69,7 @@ class HomeViewModelTransitionTest {
     private val deckRepository = FakeHomeDeckRepository()
     private val preferencesRepository = FakeHomePreferencesRepository()
     private val placeRepository = FakePlaceRepository()
+    private val sessionRepository = FakeSessionRepository()
 
     @Before
     fun setUp() {
@@ -526,11 +530,14 @@ class HomeViewModelTransitionTest {
 
     private fun createViewModel(): HomeViewModel =
         HomeViewModel(
+            savedStateHandle = SavedStateHandle(),
             homeDeckRepository = deckRepository,
             homePreferencesRepository = preferencesRepository,
             placeRepository = placeRepository,
             resolveNextDeck = ResolveNextDeckUseCase(),
             resolveRoomEntryDeck = ResolveRoomEntryDeckUseCase(),
+            sessionRepository = sessionRepository,
+            loginLauncher = FakeLoginLauncher(),
         )
 
     /**

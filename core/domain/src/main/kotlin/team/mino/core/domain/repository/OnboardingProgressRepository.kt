@@ -44,7 +44,13 @@ interface OnboardingProgressRepository {
     suspend fun setInvitedRoomId(roomId: String)
 
     /**
-     * 온보딩 완료를 기록한다. 되돌리는 함수는 두지 않는다.
+     * 온보딩 완료를 기록한다.
      */
     suspend fun markCompleted()
+
+    /**
+     * 진행 상태를 모두 지워 처음 설치한 때로 되돌린다. 프로필이 없는 계정으로 바뀌었을 때, 이전 계정이
+     * 남긴 스텝과 방에서 이어 가지 않게 하려고 부른다.
+     */
+    suspend fun reset()
 }

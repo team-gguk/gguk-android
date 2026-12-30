@@ -10,9 +10,15 @@ import androidx.lifecycle.ViewModel
 import androidx.navigation.toRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import team.mino.core.common.android.architecture.MviContainer
 import team.mino.core.common.android.architecture.mviContainer
 import team.mino.core.common.android.extension.currentDeviceLocation
@@ -25,13 +31,18 @@ import team.mino.core.domain.model.PlaceCategoryFilter
 import team.mino.core.domain.model.Room
 import team.mino.core.domain.model.RoomListSortOption
 import team.mino.core.domain.model.RoomMemberSummary
+import team.mino.core.domain.model.SessionState
+import team.mino.core.domain.model.SessionType
 import team.mino.core.domain.repository.PlaceRepository
 import team.mino.core.domain.repository.RoomPlacesRepository
 import team.mino.core.domain.repository.RoomPreferencesRepository
 import team.mino.core.domain.repository.RoomRepository
-import team.mino.core.domain.usecase.EnsureAnonymousSessionUseCase
+import team.mino.core.domain.repository.SessionRepository
+import team.mino.core.errorhandling.DomainErrorEmitter
+import team.mino.core.errorhandling.domainErrorEmitter
 import team.mino.core.errorhandling.onDomainFailure
 import team.mino.core.errorhandling.runCatchingDomain
+import team.mino.core.navigation.activity.launcher.LoginLauncher
 import team.mino.core.navigation.activity.launcher.RoomFormLauncher
 import team.mino.core.navigation.entry.PlaceDetailEntryOrigin
 import team.mino.core.navigation.entry.PlaceDetailRequestHolder
@@ -58,23 +69,20 @@ import kotlin.time.Instant
  */
 @HiltViewModel
 class RoomListViewModel @Inject constructor(
-    savedStateHandle: SavedStateHandle,
+    private val savedStateHandle: SavedStateHandle,
     @param:ApplicationContext private val context: Context,
     private val roomRepository: RoomRepository,
     private val roomPlacesRepository: RoomPlacesRepository,
     private val roomPreferencesRepository: RoomPreferencesRepository,
-    private val ensureAnonymousSessionUseCase: EnsureAnonymousSessionUseCase,
     private val placeRepository: PlaceRepository,
+    private val sessionRepository: SessionRepository,
     private val placeDetailRequestHolder: PlaceDetailRequestHolder,
     private val roomDetailRequestHolder: RoomDetailRequestHolder,
     val roomFormLauncher: RoomFormLauncher,
+    val loginLauncher: LoginLauncher,
 ) : ViewModel(),
-    // 초대 딥링크(SYS-010)로 특정 방 상세부터 시작해야 하면 시작 라우트가 그 roomId를 싣고 온다 —
-    // 방 카드를 눌러 여는 것과 같은 로컬 상태 전환이라 selectedRoomId의 초기값으로 복원한다
-    // (`RoomNavigation.kt`의 `RoomMain.initialRoomId` KDoc).
-    MviContainer<RoomListUiState, RoomListSideEffect> by mviContainer(
-        RoomListUiState(selectedRoomId = savedStateHandle.toRoute<RoomMain>().initialRoomId),
-    ) {
+    MviContainer<RoomListUiState, RoomListSideEffect> by mviContainer(RoomListUiState()),
+    DomainErrorEmitter by domainErrorEmitter() {
     /** 방마다 조회한 장소. 방 목록이 바뀌어도 이미 받아 둔 장소는 유지하려고 상태 밖에 둔다. */
     private var placesByRoomId: Map<String, List<Place>> = emptyMap()
 
@@ -99,10 +107,136 @@ class RoomListViewModel @Inject constructor(
      */
     private var lastScreenEnteredAtElapsedRealtime: Long? = null
 
+    /**
+     * 로그인한 뒤 열 방. 값이 있는 동안에는 로그인 화면을 또 열지 않는다.
+     *
+     * 로그인 화면이 떠 있는 채 프로세스가 죽어도 결과를 이어받도록, 화면을 연 뒤에는 [SavedStateHandle]에도
+     * 남긴다([onLoginOpened]).
+     */
+    private var roomIdAfterLogin: String? = savedStateHandle[KEY_ROOM_ID_AFTER_LOGIN]
+
     init {
         observeMyRooms()
+        openInitialRoom()
         observePlaceDetailRequests()
         observeRoomDetailRequests()
+        observeAccountChange()
+    }
+
+    /**
+     * 계정이 바뀌면 이전 계정의 방·장소와 열어 둔 상세를 버리고 다시 조회한다(세션 계약 S-7). 탭을 오가도 이
+     * ViewModel은 살아 있어, 두면 새 계정에 없는 방의 상세가 남는다.
+     *
+     * 로그인한 뒤 열 방([roomIdAfterLogin])은 남긴다 — 이 계정 변경이 끝난 뒤 [onLoginResult]가 연다.
+     */
+    private fun observeAccountChange() {
+        launchSafely {
+            sessionRepository
+                .observeState()
+                .filterIsInstance<SessionState.Active>()
+                .map { it.id }
+                .distinctUntilChanged()
+                .drop(1)
+                .collect {
+                    // 이전 계정으로 나간 요청의 응답이 새 계정의 목록에 섞이지 않게 한다.
+                    (roomPlacesJobs.values + roomMembersJobs.values).forEach { job -> job.cancel() }
+                    roomPlacesJobs.clear()
+                    roomMembersJobs.clear()
+                    placesByRoomId = emptyMap()
+                    updateState {
+                        copy(
+                            personalRoom = null,
+                            groupRooms = persistentListOf(),
+                            mapPins = persistentListOf(),
+                            showNudge = false,
+                            showGhostCard = false,
+                            selectedRoomId = null,
+                            selectedPinId = null,
+                            returnsToHomeOnClose = false,
+                        )
+                    }
+                    observeMyRooms()
+                }
+        }
+    }
+
+    /**
+     * 초대 딥링크(SYS-010)로 특정 방 상세부터 시작해야 하면 시작 라우트가 그 roomId를 싣고 온다
+     * ([RoomMain.initialRoomId]). 이 인자는 화면이 되살아날 때도 그대로 남아 있어, 로그인 화면을 연 적이
+     * 있으면 다시 읽지 않는다.
+     */
+    private fun openInitialRoom() {
+        if (savedStateHandle[KEY_LOGIN_OPENED] ?: false) return
+        val roomId = savedStateHandle.toRoute<RoomMain>().initialRoomId ?: return
+        launchSafely { openRoom(roomId) { copy(selectedRoomId = roomId) } }
+    }
+
+    /**
+     * 방을 여는 모든 경로가 지나는 자리. 비회원이 공동방을 열려 하면 [open]을 적용하지 않고 로그인으로
+     * 보낸다(login spec FR-023).
+     */
+    private suspend fun openRoom(
+        roomId: String,
+        open: RoomListUiState.() -> RoomListUiState,
+    ) {
+        runCatchingDomain { requiresLogin(roomId) }
+            .onSuccess { requiresLogin ->
+                if (requiresLogin) {
+                    requestLogin(roomId)
+                } else {
+                    updateState(open)
+                    refreshMapPins()
+                }
+            }.onDomainFailure(::emitDomainError)
+    }
+
+    /** 비회원에게는 개인방으로 확인된 방만 연다. 방 목록을 받기 전에 온 요청이면 목록을 조회해 확인한다. */
+    private suspend fun requiresLogin(roomId: String): Boolean {
+        if (state.value.personalRoom?.id == roomId) return false
+        val session = sessionRepository.currentState()
+        if (session is SessionState.Active && session.type == SessionType.MEMBER) return false
+        if (state.value.groupRooms.any { it.id == roomId }) return true
+        return roomRepository.observeMyRooms().first().none { it.id == roomId && it.isPersonal }
+    }
+
+    private suspend fun requestLogin(roomId: String) {
+        if (roomIdAfterLogin != null) return
+        roomIdAfterLogin = roomId
+        postSideEffect(RoomListSideEffect.NavigateToLogin)
+    }
+
+    private fun onLoginOpened() {
+        savedStateHandle[KEY_ROOM_ID_AFTER_LOGIN] = roomIdAfterLogin
+        savedStateHandle[KEY_LOGIN_OPENED] = true
+    }
+
+    /**
+     * 로그인했으면 방 목록을 다시 받아 누른 방을 연다(login spec FR-024). 그 사이 방이 없어졌으면 홈으로
+     * 보내고 안내한다(EC-015).
+     *
+     * [observeMyRooms]를 쓰지 않는 것은 돌아오면서 함께 오는 [onScreenEntered]가 그 조회를 취소하기 때문이다.
+     */
+    private fun onLoginResult(isLoggedIn: Boolean) {
+        val roomId = roomIdAfterLogin
+        roomIdAfterLogin = null
+        savedStateHandle.remove<String>(KEY_ROOM_ID_AFTER_LOGIN)
+        if (!isLoggedIn || roomId == null) return
+
+        launchSafely {
+            runCatchingDomain { roomRepository.observeMyRooms().first() }
+                .onSuccess { rooms ->
+                    val exists = rooms.any { it.id == roomId }
+                    updateState {
+                        copy(
+                            selectedRoomId = roomId.takeIf { exists },
+                            selectedPinId = null,
+                            returnsToHomeOnClose = false,
+                        )
+                    }
+                    onRoomsUpdated(rooms)
+                    if (!exists) postSideEffect(RoomListSideEffect.RoomUnavailable)
+                }.onDomainFailure(::emitDomainError)
+        }
     }
 
     /**
@@ -130,7 +264,7 @@ class RoomListViewModel @Inject constructor(
      * 다른 자리(알림 탭·푸시 딥링크)가 남긴 방 상세 요청을 받아 연다
      * (`docs/specs/push-notification/contracts/push-deeplink-contract.md` §6).
      *
-     * [observePlaceDetailRequests]와 대칭이지만 **방을 다시 조회하지 않는다** — [observeMyRooms]가 이미
+     * [observePlaceDetailRequests]와 대칭이지만 **방 상세를 조회하지 않는다** — [observeMyRooms]가 이미
      * 관찰 중인 방 목록에 그 `roomId`가 있으면 방 상세가 그 데이터를 그대로 그린다. 방이 목록에 없거나
      * 접근할 수 없는 경우는 이 화면 자신의 규칙에 맡긴다(같은 spec EC-010). 진입 출처도 싣지 않는다 —
      * 방 상세의 [나가기]는 진입 경로에 따라 갈리지 않는다(`research.md` D8).
@@ -144,7 +278,7 @@ class RoomListViewModel @Inject constructor(
                 .filterNotNull()
                 .collect { roomId ->
                     roomDetailRequestHolder.consume()
-                    updateState { copy(selectedRoomId = roomId) }
+                    openRoom(roomId) { copy(selectedRoomId = roomId) }
                 }
         }
     }
@@ -181,14 +315,13 @@ class RoomListViewModel @Inject constructor(
         placeDetailRequestHolder.consume()
         runCatchingDomain { placeRepository.getPlaceDetail(pinId) }
             .onSuccess { detail ->
-                updateState {
+                openRoom(detail.roomId) {
                     copy(
                         selectedRoomId = detail.roomId,
                         selectedPinId = pinId,
                         returnsToHomeOnClose = origin == PlaceDetailEntryOrigin.HOME,
                     ).movingCameraTo(detail.location)
                 }
-                refreshMapPins()
             }.onDomainFailure {
                 // 삼킨다는 것이 이 경로의 계약이므로, 결과를 버리는 대신 빈 소비로 드러낸다
                 // (`docs/conventions/error_handling.md` §7-4).
@@ -210,14 +343,6 @@ class RoomListViewModel @Inject constructor(
      * `init` 직후 첫 `OnScreenEntered`가 한 번 더 부르는 중복은 무해하다(전부 1회성 조회라 구독이
      * 쌓이지 않는다).
      *
-     * `ensureAnonymousSessionUseCase()`를 먼저 기다리는 이유: 앱을 콜드 스타트하면 이 `init`이 익명
-     * 로그인이 끝나기도 전에 실행돼 `observeMyRooms()`의 첫 요청이 신원 증명 없이 나가 실패했다
-     * (`MinoIdentityProofPlugin`). 이 실패는 `launchSafely`의 `CoroutineExceptionHandler`가 잡아
-     * "알 수 없는 오류"로만 보여주고 재시도하지 않아, 그 뒤로 목록 구독 자체가 영영 멈췄다. 진입 화면이
-     * 세션 확보를 전담하는 게 맞지만(`docs/adr/2026-08-22-session-retry-owned-by-caller.md`) 그
-     * 화면이 아직 없어, 이 레이스를 막을 다른 호출자가 없다. `ensureSession()`은 멱등이라(같은 문서)
-     * 이미 확보된 세션에서는 즉시 반환된다 — 매 호출마다 비용이 들지 않는다.
-     *
      * **재호출 전에 이전 구독을 취소한다**(issue #300). `ON_RESUME`이 짧은 간격으로 여러 번 발생하는
      * 경우(예: 위치 권한이 거부된 채로 [onScreenEntered]가 반복 실행되는 상황) 취소 없이 매번 새
      * 코루틴을 띄우면 `/rooms`·`/pins`·`/members` 호출이 이전 호출 위에 계속 쌓여 기하급수적으로
@@ -226,7 +351,6 @@ class RoomListViewModel @Inject constructor(
     private fun observeMyRooms() {
         observeMyRoomsJob?.cancel()
         observeMyRoomsJob = launchSafely {
-            ensureAnonymousSessionUseCase()
             roomRepository.observeMyRooms().collect { rooms -> onRoomsUpdated(rooms) }
         }
     }
@@ -344,6 +468,8 @@ class RoomListViewModel @Inject constructor(
 
             RoomListIntent.OnAddRoomClick -> onAddRoomClick()
             is RoomListIntent.OnRoomFormResult -> onRoomFormResult(intent.createdRoomId)
+            RoomListIntent.OnLoginOpened -> onLoginOpened()
+            is RoomListIntent.OnLoginResult -> onLoginResult(intent.isLoggedIn)
 
             // [FR-008][FR-009] Ghost Card·Nudge의 [공동방 만들기]는 [+] 버튼(OnAddRoomClick)과 같은
             // 전환 결정을 낸다 — NavigateToRoomForm을 재사용한다(T046과 동일 SideEffect).
@@ -502,8 +628,7 @@ class RoomListViewModel @Inject constructor(
      * Navigation 목적지 전환이 아니다, `RoomNavigation.kt` KDoc 참고).
      */
     private fun onRoomCardClick(roomId: String) {
-        updateState { copy(selectedRoomId = roomId) }
-        refreshMapPins()
+        launchSafely { openRoom(roomId) { copy(selectedRoomId = roomId) } }
     }
 
     /**
@@ -539,14 +664,23 @@ class RoomListViewModel @Inject constructor(
      * **[RoomListUiState.returnsToHomeOnClose]를 내린다.** 저장 탭 안 진입은 홈 예외의 대상이 아니며
      * (FR-009), 홈에서 연 상세가 떠 있는 채로 지도 마커를 눌러 다른 장소로 옮겨간 경우에 그 플래그가
      * 따라붙는 것도 막는다 — 사용자는 이미 저장 탭 안에서 장소를 직접 고른 것이다.
+     *
+     * 리스트의 지도에는 모든 방의 핀이 함께 있어, 비회원이 공동방의 핀을 누른 것도 [openRoom]이 막는다.
+     * 방 상세가 열려 있으면 이미 열어도 되는 방 안이다.
      */
     private fun onPlaceSelected(pinId: String) {
         val location = placeLocationOf(pinId)
-        updateState {
+        val open: RoomListUiState.() -> RoomListUiState = {
             val selected = copy(selectedPinId = pinId, returnsToHomeOnClose = false)
             if (location == null) selected else selected.movingCameraTo(location)
         }
-        refreshMapPins()
+        val roomId = if (state.value.selectedRoomId == null) roomIdOf(pinId) else null
+        if (roomId == null) {
+            updateState(open)
+            refreshMapPins()
+        } else {
+            launchSafely { openRoom(roomId, open) }
+        }
     }
 
     /**
@@ -593,9 +727,13 @@ class RoomListViewModel @Inject constructor(
         pinId: String,
         roomId: String,
     ) {
-        updateState { copy(selectedPinId = pinId, selectedRoomId = roomId, returnsToHomeOnClose = false) }
-        refreshMapPins()
+        launchSafely {
+            openRoom(roomId) { copy(selectedPinId = pinId, selectedRoomId = roomId, returnsToHomeOnClose = false) }
+        }
     }
+
+    private fun roomIdOf(pinId: String): String? =
+        placesByRoomId.entries.firstOrNull { (_, places) -> places.any { it.id == pinId } }?.key
 
     private fun placeLocationOf(pinId: String): GeoPoint? =
         placesByRoomId.values
@@ -654,6 +792,9 @@ class RoomListViewModel @Inject constructor(
 
         /** [onScreenEntered] 디바운스 폭 — issue #300 실기기 재현 시 관측된 반복 간격(수십 ms)보다 넉넉히 크게 잡는다. */
         const val SCREEN_ENTERED_DEBOUNCE_MILLIS = 500L
+
+        const val KEY_ROOM_ID_AFTER_LOGIN = "room_id_after_login"
+        const val KEY_LOGIN_OPENED = "login_opened"
     }
 }
 

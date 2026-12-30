@@ -23,4 +23,10 @@ sealed interface RoomListSideEffect : SideEffect {
      * 두면 구성 변경 때 다시 소비돼, 사용자가 저장 탭으로 돌아올 때마다 홈으로 튕긴다.
      */
     data object NavigateToHome : RoomListSideEffect
+
+    /** 비회원이 공동방을 열려 했다. 로그인 화면을 `legacy_room` 맥락으로 연다. */
+    data object NavigateToLogin : RoomListSideEffect
+
+    /** 로그인하는 사이 열려던 방이 없어졌다. 홈으로 보내고 안내한다. */
+    data object RoomUnavailable : RoomListSideEffect
 }

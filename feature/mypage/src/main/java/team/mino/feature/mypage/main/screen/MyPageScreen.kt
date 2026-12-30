@@ -16,16 +16,19 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import team.mino.core.common.ui.component.login.LoginSheet
-import team.mino.core.common.ui.component.login.LoginSheetPurpose
+import team.mino.core.common.ui.component.login.SocialProvider
+import team.mino.core.common.ui.scaffold.LocalSnackbarHostState
+import team.mino.core.common.ui.scaffold.MinoScaffold
 import team.mino.core.designsystem.component.button.ButtonSize
 import team.mino.core.designsystem.component.button.MinoButton
 import team.mino.core.designsystem.component.dialog.MinoDialog
@@ -39,12 +42,14 @@ import team.mino.core.designsystem.theme.MinoAndroidAppTheme
 import team.mino.core.designsystem.theme.MinoAndroidTheme
 import team.mino.core.designsystem.util.modifier.clickable.rippleSingleClickable
 import team.mino.core.designsystem.util.preview.UiModePreviews
+import team.mino.core.domain.model.LoginAccountKind
 import team.mino.core.domain.model.PermissionType
 import team.mino.core.domain.model.ProfileAvatar
 import team.mino.feature.mypage.R
 import team.mino.feature.mypage.main.model.image
 import team.mino.feature.mypage.main.vm.MyPageIntent
 import team.mino.feature.mypage.main.vm.MyPageUiState
+import team.mino.feature.mypage.nameRes
 
 @Composable
 internal fun MyPageScreen(
@@ -158,14 +163,6 @@ internal fun MyPageScreen(
             }
         }
         Spacer(modifier = Modifier.height(MyPageScreenTokens.SectionSpacing))
-    }
-
-    if (state.isLoginSheetVisible) {
-        LoginSheet(
-            purpose = LoginSheetPurpose.SignInOrSignUp,
-            onSocialLoginClick = { onIntent(MyPageIntent.OnSocialLoginClick(it)) },
-            onDismissRequest = { onIntent(MyPageIntent.OnLoginSheetDismissed) },
-        )
     }
 
     val dialogTarget = state.permissionSettingsDialogTarget
@@ -386,4 +383,50 @@ private fun MyPageScreenMemberPreview() {
     MinoAndroidAppTheme {
         MyPageScreen(state = MyPageUiState(nickname = "홍길동", isMember = true), onIntent = {})
     }
+}
+
+// 스낵바는 셸이 그리므로 실제와 같이 MinoScaffold에 얹는다.
+@Composable
+private fun MyPageScreenSignedInPreviewFrame(
+    accountKind: LoginAccountKind,
+    modifier: Modifier = Modifier,
+) {
+    MinoAndroidAppTheme {
+        MinoScaffold(modifier = modifier) { innerPadding ->
+            val snackbarHostState = LocalSnackbarHostState.current
+            val message = stringResource(
+                accountKind.signedInMessageRes,
+                stringResource(SocialProvider.Kakao.nameRes),
+            )
+            LaunchedEffect(message) {
+                snackbarHostState.showSnackbar(message, duration = SnackbarDuration.Indefinite)
+            }
+            MyPageScreen(
+                state = MyPageUiState(nickname = "홍길동", isMember = true),
+                onIntent = {},
+                modifier = Modifier.padding(innerPadding),
+            )
+        }
+    }
+}
+
+@Suppress("ComposeModifierMissing") // 프리뷰 함수는 modifier가 불필요
+@UiModePreviews
+@Composable
+private fun MyPageScreenSignedInNewAccountPreview() {
+    MyPageScreenSignedInPreviewFrame(accountKind = LoginAccountKind.NEW)
+}
+
+@Suppress("ComposeModifierMissing") // 프리뷰 함수는 modifier가 불필요
+@UiModePreviews
+@Composable
+private fun MyPageScreenSignedInExistingAccountPreview() {
+    MyPageScreenSignedInPreviewFrame(accountKind = LoginAccountKind.EXISTING)
+}
+
+@Suppress("ComposeModifierMissing") // 프리뷰 함수는 modifier가 불필요
+@UiModePreviews
+@Composable
+private fun MyPageScreenSignedInUnknownAccountPreview() {
+    MyPageScreenSignedInPreviewFrame(accountKind = LoginAccountKind.UNKNOWN)
 }

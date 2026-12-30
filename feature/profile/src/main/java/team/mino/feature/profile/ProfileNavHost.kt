@@ -14,6 +14,7 @@ internal fun ProfileNavHost(
     startDestination: Route,
     onBackClick: () -> Unit,
     onSaveCompleted: () -> Unit,
+    onLoginClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     MinoNavHost(
@@ -25,6 +26,7 @@ internal fun ProfileNavHost(
             ProfileRoute(
                 onBackClick = onBackClick,
                 onSaveCompleted = onSaveCompleted,
+                onLoginClick = onLoginClick,
             )
         }
     }
