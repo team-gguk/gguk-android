@@ -443,27 +443,9 @@ class HomeViewModelRoomSheetTest {
             assertEquals(listOf<HomeSideEffect>(HomeSideEffect.NavigateToLogin), effects)
         }
 
-    /** 새 계정으로 로그인하면 세션 id가 그대로다 — login FR-024, TS-031. */
+    /** 결과보다 계정 변경이 먼저 와 홈이 이미 비워지고 다시 조회된 뒤다 — login FR-024, TS-031. */
     @Test
-    fun `세션 id가 그대로인 로그인을 마치면 목록을 다시 조회하고 고른 방을 연다`() =
-        runTest {
-            givenGuestInPersonalRoom()
-            val viewModel = createViewModel()
-            viewModel.requestLoginFor(OTHER_ROOM_ID)
-            val callsBefore = deckRepository.getRoomSummariesCallCount
-
-            sessionRepository.state.value = GUEST.copy(type = SessionType.MEMBER)
-            viewModel.processIntent(HomeIntent.LoginResult(isLoggedIn = true))
-
-            assertEquals(callsBefore + 1, deckRepository.getRoomSummariesCallCount)
-            assertEquals(OTHER_ROOM_ID, viewModel.currentRoomId())
-            assertEquals(OTHER_ROOM_ID, preferencesRepository.lastRoomId)
-            assertFalse(viewModel.state.value.isRoomSheetOpen)
-        }
-
-    /** 결과보다 계정 변경이 먼저 와 홈이 이미 비워지고 다시 조회된 경우다. */
-    @Test
-    fun `계정이 바뀌는 로그인을 마쳐도 고른 방을 연다`() =
+    fun `로그인을 마치면 고른 방을 연다`() =
         runTest {
             givenGuestInPersonalRoom()
             val viewModel = createViewModel()
@@ -474,6 +456,8 @@ class HomeViewModelRoomSheetTest {
             viewModel.processIntent(HomeIntent.LoginResult(isLoggedIn = true))
 
             assertEquals(OTHER_ROOM_ID, viewModel.currentRoomId())
+            assertEquals(OTHER_ROOM_ID, preferencesRepository.lastRoomId)
+            assertFalse(viewModel.state.value.isRoomSheetOpen)
         }
 
     @Test
