@@ -24,5 +24,6 @@ internal class UserRemoteDataSourceImpl @Inject constructor(
     override suspend fun putPushToken(
         token: String,
         platform: String,
-    ) = service.putPushToken(token, platform)
+        appVersion: String?,
+    ) = service.putPushToken(token, platform, appVersion)
 }

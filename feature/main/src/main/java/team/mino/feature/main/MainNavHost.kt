@@ -61,6 +61,9 @@ internal fun MainNavHost(
             // 어느 탭인지도, 홈이 몇 번째 탭인지도 모르므로 판정만 하고 이동은 셸이 한다.
             // 홈의 덱 위치는 탭 전환의 saveState/restoreState가 되살린다.
             onNavigateToHome = { navController.navigateToTab(MainTab.HOME) },
+            // 알림에서 온 요청으로 연 로그인을 닫았을 때
+            // (→ docs/specs/push-notification/contracts/push-deeplink-contract.md §6).
+            onNavigateToNotifications = { navController.navigateToTab(MainTab.NOTIFICATION) },
             // 초대 딥링크(SYS-010) 콜드 스타트 진입. 방 탭 안에서 새로 생기는 값이 아니라 Activity의
             // 진입 인자를 그대로 흘려보낸다.
             initialRoomId = initialRoomId,

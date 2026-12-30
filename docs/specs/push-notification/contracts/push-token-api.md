@@ -1,8 +1,8 @@
 # 계약: 푸시 토큰 등록 API
 
-**대상**: FR-002·FR-003 — 등록 토큰을 서버에 등록·재등록한다.
+**대상**: FR-001·FR-002·FR-003·FR-015·FR-017
 
-**근거**: 배포된 OpenAPI(`https://api.gguk.org/api-docs-json`, 조회 2026-09-03 · **재확인 2026-09-04** — 스키마 변동 없음) — 대응 오퍼레이션 있음.
+**근거**: OpenAPI `https://api.gguk.org/api-docs-json`, 조회 2026-12-30.
 
 ---
 
@@ -12,51 +12,54 @@
 PUT /api/v1/users/me/push-token
 ```
 
-오퍼레이션 설명: **"FCM 등록 토큰. 재설치로 새 유저가 생성되면 이전 유저 행의 토큰을 회수한다."** — 서버가 토큰을 거두는 계기가 발송 실패가 아니라 **새 설치의 등록**임을 말한다(spec §5 Q5의 1.0.4 정정). 앱이 폐기에 관여하지 않는다는 FR-015는 그대로다.
+설명: "FCM 등록 토큰. 로그인한 기기마다 하나씩 등록된다. 다른 계정이 등록한 토큰이면 현재 계정으로 옮긴다."
 
-OpenAPI 태그 `user`, operationId `uH_updatePushToken` — 같은 태그의 `POST /api/v1/users`·`GET|PATCH /api/v1/users/me`와 소유자를 공유한다([ADR 2026-08-28](../../../adr/2026-08-28-api-service-owned-per-server-tag.md)).
-
-인증: `Authorization: Bearer <신원 증명>` — 기존 `MinoIdentityProofPlugin`이 Mino 서버로 나가는 모든 요청에 자동으로 붙인다(`core/data/network/plugin/MinoIdentityProofPlugin.kt`). 이 계약은 별도 인증 배선을 필요로 하지 않는다.
+태그는 `user`이고 소유자는 `UserApiService`다([ADR 2026-08-28](../../../adr/2026-08-28-api-service-owned-per-server-tag.md)). `Authorization: Bearer`는 `minoIdentityProofPlugin`이 붙이고, 만료되면 갱신해 다시 보낸다.
 
 **요청 본문**
 
 ```json
-{ "token": "<FCM 등록 토큰>" }
+{ "token": "<FCM 등록 토큰>", "platform": "android", "appVersion": "1.1.0" }
 ```
 
-| 필드 | 타입 | 제약 |
+| 필드 | 타입 | 제약 | 채우는 값 |
+|---|---|---|---|
+| `token` | string | 필수 | `PushTokenProvider.currentToken()` |
+| `platform` | `"ios"` \| `"android"` | 선택 | 언제나 `"android"` |
+| `appVersion` | string | 선택, 최대 32자 | 설치된 패키지의 `versionName`. 없으면 보내지 않는다([R-024](../research.md)) |
+
+구버전(1.0.0, 1.0.1)은 `appVersion`을 보내지 않는다. 서버가 이것으로 업데이트 안내 대상을 가르는지는 서버의 확인이 필요하다(spec 4장).
+
+**응답 (200)**: `{ "data": { "ok": true } }`. 본문은 쓰지 않고 2xx 여부만 본다.
+
+**실패**
+
+| 상태 | `errorCode` | 처리 |
 |---|---|---|
-| `token` | string | `minLength: 1` |
-
-**응답 (200)**
-
-```json
-{ "data": { "ok": true } }
-```
-
-응답 본문을 역직렬화해 쓰지 않는다 — 호출자가 필요로 하는 것은 2xx 여부뿐이다(`UserApiService.hasProfile`이 같은 이유로 상태 코드만 본다).
-
-**실패 (401)**
-
-```json
-{ "errorCode": "UNAUTHORIZED" | "TOKEN_EXPIRED" | "USER_NOT_REGISTERED", "message": "..." }
-```
-
-`USER_NOT_REGISTERED`가 가능하다는 것은 이 엔드포인트가 **프로필 등록을 마친 사용자**를 전제한다는 뜻이다. 온보딩 도중(프로필 등록 전) 앱 시작이 토큰 등록을 시도하면 이 401을 받을 수 있다 — spec FR-004·EC-002가 이미 "실패는 삼키고 다음 앱 시작에서 재시도"를 요구하므로 이 문서는 별도 분기를 두지 않는다. 사용자가 온보딩을 마친 뒤 앱을 재시작하면 그 시점 등록이 성공한다.
+| 400 | `VALIDATION_ERROR` | 삼킨다 |
+| 401 | `UNAUTHORIZED` · `TOKEN_EXPIRED` | 첨부 플러그인이 갱신한다. 최종 거부되면 세션이 끝나고, 이 요청의 실패는 삼킨다 |
+| 401 | `USER_NOT_REGISTERED` | 프로필 등록 전이다. 앱이 먼저 확인하므로([R-018](../research.md)) 정상 흐름에서는 오지 않는다. 오면 삼킨다 |
 
 ---
 
 ## 2. 데이터 흐름
 
 ```
-PushRegistrationRepositoryImpl.registerCurrentToken()
-  1. PushTokenProvider.currentToken()          # FirebaseMessaging.getInstance().token.await()
-  2. UserRemoteDataSource.registerPushToken(token) # UserApiService.updatePushToken(PushTokenRequest(token))
-  실패(1·2 어느 쪽이든) → 삼키고 Unit 반환. CancellationException만 rethrow.
+registerCurrentToken()                       # Mutex로 discardToken()과 겹치지 않는다
+  1. 세션이 없으면 끝
+  2. 프로필 캐시가 없고 UserRemoteDataSource.isRegistered()도 false면 끝
+  3. 토큰 상태가 DISCARD_PENDING이면 PushTokenProvider.deleteToken(). 실패하면 끝
+  4. 상태를 IN_USE로 적는다
+  5. PushTokenProvider.currentToken() → UserRemoteDataSource.putPushToken(token, platform, appVersion)
+
+discardToken()
+  상태가 CLEAN이면 끝. 아니면 DISCARD_PENDING을 적고 → PushTokenProvider.deleteToken() → CLEAN
 ```
 
-`updatePushToken`은 **기존 `UserApiService`에 더한다** — 이 오퍼레이션이 `user` 태그라 그 태그의 소유자가 갖는다(위 ADR, [research.md R-005](../research.md#r-005-토큰-조회등록은-coredata에-기존-인증-제공자-패턴을-그대로-재사용한다) 1.0.1 보정). 클라이언트 주입·지역 catch 없음(비2xx는 `convertDomainException`이 던진다)은 그 서비스가 이미 따르는 규칙이다. `UserRemoteDataSource`도 같은 단위이므로 `registerPushToken` 함수를 더하고, DI 바인딩은 기존 `UserDataSourceModule`이 그대로 맡는다.
+어느 단계든 `MinoDomainException`과 기기 저장소의 `IOException`은 삼키고([R-025](../research.md)) `CancellationException`은 그대로 전파한다. 토큰 상태는 [data-model.md §5](../data-model.md)가 정한다.
 
-## 3. 서버팀 협의가 필요 없는 이유
+---
 
-요청·응답 스키마가 spec FR-002·FR-003의 요구("등록 토큰을 서버에 등록한다")와 완전히 일치하고, 어긋나는 지점이 없다. spec §4 가정에 남아 있던 "서버의 토큰 등록 API는 아직 존재하지 않는다"(2026-08-31 조회 기준)는 2026-09-03 조회로 해소되었고, 2026-09-04 재조회에서도 스키마가 그대로임을 확인했다.
+## 3. 등록이 풀리는 때
+
+앱은 등록 해제를 따로 요청하지 않는다(FR-015). `POST /api/v1/auth/logout`이 "이 세션이 등록한 푸시 토큰을 해제한다." 로그아웃과 탈퇴의 요청은 `account-management`가 보낸다.

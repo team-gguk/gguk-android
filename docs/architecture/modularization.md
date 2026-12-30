@@ -59,6 +59,7 @@ Android SDK 기반 공용 유틸리티 (Context 확장, Intent 헬퍼 등).
 
 ### `:core:notification`
 FCM — `FirebaseMessagingService`·알림 채널·딥링크 `PendingIntent` 조립.
+세션 감시 — 세션과 프로필이 갖춰지면 푸시 토큰 등록을, 세션이 끝나면 떠 있는 알림 삭제와 토큰 폐기를 부른다(`PushSessionObserver`).
 → Android Library
 
 ### `:feature:splash` (진입형)

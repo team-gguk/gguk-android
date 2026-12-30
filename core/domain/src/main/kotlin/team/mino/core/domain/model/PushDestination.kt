@@ -12,6 +12,9 @@ sealed interface PushDestination {
     /** 방 상세. */
     data class RoomDetail(val roomId: String) : PushDestination
 
+    /** 저장 오류 안내 화면. 대상 식별자가 없다. */
+    data object SaveErrorGuide : PushDestination
+
     /** 알림 탭. 도착지 식별자가 없거나 해석할 수 없을 때의 기본 도착지다. */
     data object NotificationTab : PushDestination
 }

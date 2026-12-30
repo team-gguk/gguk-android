@@ -30,6 +30,8 @@ import team.mino.core.domain.model.RoomMemberSummary
 import team.mino.core.domain.model.RoomThumbnail
 import team.mino.core.domain.model.SessionState
 import team.mino.core.domain.model.SessionType
+import team.mino.core.domain.repository.PlaceRepository
+import team.mino.core.errorhandling.MinoDomainException
 import team.mino.core.navigation.entry.PlaceDetailEntryOrigin
 import team.mino.core.navigation.entry.PlaceDetailRequestHolder
 import team.mino.core.navigation.entry.RoomDetailRequestHolder
@@ -64,6 +66,9 @@ class RoomListViewModelTest {
     private val roomRepository = FakeRoomRepository()
     private val roomPlacesRepository = FakeRoomPlacesRepository()
     private val placeRepository = FakePlaceRepository()
+
+    /** 핀 상세 조회를 실패시킬 핀. 비우면 [placeRepository]가 답한다. */
+    private val placeFailures = mutableMapOf<String, MinoDomainException>()
     private val sessionRepository = FakeSessionRepository()
 
     /** 홀더는 요청을 담는 그릇일 뿐이라 테스트 더블을 두지 않고 실물을 쓴다. */
@@ -840,6 +845,224 @@ class RoomListViewModelTest {
             assertEquals("group", restored.state.value.selectedRoomId)
         }
 
+    /** [push-notification TS-023] */
+    @Test
+    fun `비회원의 알림 장소 요청이 403이면 열지 않고 로그인을 요청한다`() =
+        runTest {
+            givenGuestWithForbiddenPin()
+            val viewModel = createViewModel()
+            val sideEffects = collectSideEffects(viewModel)
+
+            placeDetailRequestHolder.request("pin-1", PlaceDetailEntryOrigin.NOTIFICATION)
+            advanceUntilIdle()
+
+            assertNull(viewModel.state.value.selectedPinId)
+            assertNull(viewModel.state.value.selectedRoomId)
+            assertNull(placeDetailRequestHolder.pending.value)
+            assertEquals(listOf<RoomListSideEffect>(RoomListSideEffect.NavigateToLogin), sideEffects)
+        }
+
+    /** [push-notification FR-022] 로그인으로 풀리는 것은 비회원의 403뿐이다. */
+    @Test
+    fun `회원의 알림 장소 요청은 403이어도 로그인을 요청하지 않는다`() =
+        runTest {
+            sessionRepository.state.value = MEMBER
+            placeFailures["pin-1"] = httpFailure(403)
+            val viewModel = createViewModel()
+            val sideEffects = collectSideEffects(viewModel)
+
+            placeDetailRequestHolder.request("pin-1", PlaceDetailEntryOrigin.NOTIFICATION)
+            advanceUntilIdle()
+
+            assertNull(viewModel.state.value.selectedPinId)
+            assertFalse(RoomListSideEffect.NavigateToLogin in sideEffects)
+        }
+
+    /** [push-notification FR-022] */
+    @Test
+    fun `비회원의 알림 장소 요청이 403이 아닌 이유로 실패하면 로그인을 요청하지 않는다`() =
+        runTest {
+            givenGuestWithRooms()
+            placeFailures["pin-404"] = httpFailure(404)
+            placeFailures["pin-500"] = httpFailure(500)
+            placeFailures["pin-offline"] = MinoDomainException.Network(cause = RuntimeException("offline"))
+            val viewModel = createViewModel()
+            val sideEffects = collectSideEffects(viewModel)
+
+            placeFailures.keys.forEach { pinId ->
+                placeDetailRequestHolder.request(pinId, PlaceDetailEntryOrigin.NOTIFICATION)
+                advanceUntilIdle()
+                assertNull(placeDetailRequestHolder.pending.value)
+            }
+
+            assertNull(viewModel.state.value.selectedPinId)
+            assertFalse(RoomListSideEffect.NavigateToLogin in sideEffects)
+        }
+
+    /** [push-notification TS-024] */
+    @Test
+    fun `알림 장소 요청으로 로그인하면 같은 핀을 다시 연다`() =
+        runTest {
+            givenGuestWithForbiddenPin()
+            val viewModel = createViewModel()
+            val sideEffects = collectSideEffects(viewModel)
+            placeDetailRequestHolder.request("pin-1", PlaceDetailEntryOrigin.NOTIFICATION)
+            advanceUntilIdle()
+            viewModel.processIntent(RoomListIntent.OnLoginOpened)
+
+            givenLoggedInWithPin()
+            viewModel.processIntent(RoomListIntent.OnLoginResult(isLoggedIn = true))
+            advanceUntilIdle()
+
+            assertEquals("pin-1", viewModel.state.value.selectedPinId)
+            assertEquals("group", viewModel.state.value.selectedRoomId)
+            assertEquals(listOf<RoomListSideEffect>(RoomListSideEffect.NavigateToLogin), sideEffects)
+        }
+
+    /** [push-notification TS-025] */
+    @Test
+    fun `알림 장소 요청으로 연 로그인을 닫으면 알림 탭으로 보낸다`() =
+        runTest {
+            givenGuestWithForbiddenPin()
+            val viewModel = createViewModel()
+            val sideEffects = collectSideEffects(viewModel)
+            placeDetailRequestHolder.request("pin-1", PlaceDetailEntryOrigin.NOTIFICATION)
+            advanceUntilIdle()
+            viewModel.processIntent(RoomListIntent.OnLoginOpened)
+
+            viewModel.processIntent(RoomListIntent.OnLoginResult(isLoggedIn = false))
+            advanceUntilIdle()
+
+            assertNull(viewModel.state.value.selectedPinId)
+            assertNull(viewModel.state.value.selectedRoomId)
+            assertEquals(
+                listOf(RoomListSideEffect.NavigateToLogin, RoomListSideEffect.NavigateToNotifications),
+                sideEffects,
+            )
+        }
+
+    /** [push-notification TS-025] */
+    @Test
+    fun `알림 방 요청으로 연 로그인을 닫으면 알림 탭으로 보낸다`() =
+        runTest {
+            givenGuestWithRooms()
+            val viewModel = createViewModel()
+            val sideEffects = collectSideEffects(viewModel)
+            roomDetailRequestHolder.request("group")
+            advanceUntilIdle()
+            viewModel.processIntent(RoomListIntent.OnLoginOpened)
+
+            viewModel.processIntent(RoomListIntent.OnLoginResult(isLoggedIn = false))
+            advanceUntilIdle()
+
+            assertNull(viewModel.state.value.selectedRoomId)
+            assertEquals(
+                listOf(RoomListSideEffect.NavigateToLogin, RoomListSideEffect.NavigateToNotifications),
+                sideEffects,
+            )
+        }
+
+    /** [딥링크 계약 §6] 앞서 알림에서 연 로그인을 닫았던 것이 방 카드에서 연 로그인에 남지 않아야 한다. */
+    @Test
+    fun `방 카드에서 연 로그인은 닫아도 저장 탭에 남는다`() =
+        runTest {
+            givenGuestWithRooms()
+            val viewModel = createViewModel()
+            val sideEffects = collectSideEffects(viewModel)
+            roomDetailRequestHolder.request("group")
+            advanceUntilIdle()
+            viewModel.processIntent(RoomListIntent.OnLoginOpened)
+            viewModel.processIntent(RoomListIntent.OnLoginResult(isLoggedIn = false))
+            advanceUntilIdle()
+            val countBefore = sideEffects.size
+
+            viewModel.processIntent(RoomListIntent.OnRoomCardClick("group"))
+            advanceUntilIdle()
+            viewModel.processIntent(RoomListIntent.OnLoginOpened)
+            viewModel.processIntent(RoomListIntent.OnLoginResult(isLoggedIn = false))
+            advanceUntilIdle()
+
+            assertEquals(
+                listOf<RoomListSideEffect>(RoomListSideEffect.NavigateToLogin),
+                sideEffects.drop(countBefore),
+            )
+        }
+
+    /** [push-notification TS-024] 로그인하는 사이 프로세스가 죽은 경우. */
+    @Test
+    fun `알림 장소 요청의 로그인 중에 다시 만들어져도 로그인하면 같은 핀을 연다`() =
+        runTest {
+            givenGuestWithForbiddenPin()
+            val handle = SavedStateHandle()
+            val original = createViewModel(savedStateHandle = handle)
+            placeDetailRequestHolder.request("pin-1", PlaceDetailEntryOrigin.NOTIFICATION)
+            advanceUntilIdle()
+            original.processIntent(RoomListIntent.OnLoginOpened)
+
+            val restored = createViewModel(savedStateHandle = handle)
+            val sideEffects = collectSideEffects(restored)
+            givenLoggedInWithPin()
+            restored.processIntent(RoomListIntent.OnLoginResult(isLoggedIn = true))
+            advanceUntilIdle()
+
+            assertEquals("pin-1", restored.state.value.selectedPinId)
+            assertEquals("group", restored.state.value.selectedRoomId)
+            assertTrue(sideEffects.isEmpty())
+        }
+
+    /** [push-notification TS-025] 로그인하는 사이 프로세스가 죽은 경우. */
+    @Test
+    fun `알림 장소 요청의 로그인 중에 다시 만들어져도 닫으면 알림 탭으로 보낸다`() =
+        runTest {
+            givenGuestWithForbiddenPin()
+            val sideEffects =
+                closeLoginAfterRestore {
+                    placeDetailRequestHolder.request("pin-1", PlaceDetailEntryOrigin.NOTIFICATION)
+                }
+
+            assertEquals(listOf<RoomListSideEffect>(RoomListSideEffect.NavigateToNotifications), sideEffects)
+        }
+
+    /** [push-notification TS-025] 로그인하는 사이 프로세스가 죽은 경우. */
+    @Test
+    fun `알림 방 요청의 로그인 중에 다시 만들어져도 닫으면 알림 탭으로 보낸다`() =
+        runTest {
+            givenGuestWithRooms()
+            val sideEffects = closeLoginAfterRestore { roomDetailRequestHolder.request("group") }
+
+            assertEquals(listOf<RoomListSideEffect>(RoomListSideEffect.NavigateToNotifications), sideEffects)
+        }
+
+    /** [request]로 로그인 화면을 연 뒤 같은 [SavedStateHandle]로 되살려 닫고, 되살린 쪽의 SideEffect를 돌려준다. */
+    private fun TestScope.closeLoginAfterRestore(request: () -> Unit): List<RoomListSideEffect> {
+        val handle = SavedStateHandle()
+        val original = createViewModel(savedStateHandle = handle)
+        request()
+        advanceUntilIdle()
+        original.processIntent(RoomListIntent.OnLoginOpened)
+
+        val restored = createViewModel(savedStateHandle = handle)
+        val sideEffects = collectSideEffects(restored)
+        restored.processIntent(RoomListIntent.OnLoginResult(isLoggedIn = false))
+        advanceUntilIdle()
+        return sideEffects
+    }
+
+    /** 서버는 비회원이 예전 공동방의 핀을 조회하면 `403`을 준다. */
+    private fun givenGuestWithForbiddenPin() {
+        givenGuestWithRooms()
+        placeFailures["pin-1"] = httpFailure(403)
+    }
+
+    private fun givenLoggedInWithPin() {
+        sessionRepository.state.value = MEMBER
+        roomRepository.givenRooms(room(id = "member-personal", isPersonal = true), room(id = "group"))
+        placeFailures.clear()
+        placeRepository.givenPlaceDetail(placeDetail(pinId = "pin-1", roomId = "group"))
+    }
+
+    private fun httpFailure(code: Int) = MinoDomainException.Http(code = code, cause = RuntimeException("HTTP $code"))
+
     private fun givenGuestWithRooms() {
         sessionRepository.state.value = GUEST
         roomRepository.givenRooms(room(id = "personal", isPersonal = true), room(id = "group"))
@@ -857,7 +1080,7 @@ class RoomListViewModelTest {
             roomRepository = roomRepository,
             roomPlacesRepository = roomPlacesRepository,
             roomPreferencesRepository = roomPreferencesRepository,
-            placeRepository = placeRepository,
+            placeRepository = FailingPlaceRepository(placeRepository, placeFailures),
             sessionRepository = sessionRepository,
             placeDetailRequestHolder = placeDetailRequestHolder,
             roomDetailRequestHolder = roomDetailRequestHolder,
@@ -937,5 +1160,16 @@ class RoomListViewModelTest {
         val DAY_1 = Instant.DISTANT_PAST + 1.days
         val DAY_10 = Instant.DISTANT_PAST + 10.days
         val PIN_1_LOCATION = GeoPoint(latitude = 37.5665, longitude = 126.9780)
+    }
+}
+
+/** [failures]에 있는 핀의 상세 조회만 실패시킨다. */
+private class FailingPlaceRepository(
+    private val delegate: PlaceRepository,
+    private val failures: Map<String, MinoDomainException>,
+) : PlaceRepository by delegate {
+    override suspend fun getPlaceDetail(pinId: String): PlaceDetail {
+        failures[pinId]?.let { throw it }
+        return delegate.getPlaceDetail(pinId)
     }
 }

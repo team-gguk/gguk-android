@@ -140,6 +140,8 @@ class MyPageViewModelTest {
 
     private object StubPushRegistrationRepository : PushRegistrationRepository {
         override suspend fun registerCurrentToken() = Unit
+
+        override suspend fun discardToken() = Unit
     }
 
     private class FakeSessionRepository : SessionRepository {

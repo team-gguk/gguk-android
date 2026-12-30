@@ -100,11 +100,11 @@ class ResolvePushDestinationUseCaseTest {
     }
 
     @Test
-    fun `SAVE_FAILED는 알림 탭을 연다`() {
-        // FR-009 — targetId 없음이 정상이다.
+    fun `SAVE_FAILED는 저장 오류 안내 화면을 연다`() {
+        // TS-010 · FR-009 · FR-013 — targetId 없음이 정상이다.
         val destination = resolvePushDestination(message(PushMessageType.SAVE_FAILED, null))
 
-        assertEquals(PushDestination.NotificationTab, destination)
+        assertEquals(PushDestination.SaveErrorGuide, destination)
     }
 
     @Test

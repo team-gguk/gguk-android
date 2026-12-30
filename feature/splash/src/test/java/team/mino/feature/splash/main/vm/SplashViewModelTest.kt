@@ -601,6 +601,8 @@ class SplashViewModelTest {
         override suspend fun registerCurrentToken() {
             callCount++
         }
+
+        override suspend fun discardToken() = Unit
     }
 
     private companion object {

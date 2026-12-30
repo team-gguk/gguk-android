@@ -36,6 +36,8 @@
 
 ## R-005 토큰 조회·등록은 `core:data`에 기존 인증 제공자 패턴을 그대로 재사용한다
 
+> 호출 지점은 [R-017](#r-017-세션과-프로필의-변화는-프로세스에-하나인-감시자가-푸시에-옮긴다)이 늘리고, 등록 조건은 [R-018](#r-018-등록-조건은-repository-한-곳이-확인한다)이 더한다. 앱 시작의 호출은 이제 `EnsureAnonymousSessionUseCase`가 아니라 스플래시의 세션 확인 뒤다. 구조와 태그 소유자는 그대로다.
+
 - **결정**: `FirebaseMessaging.getInstance().token` 조회와 `PUT /api/v1/users/me/push-token` 호출을 묶는 `PushRegistrationRepositoryImpl`을 `core:data`에 둔다. `AnonymousAuthProviderImpl`·`IdTokenProviderImpl`(`core/data/auth/`)이 `Task<T>` → suspend 변환과 SDK 예외 매핑을 한 지점에 모은 것과 같은 구조를, `core/data/push/`에 새로 만든다(`PushTokenProvider`/`Impl`, 전용 `Task.awaitDomain()` 매핑).
 - **서버 등록의 소유자 (1.0.1 보정)**: `PUT /api/v1/users/me/push-token`은 OpenAPI `user` 태그(`uH_updatePushToken`)다. [ADR 2026-08-28](../../adr/2026-08-28-api-service-owned-per-server-tag.md)은 `ApiService`·`DataSource`의 단위를 태그로 두고 "그 태그의 소유자가 이미 있으면 그것을 넓힌다"고 정하므로, 새 `PushApiService`·`PushRemoteDataSource`를 만들지 않고 **`UserApiService.updatePushToken(PushTokenRequest)`·`UserRemoteDataSource.registerPushToken(token)`을 더한다.** 1.0.0이 이를 신설로 적은 것은 ADR 대조 누락이었다. 도메인 `PushRegistrationRepository`는 ADR이 명시한 대로 관심사 단위라 그대로 둔다 — 같은 `UserRemoteDataSource`를 `ProfileRepository`·`ProfileRegistrationRepository`·`PushRegistrationRepository` 셋이 쓰는 것이 정상 상태다. 대가는 ADR §결과가 적은 회귀 범위다: `UserApiService`를 쓰는 splash·profile의 테스트가 회귀 대상이 된다.
 - **등록은 앱 시작마다 한 번, 값과 무관하게 시도한다** — spec §4 가정("값이 이전과 같으면 서버가 같은 값을 다시 받아도 무해하다")과 FR-004(실패를 노출하지 않는다)를 그대로 따라, `registerCurrentToken()`은 실패를 삼키고 `Unit`을 반환한다(`PlaceRepository.recordAccess`와 같은 형태). 별도 재시도 큐·로컬 저장을 두지 않는다.
@@ -104,6 +106,8 @@
 
 ## R-013 알림 탭은 `MainActivity`를 겨냥하고, 게이트 통과 여부는 탭 시점에 수신자가 판정한다
 
+> 게이트를 되돌리지 않는다는 부분은 [R-021](#r-021-로그인이나-온보딩으로-빠지면-도착지를-버리고-게이트를-닫는다)이 바꾼다. 아래 본문의 익명 세션 확보와 `ensureSession()`은 지금 코드에 없다. 세션 없이 보이는 화면은 `SessionGuard`가 스플래시로 보낸다.
+
 - **결정** (사용자 확정 2026-09-04): 알림의 `PendingIntent`는 앱 실행 상태와 무관하게 항상 `MainActivity`를 대상으로 한다. 실행 상태의 판정은 알림을 **만드는 시점**이 아니라 **눌린 시점**에 `MainActivity`가 한다.
   - 앱이 살아 있으면(포그라운드·백그라운드) `singleTask`인 기존 인스턴스가 `onNewIntent`로 받아 [계약 §4](contracts/push-deeplink-contract.md#4-mainactivity--extra를-소비해-요청-홀더도착지-탭을-정한다)의 소비 함수를 그대로 부른다. 스플래시도 재생성도 없고 보고 있던 화면 상태가 보존된다.
   - 프로세스가 죽어 있으면 `MainActivity.onCreate`가 `super.onCreate` 직후·`setContent` **전에** "푸시 extra가 있고 `MainEntryGate`가 아직 통과 표시가 아니다"를 확인하고, extra를 그대로 실어 `SplashActivity`로 넘긴 뒤 `finish()`한다. 그 시점에 스플래시가 이미 진행 중이면(앱을 막 켠 참) 새로 띄우지 않고 그 스플래시에 extra를 건넨다 — [R-016](#r-016-스플래시가-진행-중일-때의-알림-탭은-그-스플래시가-이어받는다). 화면·ViewModel·서버 요청은 만들어지지 않는다. 스플래시는 평소대로 세션 확보·진입 판정·최소 노출을 거쳐 `MainLauncher`로 Main을 연다 — FR-010이 요구한 시작 경로를 그대로 지나고, 스플래시 spec UX-002(최소 노출)도 건드리지 않는다.
@@ -134,3 +138,88 @@
 - **영향 범위**: `feature/splash` 매니페스트 속성 하나와 Activity 콜백 하나가 는다. 사용자에게 보이는 스플래시 동작(최소 노출·재시도·온보딩 분기)은 그대로라 스플래시 spec의 요구사항은 바뀌지 않는다. 런처 아이콘 재탭은 태스크를 앞으로 가져올 뿐 새 Intent를 만들지 않으므로 `singleTop`이 그 경로에 끼어들 일이 없다.
 - **검토한 대안**: `SplashActivity`를 `singleTask`로 — 재사용은 되지만 런처 진입 Activity의 태스크 규칙이 바뀌어 영향 범위가 이 feature를 넘는다. 기각. 아무것도 하지 않고 두 스플래시를 허용 — 결과는 맞지만(`singleTask` Main이 `onNewIntent`로 흡수) 스플래시가 겹쳐 보이고 세션 확보 요청이 중복된다. 기각.
 - **결정한 날**: 2026-09-04
+
+## R-017 세션과 프로필의 변화는 프로세스에 하나인 감시자가 푸시에 옮긴다
+
+- **결정**: `:core:notification`에 `@Singleton`인 `PushSessionObserver`를 두고 `MinoApplication`이 `SessionGuard`처럼 시작한다. `SessionRepository.observeState()`와 `ProfileRepository.observeProfile()`을 구독해 두 가지를 한다.
+  - 상태가 `None`이면 떠 있는 알림을 모두 지우고 토큰을 버린다([R-019](#r-019-세션이-끝나면-토큰을-버리고-버리지-못했으면-다음-등록-전에-버린다)). 첫 값이 `None`이어도 한다. 정리하기 전에 앱이 죽은 경우를 다음 실행이 메운다.
+  - `Active.id`와 프로필 유무의 짝이 바뀌어 "세션과 프로필이 모두 있음"이 되면 토큰을 등록한다. 첫 값은 건너뛴다. 앱 시작의 등록은 지금처럼 스플래시가 한다.
+- **근거**: 로그인은 스플래시, 온보딩, 방 만들기, 홈, 저장 탭, 마이페이지에서 일어나고, 세션은 로그아웃, 탈퇴, 갱신의 최종 실패로 끝난다. 결과는 모두 세션 상태에 모인다. `SessionManager`는 세션을 바꾸기 전에 프로필 캐시를 비우고, 로그인을 마친 곳은 세션 계약 S-8에 따라 프로필을 다시 받는다. 그래서 "프로필이 생김"은 온보딩의 첫 저장과 로그인 직후를 함께 잡는다. 기존 `SessionGuard`가 같은 형태의 선례다.
+- **첫 값을 건너뛰는 이유**: 알림을 받아 프로세스가 깨어날 때마다 등록 요청이 나가는 것을 막는다.
+- **검토한 대안**: 로그인과 프로필 저장, 로그아웃, 탈퇴의 UseCase마다 호출을 더한다. 갱신의 최종 실패는 UseCase를 지나지 않아 빠지고, 새 진입점이 생길 때마다 빠뜨릴 수 있어 기각. `SessionManager`가 직접 부른다. 세션이 푸시를 알게 되고 `NotificationManager`는 `:core:data`의 책임 밖이라 기각.
+- **결정한 날**: 2026-12-30
+
+## R-018 등록 조건은 Repository 한 곳이 확인한다
+
+- **결정**: `PushRegistrationRepositoryImpl.registerCurrentToken()`이 시작할 때 세션(`SessionTokenProvider.current()`)과 프로필을 확인하고, 하나라도 없으면 토큰을 조회하지 않고 끝낸다. 프로필은 로컬 캐시에 있으면 있는 것으로 보고, 없으면 `UserRemoteDataSource.isRegistered()`로 확인한다.
+- **근거**: FR-001과 TS-020은 조건이 맞지 않으면 요청 자체를 보내지 않기를 요구한다. 지금은 보내고 401을 삼킨다. 호출 지점이 넷(스플래시, 토큰 갱신, 마이페이지, 감시자)이라 호출자마다 확인하면 빠뜨린다. 캐시만 보면 캐시가 비어 있는 기존 회원이 등록되지 않는다.
+- **`ProfileRegistrationRepository`를 쓰지 않는 이유**: 그 `isRegistered()`는 미등록이면 프로필 캐시를 비운다. 확인하는 사이 온보딩이 프로필을 저장하면 방금 저장한 캐시가 지워진다. 원격 조회만 하는 DataSource를 쓴다.
+- **검토한 대안**: 지금처럼 보내고 `USER_NOT_REGISTERED`를 삼킨다. spec 2.0.0이 요청을 보내지 않도록 정해 기각.
+- **결정한 날**: 2026-12-30
+
+## R-019 세션이 끝나면 토큰을 버리고, 버리지 못했으면 다음 등록 전에 버린다
+
+- **결정**: 토큰의 상태를 `IN_USE`, `DISCARD_PENDING`, `CLEAN` 셋으로 공유 DataStore(`mino_preferences`)에 적는다. 값이 없으면 `IN_USE`로 본다.
+  - 버리기(`discardToken`): `CLEAN`이면 아무것도 하지 않는다. 아니면 `DISCARD_PENDING`을 적고 `FirebaseMessaging.deleteToken()`을 부른 뒤 `CLEAN`을 적는다. 실패하면 `DISCARD_PENDING`이 남는다.
+  - 등록: `DISCARD_PENDING`이면 먼저 버린다. 버리지 못하면 등록하지 않고 다음 계기로 미룬다. 서버에 보내기 전에 `IN_USE`를 적는다.
+  - 둘은 `Mutex` 하나로 차례를 지킨다. 그래서 Repository는 `@Singleton`이다.
+- **근거**: 서버가 등록을 해제해도 이미 보낸 알림은 온다. 다른 사용자가 시작한 뒤에 오면 앱은 누구에게 온 알림인지 알 수 없다. payload에 받는 사람이 없기 때문이다. 토큰을 바꾸면 이전 토큰으로 보낸 알림이 닿지 않는다(EC-021). `deleteToken()`은 네트워크가 필요해 실패할 수 있으므로 할 일을 남겨야 한다.
+- **비회원의 로그인은 버리지 않는다**: `None`을 지나지 않고 `Active`에서 `Active`로 바뀐다. 같은 토큰을 새 계정으로 다시 등록하면 서버가 옮긴다(FR-018).
+- **값이 없을 때 `IN_USE`로 보는 이유**: 이 값을 모르는 이전 버전이 등록한 토큰일 수 있다. 새로 설치한 앱에서는 첫 실행에 한 번 버리는 비용이 든다. 토큰은 영속 저장하지 않는다는 기존 결정은 그대로다. 저장하는 것은 상태뿐이다.
+- **앱의 삭제는 FR-015의 폐기 요청이 아니다**: FCM에서 이 설치의 토큰을 없애는 것이고, 꾹 서버에는 아무 요청도 보내지 않는다.
+- **검토한 대안**: 로그아웃 요청 앞에서 토큰을 지운다. 로그아웃이 실패하면 계속 알림을 받아야 하는데(TS-033) 이미 지운 뒤라 기각. payload에 받는 사람을 싣는다. 서버 변경이 필요하고, FR-020을 앱만으로 지킬 수 있어 기각.
+- **결정한 날**: 2026-12-30
+
+## R-020 받은 알림은 띄우기 전과 띄운 뒤에 세션을 확인한다
+
+- **결정**: `onMessageReceived`는 `SessionState.None`이면 띄우지 않는다. `notify()` 직전에 확인하고, `notify()` 직후에 다시 확인해 그 사이 `None`이 되었으면 방금 띄운 알림을 지운다.
+- **근거**: 확장 이미지를 받는 데 최대 5초가 걸려 그 사이 로그아웃할 수 있다. 앞의 확인만으로는 확인과 표시 사이에 세션이 끝나고 감시자의 일괄 삭제가 먼저 지나갈 수 있다. 뒤의 확인이 있으면 어느 순서로든 하나가 지운다.
+- **`LegacyPending`**: 업데이트했지만 아직 열지 않은 기존 사용자다. 띄운다. 기록이 그대로 이어지는 같은 사용자이고, 막으면 앱을 열 때까지 알림이 끊긴다. spec에는 이 상태가 없어 위키에도 물었고(#359 리뷰), 2026-12-30에 사용자가 띄우는 것으로 정했다.
+- **검토한 대안**: 표시와 정리를 잠금 하나로 묶는다. 이미지를 받는 동안 정리가 막혀 기각.
+- **결정한 날**: 2026-12-30
+
+## R-021 로그인이나 온보딩으로 빠지면 도착지를 버리고 게이트를 닫는다
+
+- **결정**: `SplashActivity`가 로그인 화면이나 온보딩을 열 때 보관한 푸시 도착지를 버리고 `MainEntryGate.reset()`을 부른다. 로그인 화면을 연 적이 있는 스플래시가 다시 만들어지면 시작 Intent의 푸시 extra를 읽지 않는다. 이미 저장하고 있는 `clearTaskOnExit`로 판단한다. 푸시로 열린 스플래시가 온보딩으로 갈 때는 태스크를 비운다.
+- **근거**:
+  - 지금은 로그인을 마친 뒤 Main으로 갈 때 보관한 도착지를 싣는다. EC-018은 로그인한 뒤에도 보내지 않기를 요구한다.
+  - 게이트는 한 번 켜지면 프로세스가 끝날 때까지 켜져 있다. 로그아웃한 뒤 프로필이 없는 계정으로 시작해 온보딩을 하는 중에 알림을 누르면 우회 없이 Main이 열려 FR-010과 TS-022를 어긴다. 세션이 끝난 앱은 반드시 스플래시를 지나므로 거기서 닫으면 충분하다.
+  - `removeExtra`만으로는 부족하다. 프로세스가 죽었다 살아나면 시스템이 처음의 Intent를 다시 준다.
+  - 태스크를 비우지 않으면 멈춘 온보딩 위에 온보딩이 하나 더 쌓인다.
+- **초대와 겹칠 때**: 초대로 온 비회원에게 로그인 화면을 열 때도 도착지를 버린다. 어느 쪽이 먼저인지는 위키에 물은 상태(#359 리뷰)이고, 초대가 앞서는 지금의 `MainNavHost`와 같은 방향이다.
+- **검토한 대안**: 게이트 대신 Main이 온보딩 여부를 조회한다. `setContent` 전에 네트워크를 기다려야 하고 진입 판정이 두 곳이 되어 기각.
+- **결정한 날**: 2026-12-30
+
+## R-022 저장 오류 알림은 알림 탭을 거쳐 안내 화면을 연다
+
+- **결정**: `PushDestination.SaveErrorGuide`와 extra 값 `save_error_guide`를 더한다. `MainActivity`는 알림 탭으로 옮기고 안내 화면을 열 차례임을 상태로 남긴다. `MainShell`이 알림 탭으로 옮긴 뒤 `:feature:notifications`가 여는 `NavHostController.navigateToSaveErrorGuide()`를 부른다.
+- **근거**: 안내 화면은 알림 탭 그래프의 두 번째 목적지다. 목록 위에 쌓으면 뒤로가기로 목록이 보인다(TS-010). 다른 탭을 다녀오면 안내 화면을 걷어내는 기존 감시자도 같은 함수가 붙이므로, 셸이 직접 `navigate`하지 않고 그 함수를 밖으로 연다.
+- **콜드 진입의 순서**: `NavHost`는 `Scaffold`의 본문이라 `LaunchedEffect`보다 늦게 만들어질 수 있다. `currentBackStackEntryFlow`의 첫 값을 기다린 뒤 이동한다.
+- **검토한 대안**: 안내 화면을 `startDestination`으로 둔다. 뒤로 가면 목록이 아니라 앱이 닫혀 기각.
+- **결정한 날**: 2026-12-30
+
+## R-023 예전 공동방 알림의 로그인은 저장 탭이 맡고, 닫으면 알림 탭으로 보낸다
+
+- **결정**: `RoomListViewModel`이 이미 가진 예전 공동방 처리(`requestLogin`·`onLoginResult`)를 넓힌다.
+  - 장소 알림: `getPlaceDetail(pinId)`가 비회원에게 `403`이면 로그인이 필요한 것으로 보고 로그인 화면을 연다. 로그인하면 같은 핀을 다시 연다.
+  - 알림에서 온 요청이면 로그인하지 않고 닫았을 때 알림 탭으로 보낸다. 방 요청은 알림에서만 홀더를 지나고, 장소 요청은 `PlaceDetailEntryOrigin.NOTIFICATION`으로 구분한다.
+  - 기다리는 대상(방 또는 핀)과 알림에서 왔는지는 지금의 `KEY_ROOM_ID_AFTER_LOGIN`처럼 `SavedStateHandle`에 남긴다.
+- **근거**: 알림 탭의 행도 같은 홀더를 지나므로 앱 안과 밖의 동작이 저절로 같다(SC-005). 지금은 예전 공동방의 장소 알림을 누르면 조회 실패를 삼켜 아무 일도 일어나지 않고, 방 알림에서 로그인 화면을 닫으면 저장 탭에 남는다.
+- **`errorCode`를 읽지 않는 이유**: 서버는 `GET /api/v1/pins/{pinId}`의 `403`을 "게스트가 공동방을 이용하려면 소셜 로그인이 필요하다"로 정의한다. 비회원이라는 것은 앱이 안다. 둘을 합치면 충분하고, [에러 본문 ADR](../../adr/2026-08-28-error-body-type-and-no-error-code-leaf.md)이 정한 경계를 넓히지 않는다.
+- **대상이 이미 없을 때(EC-010)**: 확인창은 `notifications` FR-023이 정한다. 이 설계는 요청이 저장 탭의 홀더를 지난다는 것까지만 보장한다. `notifications`의 설계는 확인을 알림 목록이 아니라 홀더를 소비하는 곳에 두어야 푸시에도 적용된다.
+- **검토한 대안**: 알림 탭이 요청을 받아 대상과 로그인 여부를 먼저 확인한다. 저장 탭에 이미 있는 로그인 처리를 한 벌 더 만들어야 하고, 푸시마다 알림 탭이 잠깐 보여 기각.
+- **결정한 날**: 2026-12-30
+
+## R-024 앱 버전은 설치된 패키지의 `versionName`을 보낸다
+
+- **결정**: `PushTokenRequest`에 `appVersion`을 더하고, `:core:data`가 `PackageManager`에서 이 앱의 `versionName`을 읽어 32자까지 보낸다. 값이 없으면 필드를 보내지 않는다.
+- **근거**: 서버 스키마가 `appVersion`을 최대 32자의 선택 필드로 받는다. `versionName`은 `:app`만 알고 라이브러리의 `BuildConfig`에는 없다. 구버전은 이 필드를 보내지 않으므로 서버가 업데이트 여부를 가를 수 있다.
+- **검토한 대안**: `:app`이 버전 문자열을 Hilt로 내려준다. `:app`에 바인딩을 두지 않는다는 헌법 [P-002]에 어긋나 기각.
+- **결정한 날**: 2026-12-30
+
+## R-025 기기 저장소의 읽기·쓰기 실패도 Repository가 삼킨다
+
+- **결정**: `PushRegistrationRepositoryImpl`의 두 함수는 `MinoDomainException`과 함께 `IOException`도 삼킨다. 다음 계기가 재시도다. 호출하는 쪽은 따로 잡지 않는다.
+- **근거**: 등록 조건을 확인하면서([R-018](#r-018-등록-조건은-repository-한-곳이-확인한다)) 프로필 캐시를, 버리기 상태를 확인하면서([R-019](#r-019-세션이-끝나면-토큰을-버리고-버리지-못했으면-다음-등록-전에-버린다)) 토큰의 상태를 DataStore에서 읽는다. DataStore는 디스크 실패를 `IOException`으로 던지고 `runCatchingDomain`은 이것을 잡지 않는다. `onNewToken`은 `runBlocking`으로 부르고 받아 줄 처리기가 없어 앱이 죽는다. FR-004는 등록 실패가 다른 기능을 막지 않기를 요구한다.
+- **검토한 대안**: 호출하는 곳마다 잡는다. 호출 지점이 넷이라 빠뜨리기 쉬워 기각. `ProfileLocalDataSource`가 도메인 예외로 바꾼다. 이 DataSource를 쓰는 다른 feature의 동작까지 달라져 기각.
+- **결정한 날**: 2026-12-30

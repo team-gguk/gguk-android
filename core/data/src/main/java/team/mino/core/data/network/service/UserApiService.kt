@@ -79,15 +79,17 @@ internal class UserApiService @Inject constructor(
             .data
 
     /**
-     * `PUT /api/v1/users/me/push-token`으로 FCM 토큰을 등록/갱신한다. 응답 본문은 쓰지 않는다.
+     * `PUT /api/v1/users/me/push-token`으로 FCM 토큰을 등록/갱신한다. [appVersion]이 `null`이면 필드를 보내지 않는다.
+     * 응답 본문은 쓰지 않는다.
      */
     suspend fun putPushToken(
         token: String,
         platform: String,
+        appVersion: String?,
     ) {
         client.put(PUSH_TOKEN_PATH) {
             contentType(ContentType.Application.Json)
-            setBody(PushTokenRequest(token = token, platform = platform))
+            setBody(PushTokenRequest(token = token, platform = platform, appVersion = appVersion))
         }
     }
 

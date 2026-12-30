@@ -1,8 +1,8 @@
 # 계약: 알림 탭 딥링크
 
-**대상**: FR-009·FR-010·FR-012·FR-013 — 시스템 알림을 눌렀을 때 도착지로 이동한다.
+**대상**: FR-009·FR-010·FR-012·FR-013·FR-022 — 시스템 알림을 눌렀을 때 도착지로 이동한다.
 
-**plan 1.1.0에서 대체됨, 1.2.0에서 §2·§3·§4 보정** — 1.0.x는 항상 `SplashActivity`를 거쳤다([research.md R-006·R-007](../research.md), 재검토됨). 지금은 `MainActivity`를 겨냥하고 게이트 통과 여부를 탭 시점에 수신자가 판정한다([R-013](../research.md#r-013-알림-탭은-mainactivity를-겨냥하고-게이트-통과-여부는-탭-시점에-수신자가-판정한다)·[R-014](../research.md#r-014-mainactivity는-singletask이고-딥링크-intent는-new_task만-건다)·[R-015](../research.md#r-015-웜-경로의-탭-전환은-명령형이고-대기-중인-도착지-탭을-mainactivity가-상태로-든다)).
+`MainActivity`를 겨냥하고 게이트 통과 여부를 탭 시점에 수신자가 판정한다([research.md](../research.md) R-013~R-016). 로그인이나 온보딩으로 빠지면 도착지를 버린다(R-021).
 
 이 계약은 세 구간을 잇는다 — (A) `:core:notification`이 알림을 만들 때 `PendingIntent`에 도착지를 싣는다, (B) 프로세스가 죽어 있던 경우에만 `MainActivity`가 값을 `SplashActivity`로 넘기고 스플래시가 세션 확보 뒤 다시 `MainActivity`로 돌려준다, (C) `MainActivity`가 값을 소비해 탭·화면을 연다.
 
@@ -14,11 +14,13 @@
     └─ 프로세스 없음: onCreate, setContent 전에 MainEntryGate 미통과 + 푸시 extra 있음
          → SplashActivity (extra 그대로 전달, CLEAR_TOP — R-013·R-016)                    [FR-010 — 시작 경로 그대로]
            ├─ 스플래시가 이미 진행 중이면 그 인스턴스가 onNewIntent로 extra를 이어받는다(singleTop, R-016)
-           → 세션 확보(EnsureAnonymousSessionUseCase, 기존 경로) → MainEntryGate.markPassed()
+           ├─ 세션이 없거나 온보딩이 남았으면 extra를 버리고 MainEntryGate.reset() → 로그인·온보딩   [R-021]
+           → 세션 확인과 진입 판정(기존 경로) → MainEntryGate.markPassed()
            → MainActivity 신규 생성 (extra 그대로) → onCreate → (C)
 (C) 소비:
   → PlaceDetailRequestHolder.request(pinId, NOTIFICATION) + 저장 탭            [PushDestination.PlaceDetail]
   → RoomDetailRequestHolder.request(roomId) + 저장 탭                          [PushDestination.RoomDetail]
+  → 알림 탭 + 저장 오류 안내 화면                                                [PushDestination.SaveErrorGuide]
   → 알림 탭                                                                   [PushDestination.NotificationTab]
   탭 전환: 콜드는 startTab(R-009), 웜은 pendingTab + navigateToTab(R-015)
 ```
@@ -34,6 +36,7 @@ const val EXTRA_PUSH_DESTINATION_ID = "push_destination_id"
 // EXTRA_PUSH_DESTINATION_TYPE에 실리는 값
 const val PUSH_DESTINATION_TYPE_PLACE = "place"
 const val PUSH_DESTINATION_TYPE_ROOM = "room"
+const val PUSH_DESTINATION_TYPE_SAVE_ERROR_GUIDE = "save_error_guide"
 const val PUSH_DESTINATION_TYPE_NOTIFICATION_TAB = "notification_tab"
 ```
 
@@ -75,7 +78,7 @@ interface SplashDeepLinkIntentFactory {
 ```kotlin
 val intent = mainDeepLinkIntentFactory.create(context).apply {
     putExtra(EXTRA_PUSH_DESTINATION_TYPE, type)
-    putExtra(EXTRA_PUSH_DESTINATION_ID, id)  // NotificationTab이면 생략
+    putExtra(EXTRA_PUSH_DESTINATION_ID, id)  // SaveErrorGuide·NotificationTab이면 생략
 }
 val pendingIntent = PendingIntent.getActivity(
     context, requestCode, intent,
@@ -93,13 +96,16 @@ val pendingIntent = PendingIntent.getActivity(
 // core:navigation — entry/MainEntryGate.kt
 @Singleton
 class MainEntryGate @Inject constructor() {
-    /** 이 프로세스에서 스플래시가 Main 진입을 확정했는가. 프로세스가 죽으면 함께 사라진다. */
+    /** 스플래시가 지금 세션의 Main 진입을 확정했는가. 프로세스가 죽으면 함께 사라진다. */
     val isPassed: Boolean
     fun markPassed()
+    /** 로그인이나 온보딩으로 보낸다. 다시 확정될 때까지 알림 탭은 스플래시를 지난다. */
+    fun reset()
 }
 ```
 
-- **켜는 쪽**: `SplashActivity`가 `onNavigateToMain`에서 `mainLauncher.launch(...)` 직전에 `markPassed()`한다. 온보딩 갈래(`SplashEntry.Onboarding`)에서는 켜지 않는다 — 온보딩을 마친 뒤 Main으로 갈 때도 스플래시를 다시 지나므로 그 시점에 켜진다.
+- **켜는 쪽**: `SplashActivity`가 `onNavigateToMain`에서 `mainLauncher.launch(...)` 직전에 `markPassed()`한다. 온보딩을 마친 `OnboardingActivity`는 스플래시를 지나지 않고 Main을 열므로 켜지 않는다. 그 뒤 Main이 살아 있는 동안은 게이트를 보지 않는 `onNewIntent`로 받고, Main이 없으면 스플래시를 한 번 더 지난다.
+- **끄는 쪽**: `SplashActivity`가 로그인 화면이나 온보딩을 열기 직전에 `reset()`한다. 세션이 끝난 앱은 `SessionGuard`가 반드시 스플래시로 보내므로 다른 곳에서 끄지 않는다([R-021](../research.md)).
 - **읽는 쪽**: `MainActivity.onCreate`만 읽는다(§4). 온보딩·프로필 판정을 담지 않는다 — 스플래시가 이미 내린 결론을 기억할 뿐이다([R-013](../research.md#r-013-알림-탭은-mainactivity를-겨냥하고-게이트-통과-여부는-탭-시점에-수신자가-판정한다), [ADR 2026-08-29](../../../adr/2026-08-29-onboarding-entry-decision-owned-by-onboarding.md)).
 - 배치 기준은 [core/navigation README §2.3](../../../../core/navigation/README.md) — 홀더들과 같은 "두 축 밖 공유 상태"다. 스코프만 `ActivityRetained`가 아니라 `Singleton`이다(Activity 하나가 아니라 프로세스의 사실).
 
@@ -112,8 +118,15 @@ private var pushDestinationId: String? = null
 
 override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
-    readPushDestination(intent)
+    // 로그인 화면을 연 뒤 프로세스가 죽었다 살아나면 시스템이 처음의 Intent를 다시 준다(R-021)
+    if (!clearTaskOnExit) readPushDestination(intent)
     ...
+    onNavigateToLogin = { dropPushDestination(); mainEntryGate.reset(); clearTaskOnExit = true; ... }
+    onNavigateToOnboarding = {
+        // 푸시로 열렸으면 멈춘 온보딩 위에 하나 더 쌓이지 않도록 태스크를 비운다
+        val clearsTask = clearTaskOnExit || pushDestinationType != null
+        dropPushDestination(); mainEntryGate.reset(); ...
+    }
     onNavigateToMain = {
         mainEntryGate.markPassed()
         mainLauncher.launch(this, withFinish = true) {
@@ -123,7 +136,7 @@ override fun onCreate(savedInstanceState: Bundle?) {
     }
 }
 
-/** 스플래시가 진행 중에 콜드 우회(§4)가 도착한 경우. 진행 중인 세션 확보는 그대로 두고 도착지만 바꾼다. */
+/** 스플래시가 진행 중에 콜드 우회(§4)가 도착한 경우. 진행 중인 진입 판정은 그대로 두고 도착지만 바꾼다. */
 override fun onNewIntent(intent: Intent) {
     super.onNewIntent(intent)
     setIntent(intent)
@@ -140,7 +153,7 @@ private fun readPushDestination(intent: Intent) {
 
 `onNewIntent`는 `SplashViewModel`을 건드리지 않는다 — 세션 확보·최소 노출·재시도는 이미 돌고 있고, 바뀌는 것은 전환 시점에 실을 extra뿐이다(R-016). 알림 없이 켜진 스플래시에 우회가 도착하면 extra가 새로 생기고, 알림으로 켜진 스플래시에 다른 알림의 우회가 도착하면 나중 것이 이긴다.
 
-온보딩으로 갈라지는 경우는 extra를 버린다 — 프로필이 없는 설치는 애초에 알림 수신 대상이 아니다(spec 1.0.3 §4 가정, [push-token-api.md §1](push-token-api.md#1-엔드포인트) `USER_NOT_REGISTERED`).
+로그인 화면이나 온보딩으로 갈라지면 extra를 버린다. 로그인하거나 온보딩을 마친 뒤에도 그 도착지를 다시 열지 않는다(FR-010·EC-018, spec 4장 가정).
 
 ---
 
@@ -154,6 +167,9 @@ private fun readPushDestination(intent: Intent) {
 
 /** 웜 경로(onNewIntent)가 남기는 대기 중인 탭. MainShell이 소비한다(§5). */
 private var pendingTab by mutableStateOf<MainTab?>(null)
+
+/** 저장 오류 안내 화면을 열 차례다. 콜드와 웜이 함께 쓰고 MainShell이 소비한다(§5, R-022). */
+private var pendingSaveErrorGuide by mutableStateOf(false)
 
 override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
@@ -172,7 +188,14 @@ override fun onCreate(savedInstanceState: Bundle?) {
     val startTab = resolvePendingPushDestination() ?: MainTab.HOME   // 콜드 (C), R-009
     setContent {
         MinoAndroidAppTheme {
-            MainShell(startTab = startTab, pendingTab = pendingTab, onPendingTabConsumed = { pendingTab = null }, ...)
+            MainShell(
+                startTab = startTab,
+                pendingTab = pendingTab,
+                onPendingTabConsumed = { pendingTab = null },
+                pendingSaveErrorGuide = pendingSaveErrorGuide,
+                onPendingSaveErrorGuideConsumed = { pendingSaveErrorGuide = false },
+                ...,
+            )
         }
     }
 }
@@ -198,13 +221,17 @@ private fun resolvePendingPushDestination(): MainTab? {
             roomDetailRequestHolder.request(it)
             MainTab.SAVED
         } ?: MainTab.NOTIFICATION
+        PUSH_DESTINATION_TYPE_SAVE_ERROR_GUIDE -> {
+            pendingSaveErrorGuide = true
+            MainTab.NOTIFICATION
+        }
         else -> MainTab.NOTIFICATION  // PUSH_DESTINATION_TYPE_NOTIFICATION_TAB·모르는 값 공통 낙하
     }
 }
 ```
 
-- 콜드 우회 분기는 **`setContent` 전**에 있어야 한다. 그 뒤로 미루면 ViewModel이 만들어지고 첫 서버 요청이 세션 없이 나간다(R-013의 안전 조건).
-- 분기 조건에 `pushType != null`(TYPE extra 존재)이 들어가는 이유는 범위를 푸시 탭으로 한정하기 위해서다. 넘기는 extra도 TYPE·ID 둘뿐이다. 프로세스 종료 후 최근 앱에서 복원되는 `MainActivity`는 extra가 없어 지금과 같은 경로를 탄다 — 세션은 SDK 복원 + ViewModel의 `ensureSession()` 선행으로 확보되므로 이 feature가 다룰 것이 없다([R-013](../research.md#r-013-알림-탭은-mainactivity를-겨냥하고-게이트-통과-여부는-탭-시점에-수신자가-판정한다) 1.2.2 정정).
+- 콜드 우회 분기는 **`setContent` 전**에 있어야 한다. 그 뒤로 미루면 ViewModel이 만들어지고 시작 경로를 지나기 전에 서버 요청이 나간다(R-013의 안전 조건).
+- 분기 조건에 `pushType != null`(TYPE extra 존재)이 들어가는 이유는 범위를 푸시 탭으로 한정하기 위해서다. 넘기는 extra도 TYPE·ID 둘뿐이다. 프로세스 종료 후 최근 앱에서 복원되는 `MainActivity`는 extra가 없어 이 분기를 지나지 않는다. 세션이 없으면 `SessionGuard`가 스플래시로 보낸다.
 - `PlaceDetailEntryOrigin.NOTIFICATION`은 이미 `core/navigation/entry/PlaceDetailRequestHolder.kt`에 예약돼 있던 값이다 — 이번 구현이 그 값을 처음 실사용한다.
 - `id == null`인데 `type`은 `PLACE`/`ROOM`인 경우(EC-009)도 `NotificationTab` 낙하로 흡수한다. `MinoFirebaseMessagingService`가 [`PushDestination`](../data-model.md#3-pushdestination) 해석 시점에 이미 걸러내므로 방어적 이중 처리다.
 - `onNewIntent`는 `singleTask`(R-014)여야 온다. `standard`면 새 인스턴스가 `onCreate`로 뜬다.
@@ -219,12 +246,19 @@ internal fun MainShell(
     startTab: MainTab = MainTab.HOME,          // 콜드 (R-009)
     pendingTab: MainTab? = null,               // 웜 (R-015)
     onPendingTabConsumed: () -> Unit = {},
+    pendingSaveErrorGuide: Boolean = false,    // 콜드·웜 공통 (R-022)
+    onPendingSaveErrorGuideConsumed: () -> Unit = {},
     onRequestPlaceDetail: (pinId: String, origin: PlaceDetailEntryOrigin) -> Unit,
     ...
 ) {
     val navController = rememberNavController()
-    LaunchedEffect(pendingTab) {
-        pendingTab?.let { navController.navigateToTab(it); onPendingTabConsumed() }
+    LaunchedEffect(pendingTab, pendingSaveErrorGuide) {
+        if (pendingTab == null && !pendingSaveErrorGuide) return@LaunchedEffect
+        navController.currentBackStackEntryFlow.first()   // 콜드에서는 그래프가 아직 없을 수 있다
+        pendingTab?.let { navController.navigateToTab(it) }
+        if (pendingSaveErrorGuide) navController.navigateToSaveErrorGuide()
+        // 소비 표시는 이동을 모두 마친 뒤에 한다. 키가 바뀌면 이 효과가 취소된다
+        onPendingTabConsumed(); onPendingSaveErrorGuideConsumed()
     }
     ... MainNavHost(navController, startTab = startTab, ...) ...
 }
@@ -235,25 +269,34 @@ internal fun MainNavHost(navController: NavHostController, startTab: MainTab = M
 }
 ```
 
+```kotlin
+// feature:notifications — NotificationNavigation.kt. 알림 행을 눌렀을 때와 같은 함수다
+fun NavHostController.navigateToSaveErrorGuide()   // 이미 안내 화면이면 아무것도 하지 않는다
+```
+
 콜드에서 `startDestination`을 쓰는 이유는 [R-009](../research.md#r-009-알림-탭-목록-도착지는-maintabnotification을-그대로-쓴다-부분-재검토됨2026-09-04), 웜에서 명령형을 쓰는 이유는 [R-015](../research.md#r-015-웜-경로의-탭-전환은-명령형이고-대기-중인-도착지-탭을-mainactivity가-상태로-든다)가 소유한다. 홀더 `request()`는 두 경로 모두 탭 전환 **전에** 끝나 있어야 저장 탭이 들어오면서 요청을 본다 — §4의 소비 함수가 그 순서를 보장한다.
 
 ---
 
-## 6. `RoomDetailRequestHolder` 소비 (`:feature:room` — `RoomListViewModel`)
+## 6. 저장 탭의 소비 (`:feature:room` — `RoomListViewModel`)
 
-`PlaceDetailRequestHolder`의 `observePlaceDetailRequests()`(`RoomListViewModel.kt`)와 같은 자리에 대칭으로 추가한다.
+| 홀더 | 소비 | 도착 |
+|---|---|---|
+| `RoomDetailRequestHolder` | `observeRoomDetailRequests()`가 `consume()` 뒤 `openRoom(roomId)` | 방 상세 |
+| `PlaceDetailRequestHolder` | `observePlaceDetailRequests()`가 `consume()` 뒤 `getPlaceDetail(pinId)` → `openRoom(detail.roomId)` | 장소 상세 |
 
-```kotlin
-private fun observeRoomDetailRequests() {
-    launchSafely {
-        roomDetailRequestHolder.pending
-            .filterNotNull()
-            .collect { roomId ->
-                roomDetailRequestHolder.consume()
-                updateState { copy(selectedRoomId = roomId) }
-            }
-    }
-}
-```
+알림 탭의 행도 같은 홀더를 지난다. 그래서 아래 규칙은 앱 안과 밖에 똑같이 적용된다(SC-005).
 
-방 조회를 다시 하지 않는다 — `observeMyRooms()`가 이미 실시간으로 관찰 중인 방 목록에 그 `roomId`가 있으면 방 상세가 그 데이터를 그대로 그린다. 아직 로드되지 않았거나 접근할 수 없는 경우의 처리는 이 문서 범위 밖이다(spec EC-010 — "도착지 화면이 자신의 규칙으로 처리한다").
+**비회원과 예전 공동방(FR-022, [R-023](../research.md))**
+
+| 요청 | 로그인이 필요하다고 보는 조건 | 로그인한 뒤 | 닫은 뒤 |
+|---|---|---|---|
+| 방 | 비회원이고 개인방으로 확인되지 않은 방(기존 `requiresLogin`) | 방 목록을 다시 받아 그 방을 연다(기존) | 알림 탭 |
+| 장소, `NOTIFICATION` | 비회원이고 `getPlaceDetail`이 `Http(403)` | 같은 `pinId`를 다시 연다 | 알림 탭 |
+
+- 로그인 화면은 `LOGIN_ENTRY_LEGACY_ROOM`으로 연다. 화면의 모양과 결과는 [`login`의 계약](../../login/contracts/login-launcher.md)이 정한다.
+- 알림 탭으로 보내는 신호는 `RoomListSideEffect.NavigateToNotifications`이고, `roomGraph(onNavigateToNotifications)`를 지나 셸이 `navigateToTab(MainTab.NOTIFICATION)`을 부른다.
+- 방 카드를 눌러 연 로그인은 지금처럼 저장 탭에 남는다. 홀더를 지나지 않은 요청이기 때문이다.
+- 기다리는 대상과 알림에서 왔는지는 `SavedStateHandle`에 남겨 로그인하는 사이 프로세스가 죽어도 잇는다.
+
+**대상이 없어졌거나 접근할 수 없을 때(EC-010)**: 확인창과 그 뒤의 화면은 `notifications` spec FR-023이 정한다. 그 확인은 홀더를 소비하는 이 자리에 있어야 푸시에도 적용된다. 이 계약은 화면을 정하지 않는다.

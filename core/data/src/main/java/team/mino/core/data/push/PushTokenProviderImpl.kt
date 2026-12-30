@@ -8,4 +8,8 @@ internal class PushTokenProviderImpl @Inject constructor(
     private val firebaseMessaging: FirebaseMessaging,
 ) : PushTokenProvider {
     override suspend fun currentToken(): String = firebaseMessaging.token.awaitDomain()
+
+    override suspend fun deleteToken() {
+        firebaseMessaging.deleteToken().awaitDomain()
+    }
 }

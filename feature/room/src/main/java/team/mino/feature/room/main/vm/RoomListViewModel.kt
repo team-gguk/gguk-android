@@ -39,6 +39,7 @@ import team.mino.core.domain.repository.RoomPreferencesRepository
 import team.mino.core.domain.repository.RoomRepository
 import team.mino.core.domain.repository.SessionRepository
 import team.mino.core.errorhandling.DomainErrorEmitter
+import team.mino.core.errorhandling.MinoDomainException
 import team.mino.core.errorhandling.domainErrorEmitter
 import team.mino.core.errorhandling.onDomainFailure
 import team.mino.core.errorhandling.runCatchingDomain
@@ -108,12 +109,12 @@ class RoomListViewModel @Inject constructor(
     private var lastScreenEnteredAtElapsedRealtime: Long? = null
 
     /**
-     * 로그인한 뒤 열 방. 값이 있는 동안에는 로그인 화면을 또 열지 않는다.
+     * 로그인한 뒤 열 대상. 값이 있는 동안에는 로그인 화면을 또 열지 않는다.
      *
      * 로그인 화면이 떠 있는 채 프로세스가 죽어도 결과를 이어받도록, 화면을 연 뒤에는 [SavedStateHandle]에도
      * 남긴다([onLoginOpened]).
      */
-    private var roomIdAfterLogin: String? = savedStateHandle[KEY_ROOM_ID_AFTER_LOGIN]
+    private var pendingLogin: PendingLogin? = restorePendingLogin()
 
     init {
         observeMyRooms()
@@ -127,7 +128,7 @@ class RoomListViewModel @Inject constructor(
      * 계정이 바뀌면 이전 계정의 방·장소와 열어 둔 상세를 버리고 다시 조회한다(세션 계약 S-7). 탭을 오가도 이
      * ViewModel은 살아 있어, 두면 새 계정에 없는 방의 상세가 남는다.
      *
-     * 로그인한 뒤 열 방([roomIdAfterLogin])은 남긴다 — 이 계정 변경이 끝난 뒤 [onLoginResult]가 연다.
+     * 로그인한 뒤 열 대상([pendingLogin])은 남긴다 — 이 계정 변경이 끝난 뒤 [onLoginResult]가 연다.
      */
     private fun observeAccountChange() {
         launchSafely {
@@ -174,15 +175,19 @@ class RoomListViewModel @Inject constructor(
     /**
      * 방을 여는 모든 경로가 지나는 자리. 비회원이 공동방을 열려 하면 [open]을 적용하지 않고 로그인으로
      * 보낸다(login spec FR-023).
+     *
+     * @param loginTarget 로그인으로 보낼 때 기억할 대상. 방이 아니라 핀을 다시 열어야 하거나 알림에서 온
+     *  요청이면 호출부가 정한다.
      */
     private suspend fun openRoom(
         roomId: String,
+        loginTarget: PendingLogin = PendingLogin(roomId = roomId),
         open: RoomListUiState.() -> RoomListUiState,
     ) {
         runCatchingDomain { requiresLogin(roomId) }
             .onSuccess { requiresLogin ->
                 if (requiresLogin) {
-                    requestLogin(roomId)
+                    requestLogin(loginTarget)
                 } else {
                     updateState(open)
                     refreshMapPins()
@@ -193,34 +198,61 @@ class RoomListViewModel @Inject constructor(
     /** 비회원에게는 개인방으로 확인된 방만 연다. 방 목록을 받기 전에 온 요청이면 목록을 조회해 확인한다. */
     private suspend fun requiresLogin(roomId: String): Boolean {
         if (state.value.personalRoom?.id == roomId) return false
-        val session = sessionRepository.currentState()
-        if (session is SessionState.Active && session.type == SessionType.MEMBER) return false
+        if (isMember()) return false
         if (state.value.groupRooms.any { it.id == roomId }) return true
         return roomRepository.observeMyRooms().first().none { it.id == roomId && it.isPersonal }
     }
 
-    private suspend fun requestLogin(roomId: String) {
-        if (roomIdAfterLogin != null) return
-        roomIdAfterLogin = roomId
+    private suspend fun isMember(): Boolean {
+        val session = sessionRepository.currentState()
+        return session is SessionState.Active && session.type == SessionType.MEMBER
+    }
+
+    private suspend fun requestLogin(target: PendingLogin) {
+        if (pendingLogin != null) return
+        pendingLogin = target
         postSideEffect(RoomListSideEffect.NavigateToLogin)
     }
 
+    private fun restorePendingLogin(): PendingLogin? {
+        val roomId: String? = savedStateHandle[KEY_ROOM_ID_AFTER_LOGIN]
+        val pinId: String? = savedStateHandle[KEY_PIN_ID_AFTER_LOGIN]
+        if (roomId == null && pinId == null) return null
+        return PendingLogin(roomId, pinId, fromNotification = savedStateHandle[KEY_LOGIN_FROM_NOTIFICATION] ?: false)
+    }
+
     private fun onLoginOpened() {
-        savedStateHandle[KEY_ROOM_ID_AFTER_LOGIN] = roomIdAfterLogin
+        savedStateHandle[KEY_ROOM_ID_AFTER_LOGIN] = pendingLogin?.roomId
+        savedStateHandle[KEY_PIN_ID_AFTER_LOGIN] = pendingLogin?.pinId
+        savedStateHandle[KEY_LOGIN_FROM_NOTIFICATION] = pendingLogin?.fromNotification
         savedStateHandle[KEY_LOGIN_OPENED] = true
     }
 
     /**
      * 로그인했으면 방 목록을 다시 받아 누른 방을 연다(login spec FR-024). 그 사이 방이 없어졌으면 홈으로
-     * 보내고 안내한다(EC-015).
+     * 보내고 안내한다(EC-015). 기다리던 것이 핀이면 같은 핀을 다시 연다. 로그인하지 않고 닫았고 알림에서 온
+     * 요청이면 알림 탭으로 보낸다(push-notification spec FR-022).
      *
      * [observeMyRooms]를 쓰지 않는 것은 돌아오면서 함께 오는 [onScreenEntered]가 그 조회를 취소하기 때문이다.
      */
     private fun onLoginResult(isLoggedIn: Boolean) {
-        val roomId = roomIdAfterLogin
-        roomIdAfterLogin = null
+        val target = pendingLogin ?: return
+        pendingLogin = null
         savedStateHandle.remove<String>(KEY_ROOM_ID_AFTER_LOGIN)
-        if (!isLoggedIn || roomId == null) return
+        savedStateHandle.remove<String>(KEY_PIN_ID_AFTER_LOGIN)
+        savedStateHandle.remove<Boolean>(KEY_LOGIN_FROM_NOTIFICATION)
+
+        if (!isLoggedIn) {
+            if (target.fromNotification) {
+                launchSafely { postSideEffect(RoomListSideEffect.NavigateToNotifications) }
+            }
+            return
+        }
+        if (target.pinId != null) {
+            launchSafely { openRequestedPlaceDetail(target.pinId, PlaceDetailEntryOrigin.NOTIFICATION) }
+            return
+        }
+        val roomId = target.roomId ?: return
 
         launchSafely {
             runCatchingDomain { roomRepository.observeMyRooms().first() }
@@ -251,12 +283,18 @@ class RoomListViewModel @Inject constructor(
      * **구독은 `init`에서 한 번만 연다.** [observeMyRooms]와 달리 화면 재진입마다 다시 열면 같은 요청을
      * 두 번 받는 구독이 겹친다. 탭을 오가도 이 ViewModel은 살아 있어(저장 탭 백스택이 복원된다) 이 구독
      * 하나로 충분하다.
+     *
+     * **요청은 결과와 무관하게 먼저 비운다.** 남겨 두면 사용자가 [나가기]로 닫은 장소가 탭을 오갈 때마다
+     * 다시 열린다(`PlaceDetailRequestHolder.pending` KDoc).
      */
     private fun observePlaceDetailRequests() {
         launchSafely {
             placeDetailRequestHolder.pending
                 .filterNotNull()
-                .collect { request -> openRequestedPlaceDetail(request.pinId, request.origin) }
+                .collect { request ->
+                    placeDetailRequestHolder.consume()
+                    openRequestedPlaceDetail(request.pinId, request.origin)
+                }
         }
     }
 
@@ -270,7 +308,7 @@ class RoomListViewModel @Inject constructor(
      * 방 상세의 [나가기]는 진입 경로에 따라 갈리지 않는다(`research.md` D8).
      *
      * 구독을 `init`에서 한 번만 여는 이유와, 요청을 결과와 무관하게 먼저 비우는 이유는
-     * [observePlaceDetailRequests]·[openRequestedPlaceDetail]과 같다.
+     * [observePlaceDetailRequests]와 같다.
      */
     private fun observeRoomDetailRequests() {
         launchSafely {
@@ -278,7 +316,9 @@ class RoomListViewModel @Inject constructor(
                 .filterNotNull()
                 .collect { roomId ->
                     roomDetailRequestHolder.consume()
-                    openRoom(roomId) { copy(selectedRoomId = roomId) }
+                    openRoom(roomId, PendingLogin(roomId = roomId, fromNotification = true)) {
+                        copy(selectedRoomId = roomId)
+                    }
                 }
         }
     }
@@ -301,10 +341,10 @@ class RoomListViewModel @Inject constructor(
      * `location`**을 쓴다 — 홈에서 콜드 진입하면 그 목록이 아직 비어 있어 못 찾고, 못 찾으면 카메라가
      * 진입 직전 자리(현재 위치·기본 좌표)에 머물러 선택 핀이 화면 밖에 남는다(실기기 확인된 결함).
      *
-     * **요청은 결과와 무관하게 먼저 비운다.** 남겨 두면 사용자가 [나가기]로 닫은 장소가 탭을 오갈 때마다
-     * 다시 열린다(`PlaceDetailRequestHolder.pending` KDoc).
+     * **비회원이 알림에서 연 핀이 예전 공동방의 것이면 로그인으로 보낸다**(push-notification spec FR-022).
+     * 서버가 `403`으로 막은 경우와, 조회는 됐지만 그 방이 공동방인 경우([openRoom])가 같다.
      *
-     * 조회에 실패하면 아무것도 열지 않는다 — 열 화면이 없는 채로 빈 상세를 띄우지 않는다(계약 §2.3).
+     * 그 밖의 이유로 조회에 실패하면 아무것도 열지 않는다 — 열 화면이 없는 채로 빈 상세를 띄우지 않는다(계약 §2.3).
      * 이 화면의 주 데이터가 아니라 요청 하나의 해석이 실패한 것이라 오류 상태로 올리지 않고, 사용자는
      * 이미 그려져 있는 방 목록에 그대로 남는다.
      */
@@ -312,19 +352,23 @@ class RoomListViewModel @Inject constructor(
         pinId: String,
         origin: PlaceDetailEntryOrigin,
     ) {
-        placeDetailRequestHolder.consume()
+        val fromNotification = origin == PlaceDetailEntryOrigin.NOTIFICATION
+        val pinTarget = PendingLogin(pinId = pinId, fromNotification = true)
         runCatchingDomain { placeRepository.getPlaceDetail(pinId) }
             .onSuccess { detail ->
-                openRoom(detail.roomId) {
+                val loginTarget = if (fromNotification) pinTarget else PendingLogin(roomId = detail.roomId)
+                openRoom(detail.roomId, loginTarget) {
                     copy(
                         selectedRoomId = detail.roomId,
                         selectedPinId = pinId,
                         returnsToHomeOnClose = origin == PlaceDetailEntryOrigin.HOME,
                     ).movingCameraTo(detail.location)
                 }
-            }.onDomainFailure {
-                // 삼킨다는 것이 이 경로의 계약이므로, 결과를 버리는 대신 빈 소비로 드러낸다
+            }.onDomainFailure { error ->
+                // 로그인으로 풀리는 실패만 다룬다. 나머지는 삼킨다는 것이 이 경로의 계약이다
                 // (`docs/conventions/error_handling.md` §7-4).
+                val isForbidden = error is MinoDomainException.Http && error.code == HTTP_FORBIDDEN
+                if (fromNotification && isForbidden && !isMember()) requestLogin(pinTarget)
             }
     }
 
@@ -679,7 +723,7 @@ class RoomListViewModel @Inject constructor(
             updateState(open)
             refreshMapPins()
         } else {
-            launchSafely { openRoom(roomId, open) }
+            launchSafely { openRoom(roomId, open = open) }
         }
     }
 
@@ -786,6 +830,17 @@ class RoomListViewModel @Inject constructor(
             ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) ==
             PackageManager.PERMISSION_GRANTED
 
+    /**
+     * 로그인한 뒤 열 대상. [roomId]와 [pinId] 중 하나만 채운다.
+     *
+     * @property fromNotification 알림에서 온 요청인지. 로그인하지 않고 닫았을 때 알림 탭으로 보낸다.
+     */
+    private data class PendingLogin(
+        val roomId: String? = null,
+        val pinId: String? = null,
+        val fromNotification: Boolean = false,
+    )
+
     private companion object {
         /** [SYS-009] [나중에 만들래요] 클릭 시 Nudge 팝업을 재표출하지 않는 기간(PRD 11.1.0). */
         val NUDGE_SUPPRESSION_DURATION = 14.days
@@ -794,7 +849,11 @@ class RoomListViewModel @Inject constructor(
         const val SCREEN_ENTERED_DEBOUNCE_MILLIS = 500L
 
         const val KEY_ROOM_ID_AFTER_LOGIN = "room_id_after_login"
+        const val KEY_PIN_ID_AFTER_LOGIN = "pin_id_after_login"
+        const val KEY_LOGIN_FROM_NOTIFICATION = "login_from_notification"
         const val KEY_LOGIN_OPENED = "login_opened"
+
+        const val HTTP_FORBIDDEN = 403
     }
 }
 

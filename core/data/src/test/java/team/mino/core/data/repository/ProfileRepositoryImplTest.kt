@@ -341,6 +341,7 @@ private class FakeUserRemoteDataSource : UserRemoteDataSource {
     override suspend fun putPushToken(
         token: String,
         platform: String,
+        appVersion: String?,
     ) = error("ProfileRepositoryImpl은 putPushToken()을 쓰지 않는다 — 푸시 토큰은 PushRegistrationRepositoryImpl이 다룬다")
 
     private fun ProfileRequest.echo(): ProfileResponse = profileResponse(nickname = nickname, color = avatar.color)
