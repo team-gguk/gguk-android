@@ -873,5 +873,7 @@ class LoginViewModelTest {
         override suspend fun setCreatedRoomId(roomId: String): Unit = error("unused")
 
         override suspend fun setInvitedRoomId(roomId: String): Unit = error("unused")
+
+        override suspend fun reset(): Unit = error("unused")
     }
 }

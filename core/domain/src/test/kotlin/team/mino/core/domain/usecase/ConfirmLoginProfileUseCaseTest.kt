@@ -101,4 +101,6 @@ private class FakeConfirmOnboardingProgressRepository : OnboardingProgressReposi
     override suspend fun setCreatedRoomId(roomId: String) = error("not used in this test")
 
     override suspend fun setInvitedRoomId(roomId: String) = error("not used in this test")
+
+    override suspend fun reset() = error("not used in this test")
 }

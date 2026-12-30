@@ -53,6 +53,15 @@ internal class OnboardingProgressLocalDataSourceImpl @Inject constructor(
         }
     }
 
+    override suspend fun clear() {
+        dataStore.edit { preferences ->
+            preferences -= LAST_STEP_KEY
+            preferences -= CREATED_ROOM_ID_KEY
+            preferences -= INVITED_ROOM_ID_KEY
+            preferences -= COMPLETED_KEY
+        }
+    }
+
     private companion object {
         val LAST_STEP_KEY = stringPreferencesKey("onboarding_last_step")
         val CREATED_ROOM_ID_KEY = stringPreferencesKey("onboarding_created_room_id")

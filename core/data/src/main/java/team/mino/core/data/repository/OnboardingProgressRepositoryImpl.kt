@@ -48,6 +48,10 @@ internal class OnboardingProgressRepositoryImpl @Inject constructor(
         onboardingProgressLocalDataSource.markCompleted()
     }
 
+    override suspend fun reset() {
+        onboardingProgressLocalDataSource.clear()
+    }
+
     /**
      * 저장된 적 없음(`null`)과 어느 스텝도 가리키지 못하는 값을 한 지점에서 흡수한다. 던지지 않고
      * [OnboardingStep.PROFILE]로 떨어뜨린다 — 낡은 값 하나 때문에 홈으로 튕기는 것보다 온보딩을

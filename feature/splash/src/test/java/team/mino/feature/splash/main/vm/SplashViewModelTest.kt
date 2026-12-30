@@ -567,6 +567,9 @@ class SplashViewModelTest {
         override suspend fun setInvitedRoomId(roomId: String) = error("스플래시는 진행 상태를 쓰지 않는다")
 
         override suspend fun markCompleted() = error("스플래시는 진행 상태를 쓰지 않는다")
+
+        /** 프로필이 없을 때 지우는 것은 판정의 일부다. */
+        override suspend fun reset() = Unit
     }
 
     /** 초대 코드가 있는 케이스만 참여를 부른다. 미리보기는 항상 [INVITED_ROOM_ID]로 돌려준다. */

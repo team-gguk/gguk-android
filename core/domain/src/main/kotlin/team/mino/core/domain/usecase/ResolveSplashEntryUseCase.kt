@@ -10,6 +10,9 @@ import javax.inject.Inject
  * 판정 표는 `docs/specs/splash-screen/contracts/splash-entry-decision.md` §2가 소유한다 —
  * **둘 중 하나라도 없으면 온보딩이다.**
  *
+ * 프로필이 없으면 저장된 진행 상태를 지운다. 프로필을 저장해야 다음 스텝으로 넘어가므로, 프로필 없이 남은
+ * 진행 상태는 이 기기를 쓰던 다른 계정의 것이다. 지우지 않으면 프로필 설정을 건너뛴다.
+ *
  * 세션은 확보하지 않는다 — 호출자가 세션이 있는 상태에서만 부른다.
  *
  * 어느 근거의 실패도 잡지 않는다. 로컬 조회 실패를 [SplashEntry.Main]으로 뭉개면 안 되고,
@@ -26,8 +29,12 @@ class ResolveSplashEntryUseCase @Inject constructor(
         // 단축 평가로 이 호출을 건너뛰면 컴파일도 이 UseCase의 테스트도 통과하면서 프로필 저장이 깨진다
         // (docs/adr/2026-08-29-onboarding-entry-decision-owned-by-onboarding.md §결정 3항).
         val isProfileRegistered = profileRegistrationRepository.isRegistered()
-        val isOnboardingCompleted = onboardingProgressRepository.getProgress().isCompleted
+        if (!isProfileRegistered) {
+            onboardingProgressRepository.reset()
+            return SplashEntry.Onboarding
+        }
 
-        return if (isProfileRegistered && isOnboardingCompleted) SplashEntry.Main else SplashEntry.Onboarding
+        val isOnboardingCompleted = onboardingProgressRepository.getProgress().isCompleted
+        return if (isOnboardingCompleted) SplashEntry.Main else SplashEntry.Onboarding
     }
 }
