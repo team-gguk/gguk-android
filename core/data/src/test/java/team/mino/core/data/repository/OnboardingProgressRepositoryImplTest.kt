@@ -101,6 +101,19 @@ class OnboardingProgressRepositoryImplTest {
             )
         }
 
+    @Test
+    fun `지우면 네 값이 모두 기본값으로 돌아간다`() =
+        runTest {
+            repository.setCurrentStep(OnboardingStep.TUTORIAL)
+            repository.setCreatedRoomId("room-1")
+            repository.setInvitedRoomId("room-9")
+            repository.markCompleted()
+
+            repository.reset()
+
+            assertEquals(OnboardingProgress(), repository.getProgress())
+        }
+
     /**
      * 낡거나 손상된 값이다. 던지지 않고 [OnboardingStep.PROFILE]로 떨어뜨린다 — 온보딩을 처음부터
      * 태우는 편이 홈으로 튕기는 것보다 안전하다(계약 §2 · SC-002).
@@ -171,5 +184,15 @@ private class FakeOnboardingProgressLocalDataSource : OnboardingProgressLocalDat
 
     override suspend fun markCompleted() {
         entry = entry.copy(isCompleted = true)
+    }
+
+    override suspend fun clear() {
+        entry =
+            OnboardingProgressEntry(
+                lastStepName = null,
+                createdRoomId = null,
+                invitedRoomId = null,
+                isCompleted = false,
+            )
     }
 }
