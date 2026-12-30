@@ -29,6 +29,7 @@ import team.mino.core.navigation.activity.launcher.EXTRA_ROOM_FORM_ROOM_ID
 import team.mino.core.navigation.activity.launcher.PROFILE_ENTRY_POINT_EDIT
 import team.mino.core.navigation.activity.launcher.PUSH_DESTINATION_TYPE_PLACE
 import team.mino.core.navigation.activity.launcher.PUSH_DESTINATION_TYPE_ROOM
+import team.mino.core.navigation.activity.launcher.PUSH_DESTINATION_TYPE_SAVE_ERROR_GUIDE
 import team.mino.core.navigation.activity.launcher.ProfileLauncher
 import team.mino.core.navigation.activity.launcher.RoomFormLauncher
 import team.mino.core.navigation.deeplink.SplashDeepLinkIntentFactory
@@ -80,6 +81,12 @@ class MainActivity : ComponentActivity() {
      * 상태로 들고 `MainShell`이 명령형으로 소비한 뒤 비운다(research.md D15).
      */
     private var pendingTab by mutableStateOf<MainTab?>(null)
+
+    /**
+     * 저장 오류 안내 화면을 열 차례인지. 안내 화면은 알림 탭 목록 위에 쌓여야 해 시작 목적지로 열 수 없으므로,
+     * 콜드와 웜이 함께 쓰고 `MainShell`이 소비한다(research.md R-022).
+     */
+    private var pendingSaveErrorGuide by mutableStateOf(false)
 
     /** 폼이 마지막으로 돌려준 방 id. 편집 경로는 이 방을 연다. */
     private var lastRoomId by mutableStateOf<String?>(null)
@@ -134,6 +141,8 @@ class MainActivity : ComponentActivity() {
                     startTab = startTab,
                     pendingTab = pendingTab,
                     onPendingTabConsumed = { pendingTab = null },
+                    pendingSaveErrorGuide = pendingSaveErrorGuide,
+                    onPendingSaveErrorGuideConsumed = { pendingSaveErrorGuide = false },
                 )
             }
         }
@@ -177,12 +186,15 @@ class MainActivity : ComponentActivity() {
      * 지우는 이유는 회전 등 재생성 시 같은 요청이 중복 소비되지 않게 하기 위해서다(계약 §1). 홀더 요청은 탭 전환
      * **전에** 끝나야 저장 탭이 들어오면서 요청을 본다(계약 §5). `PLACE`·`ROOM`인데 id가 없는 경우와 모르는
      * 유형은 알림 탭으로 낙하한다(spec EC-009) — `PUSH_DESTINATION_TYPE_NOTIFICATION_TAB`도 같은 갈래다.
+     * 저장 오류 안내도 갈 탭은 알림 탭이고, 그 위에 안내 화면을 열 차례임을 [pendingSaveErrorGuide]로 남긴다.
      */
     private fun resolvePendingPushDestination(): MainTab? {
         val type = intent.getStringExtra(EXTRA_PUSH_DESTINATION_TYPE) ?: return null
         val id = intent.getStringExtra(EXTRA_PUSH_DESTINATION_ID)
         intent.removeExtra(EXTRA_PUSH_DESTINATION_TYPE)
         intent.removeExtra(EXTRA_PUSH_DESTINATION_ID)
+        // 유형과 무관하게 매번 다시 정한다. 앞선 안내 요청이 소비되기 전에 다른 알림이 오면 나중 것이 이긴다.
+        pendingSaveErrorGuide = type == PUSH_DESTINATION_TYPE_SAVE_ERROR_GUIDE
         return when (type) {
             PUSH_DESTINATION_TYPE_PLACE ->
                 id?.let {

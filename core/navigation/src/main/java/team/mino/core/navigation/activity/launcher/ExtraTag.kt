@@ -55,4 +55,5 @@ const val EXTRA_PUSH_DESTINATION_ID = "push_destination_id"
 // EXTRA_PUSH_DESTINATION_TYPE에 실리는 값
 const val PUSH_DESTINATION_TYPE_PLACE = "place"
 const val PUSH_DESTINATION_TYPE_ROOM = "room"
+const val PUSH_DESTINATION_TYPE_SAVE_ERROR_GUIDE = "save_error_guide"
 const val PUSH_DESTINATION_TYPE_NOTIFICATION_TAB = "notification_tab"

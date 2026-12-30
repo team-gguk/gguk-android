@@ -6,7 +6,8 @@ import team.mino.core.domain.model.PushMessageType
 import javax.inject.Inject
 
 /**
- * 파싱된 [PushMessage]에서 알림 탭 시 열 [PushDestination]을 정한다. 식별자가 없거나 비어 있으면 알림 탭이 기본 도착지다.
+ * 파싱된 [PushMessage]에서 알림 탭 시 열 [PushDestination]을 정한다. 장소·공동방 대상인데 식별자가 없거나 비어 있으면
+ * 알림 탭이 기본 도착지다.
  *
  * `type == null`인 알림은 표시되지 않아 호출자가 이 함수에 도달시키지 않는다. 그 분기는 `when`의 완전성을 위해서만
  * 알림 탭으로 둔다.
@@ -24,8 +25,9 @@ class ResolvePushDestinationUseCase @Inject constructor() {
             PushMessageType.ROOM_JOINED_SELF,
             -> targetId?.let(PushDestination::RoomDetail) ?: PushDestination.NotificationTab
 
+            PushMessageType.SAVE_FAILED -> PushDestination.SaveErrorGuide
+
             PushMessageType.NEARBY_PLACE_SUMMARY,
-            PushMessageType.SAVE_FAILED,
             null,
             -> PushDestination.NotificationTab
         }

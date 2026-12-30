@@ -37,7 +37,7 @@ internal data object NotificationMain : Route
 internal data object SaveErrorGuide : Route
 
 /**
- * 알림 탭 그래프를 셸의 [NavGraphBuilder]에 등록한다. 이 모듈의 화면 표면은 이 함수 하나다
+ * 알림 탭 그래프를 셸의 [NavGraphBuilder]에 등록한다
  * (`docs/specs/notifications/contracts/notification-ui.md` §1).
  *
  * **밖으로 나가는 전환만 콜백으로 받는다.** 두 목적지 모두 저장 탭 안의 화면이라 요청을 받아 둘 홀더도 탭
@@ -62,7 +62,7 @@ fun NavGraphBuilder.notificationGraph(
             NotificationRoute(
                 onNavigateToPlaceDetail = onNavigateToPlaceDetail,
                 onNavigateToRoomDetail = onNavigateToRoomDetail,
-                onNavigateToSaveErrorGuide = { navController.openSaveErrorGuide() },
+                onNavigateToSaveErrorGuide = { navController.navigateToSaveErrorGuide() },
             )
         }
         screen<SaveErrorGuide> { entry ->
@@ -75,11 +75,16 @@ fun NavGraphBuilder.notificationGraph(
 
 /**
  * 저장 오류 안내 화면을 열고, 탭을 다녀오는 동안 이 목적지를 지켜볼 [SaveErrorGuideDismisser]를 붙인다.
+ * 이미 안내 화면이면 아무것도 하지 않는다.
+ *
+ * 알림 행 탭과 푸시 진입이 함께 쓴다. 푸시로 들어온 셸은 알림 탭으로 옮긴 뒤에 부른다 — 그래야 뒤로가기가 목록으로
+ * 돌아간다(`docs/specs/push-notification/research.md` R-022).
  *
  * 감시자를 **이동한 뒤에** 붙인다 — 등록 즉시 현재 목적지로 한 번 불리므로, 먼저 붙이면 아직 목록에 선 채로
  * 첫 통보를 받아 할 일이 끝난 것으로 읽는다.
  */
-private fun NavHostController.openSaveErrorGuide() {
+fun NavHostController.navigateToSaveErrorGuide() {
+    if (currentDestination?.hasRoute<SaveErrorGuide>() == true) return
     navigate(SaveErrorGuide)
     addOnDestinationChangedListener(SaveErrorGuideDismisser())
 }

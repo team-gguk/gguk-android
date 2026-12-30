@@ -18,6 +18,7 @@ import team.mino.core.navigation.activity.launcher.EXTRA_PUSH_DESTINATION_TYPE
 import team.mino.core.navigation.activity.launcher.PUSH_DESTINATION_TYPE_NOTIFICATION_TAB
 import team.mino.core.navigation.activity.launcher.PUSH_DESTINATION_TYPE_PLACE
 import team.mino.core.navigation.activity.launcher.PUSH_DESTINATION_TYPE_ROOM
+import team.mino.core.navigation.activity.launcher.PUSH_DESTINATION_TYPE_SAVE_ERROR_GUIDE
 import team.mino.core.navigation.deeplink.MainDeepLinkIntentFactory
 import javax.inject.Inject
 
@@ -94,7 +95,7 @@ class MinoFirebaseMessagingService : FirebaseMessagingService() {
         )
     }
 
-    /** contracts/push-deeplink-contract.md §1 인코딩. `NotificationTab`은 ID를 싣지 않는다. */
+    /** contracts/push-deeplink-contract.md §1 인코딩. `SaveErrorGuide`와 `NotificationTab`은 ID를 싣지 않는다. */
     private fun Intent.putPushDestination(destination: PushDestination): Intent =
         when (destination) {
             is PushDestination.PlaceDetail -> {
@@ -106,6 +107,11 @@ class MinoFirebaseMessagingService : FirebaseMessagingService() {
                 putExtra(EXTRA_PUSH_DESTINATION_TYPE, PUSH_DESTINATION_TYPE_ROOM)
                 putExtra(EXTRA_PUSH_DESTINATION_ID, destination.roomId)
             }
+
+            PushDestination.SaveErrorGuide -> putExtra(
+                EXTRA_PUSH_DESTINATION_TYPE,
+                PUSH_DESTINATION_TYPE_SAVE_ERROR_GUIDE,
+            )
 
             PushDestination.NotificationTab -> putExtra(
                 EXTRA_PUSH_DESTINATION_TYPE,

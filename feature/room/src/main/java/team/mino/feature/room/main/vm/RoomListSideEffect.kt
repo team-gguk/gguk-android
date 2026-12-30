@@ -24,6 +24,9 @@ sealed interface RoomListSideEffect : SideEffect {
      */
     data object NavigateToHome : RoomListSideEffect
 
+    /** 알림에서 온 요청으로 연 로그인을 로그인하지 않고 닫았다. 알림 탭으로 보낸다(push-notification spec FR-022). */
+    data object NavigateToNotifications : RoomListSideEffect
+
     /** 비회원이 공동방을 열려 했다. 로그인 화면을 `legacy_room` 맥락으로 연다. */
     data object NavigateToLogin : RoomListSideEffect
 
