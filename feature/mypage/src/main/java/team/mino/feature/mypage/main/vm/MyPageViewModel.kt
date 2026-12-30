@@ -10,15 +10,20 @@ import team.mino.core.common.android.architecture.MviContainer
 import team.mino.core.common.android.architecture.mviContainer
 import team.mino.core.common.android.extension.launchSafely
 import team.mino.core.common.ui.component.login.SocialProvider
+import team.mino.core.domain.model.LoginAccountKind
 import team.mino.core.domain.model.PermissionType
+import team.mino.core.domain.model.SessionState
+import team.mino.core.domain.model.SessionType
 import team.mino.core.domain.repository.AppSettingsRepository
 import team.mino.core.domain.repository.PermissionRepository
 import team.mino.core.domain.repository.ProfileRepository
+import team.mino.core.domain.repository.SessionRepository
 import team.mino.core.domain.usecase.RegisterPushTokenUseCase
 import team.mino.core.errorhandling.DomainErrorEmitter
 import team.mino.core.errorhandling.domainErrorEmitter
 import team.mino.core.errorhandling.onDomainFailure
 import team.mino.core.errorhandling.runCatchingDomain
+import team.mino.core.navigation.activity.launcher.LoginLauncher
 import javax.inject.Inject
 
 private const val TERMS_URL = "https://app.notion.com/p/3bdbee7f599680028b69f036fd989613?source=copy_link"
@@ -31,6 +36,9 @@ class MyPageViewModel
         private val permissionRepository: PermissionRepository,
         private val appSettingsRepository: AppSettingsRepository,
         private val registerPushToken: RegisterPushTokenUseCase,
+        private val sessionRepository: SessionRepository,
+        // Route가 Activity 전환을 실행할 때 쓴다. Composable은 Hilt 주입을 받지 못해 여기서 주입받는다.
+        val loginLauncher: LoginLauncher,
     ) : ViewModel(),
         MviContainer<MyPageUiState, MyPageSideEffect> by mviContainer(MyPageUiState()),
         DomainErrorEmitter by domainErrorEmitter() {
@@ -42,6 +50,11 @@ class MyPageViewModel
                 .onEach { profile ->
                     updateState { copy(nickname = profile?.nickname.orEmpty(), avatar = profile?.avatar) }
                 }.launchIn(viewModelScope)
+            launchSafely {
+                sessionRepository.observeState().collect { session ->
+                    updateState { copy(isMember = session.isMember()) }
+                }
+            }
             launchSafely { refresh() }
         }
 
@@ -59,24 +72,23 @@ class MyPageViewModel
                     updateState { copy(permissionSettingsDialogTarget = null) }
                 MyPageIntent.OnTermsClick -> launchSafely { postSideEffect(MyPageSideEffect.OpenUrl(TERMS_URL)) }
                 MyPageIntent.OnAppReviewClick -> launchSafely { postSideEffect(MyPageSideEffect.OpenPlayStoreListing) }
-                MyPageIntent.OnLoginClick -> updateState { copy(isLoginSheetVisible = true) }
-                MyPageIntent.OnLoginSheetDismissed -> updateState { copy(isLoginSheetVisible = false) }
-                is MyPageIntent.OnSocialLoginClick -> signIn(intent.provider)
+                MyPageIntent.OnLoginClick -> launchSafely { postSideEffect(MyPageSideEffect.NavigateToLogin) }
+                is MyPageIntent.OnLoggedIn -> onLoggedIn(intent.provider, intent.accountKind)
                 MyPageIntent.OnSocialAccountClick ->
-                    launchSafely { postSideEffect(MyPageSideEffect.NavigateToAccount(state.value.loginProvider)) }
-                MyPageIntent.OnSignedOut -> {
-                    updateState { copy(isMember = false) }
-                    launchSafely { postSideEffect(MyPageSideEffect.ShowSignedOut) }
-                }
-                MyPageIntent.OnWithdrawn -> updateState { copy(isMember = false) }
+                    launchSafely { postSideEffect(MyPageSideEffect.NavigateToAccount) }
             }
         }
 
-        // ponytail: 소셜 로그인 mock — 실제 연동 때 로그인 UseCase 호출로 교체한다.
-        private fun signIn(provider: SocialProvider) {
-            updateState { copy(isMember = true, loginProvider = provider, isLoginSheetVisible = false) }
-            launchSafely { postSideEffect(MyPageSideEffect.ShowSignedIn(provider)) }
+        // 회원 여부는 세션 구독이, 프로필·권한 재조회는 돌아올 때의 OnScreenResumed가 맡는다.
+        private fun onLoggedIn(
+            provider: SocialProvider?,
+            accountKind: LoginAccountKind,
+        ) {
+            if (provider == null) return
+            launchSafely { postSideEffect(MyPageSideEffect.ShowSignedIn(provider, accountKind)) }
         }
+
+        private fun SessionState.isMember(): Boolean = this is SessionState.Active && type == SessionType.MEMBER
 
         // 진입·복귀 시점마다 다시 읽는다 — data-model.md §5. isNotificationSwitchOn·isLocationSwitchOn은
         // 낙관적으로 미리 반영하지 않고 항상 이 재조회 결과로만 계산한다(UX-003).

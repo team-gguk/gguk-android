@@ -74,7 +74,10 @@ core/data/src/main/java/team/mino/core/data/
 │   ├── ...            # core:domain Repository 인터페이스 구현 (internal)
 │   ├── di/            # Repository @Binds 모듈 (internal)
 │   └── mapper/        # DTO → 도메인 모델 Mapper (internal)
-├── storage/           # DataStore<Preferences> 단일 인스턴스 제공 (internal)
+├── session/
+│   ├── ...            # 꾹 세션의 발급·갱신·교체·종료(SessionManager)와 토큰 보관(SessionStore) (internal)
+│   └── di/            # 세션 전용 DataStore 제공 + @Binds 모듈 (internal)
+├── storage/           # 공유 DataStore<Preferences> 인스턴스 제공 (internal)
 └── work/
     ├── ...            # WorkManager 워커 (internal)
     └── di/            # WorkManager 인스턴스 제공 (internal)
@@ -89,7 +92,7 @@ core/data/src/main/java/team/mino/core/data/
 ### HttpClient (NetworkModule)
 
 ```kotlin
-// core/data/network/di/NetworkModule.kt
+// core/data/network/di/NetworkModule.kt — 기본 클라이언트의 최종 구성
 HttpClient(OkHttp) {
     expectSuccess = true          // 비2xx 응답 시 ClientRequestException / ServerResponseException
     convertDomainException()
@@ -101,10 +104,13 @@ HttpClient(OkHttp) {
     }
     install(Logging) {
         level = if (BuildConfig.FLAVOR == "qa") LogLevel.BODY else LogLevel.NONE
+        sanitizeHeader { header -> header == HttpHeaders.Authorization }
     }
-    install(minoIdentityProofPlugin(idTokenProvider))
+    install(minoIdentityProofPlugin(tokenProvider))   // convertDomainException() 뒤에 설치한다
 }
 ```
+
+세션을 발급하고 바꾸고 끝내는 요청(`/auth/*`, `DELETE /users/me`)만 `@SessionlessClient HttpClient`를 주입받는다. 기본 설정은 같고, 첨부 플러그인이 없으며 QA에서도 본문을 로그로 남기지 않는다. 그 밖의 `ApiService`는 한정자 없는 기본 클라이언트를 쓴다. 나눈 이유는 [research R-021](../../docs/specs/anonymous-auth-session/research.md#r-021-인증-전용-httpclient-분리) 참조.
 
 | 설정 | 이유 |
 |---|---|
@@ -113,7 +119,8 @@ HttpClient(OkHttp) {
 | `BuildConfig.API_BASE_URL` | 서버 환경 전환을 코드가 아니라 flavor가 결정 — qa/prod 빌드에 URL 분기 코드가 남지 않음 |
 | `ignoreUnknownKeys = true` | 서버 응답에 신규 필드가 추가돼도 파싱 실패 없음 |
 | `LogLevel.BODY` (qa 한정) | prod 빌드에서 토큰·PII가 로그캣에 노출되는 것을 차단 |
-| `minoIdentityProofPlugin` | 신원 증명 첨부를 클라이언트 한 곳에 모음 — Service마다 헤더를 손으로 붙이지 않는다. 설치 위치·판정 근거는 플러그인 KDoc이 지목하는 계약 문서가 단일 출처 |
+| `sanitizeHeader` | qa 로그에서도 access 토큰을 가림 |
+| `minoIdentityProofPlugin` | 신원 증명의 첨부와 만료 시 갱신을 클라이언트 한 곳에 모음 — Service마다 헤더를 손으로 붙이지 않는다. 설치 위치·판정 근거는 플러그인 KDoc이 지목하는 계약 문서가 단일 출처 |
 
 > [!NOTE]
 > `API_BASE_URL`은 `build-logic`의 [`ProductFlavors.kt`](../../build-logic/convention/src/main/kotlin/team/mino/buildlogic/ProductFlavors.kt)가 flavor별 `buildConfigField`로 생성한다. 서버 주소가 바뀌면 `NetworkModule`이 아니라 `Flavor` 열거형의 `apiBaseUrl`을 고친다.
@@ -127,6 +134,7 @@ Ktor 예외를 `MinoDomainException`으로 바꾸는 유일한 지점이다. 분
 - 엔드포인트별 특수 정책(예: 특정 API의 404를 빈 결과로 취급)이 필요한 지점만 지역 catch를 병용한다. **자리는 그 정책이 무엇을 보는지가 정한다.**
   - **상태 코드만 보면 되는 정책** → 해당 `DataSource`. `MinoDomainException.Http`의 `code`만 있으면 되므로 HTTP 세부가 필요 없다.
   - **실패 응답 본문(`errorCode`)을 읽어야 하는 정책** → 그 `ApiService`. 본문을 다시 읽으려면 원본 `ResponseException`이 들고 있는 응답이 필요한데, 그것을 `DataSource`로 넘기면 Ktor 타입을 다루는 일이 §5의 "데이터 출처 호출만"을 넘어선다. 배경과 판정 근거는 [에러 본문 ADR](../../docs/adr/2026-08-28-error-body-type-and-no-error-code-leaf.md) 참조.
+  - **`errorCode`로 세션을 갱신하거나 끝내는 판정** → `SessionManager`와 신원 증명 첨부 플러그인. `ApiService`에 두지 않는다. 배경은 [세션 계층의 `errorCode` ADR](../../docs/adr/2026-12-29-session-layer-reads-auth-error-code.md) 참조.
 
 ### ApiService 작성 규칙
 
@@ -207,7 +215,7 @@ internal abstract class XxxDataSourceModule {
 | 항목 | 규칙 |
 |---|---|
 | **위치** | DataStore 인스턴스 제공(DI)은 `storage/`에, 이를 사용하는 로컬 DataSource는 원격과 같은 `datasource/`에 둔다 |
-| **인스턴스** | `storage/DataStoreModule`이 제공하는 단일 `DataStore<Preferences>`를 주입받아 공유한다. 새 파일·인스턴스를 만들지 않는다 (제약 배경은 `DataStoreModule` 주석 참조) |
+| **인스턴스** | `storage/DataStoreModule`이 제공하는 단일 `DataStore<Preferences>`를 주입받아 공유한다. 새 파일·인스턴스를 만들지 않는다 (제약 배경은 `DataStoreModule` 주석 참조). 예외는 세션 토큰 하나다. 백업에서 빠져야 해서 `session/`이 전용 인스턴스(`@SessionDataStore`)를 갖는다([세션 ADR](../../docs/adr/2026-12-29-mino-server-issued-session.md)) |
 | **키 관리** | 저장 항목은 Preferences 키로 구분하며, 키 상수는 해당 DataSource 구현체 안에 둔다 |
 | **DataSource 분리** | 수명주기·변경 이유가 다른 데이터는 키만 나누지 말고 DataSource 자체를 분리한다 (예: 불변 캐시 vs 발급·만료되는 값) |
 | **작성 규칙** | 원격과 동일 — 인터페이스·구현체 쌍, `internal`, 데이터 출처 접근만 담당 (명명: `XxxLocalDataSource`) |

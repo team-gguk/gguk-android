@@ -1,5 +1,6 @@
 package team.mino.feature.home.main.vm
 
+import androidx.lifecycle.SavedStateHandle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.toList
@@ -26,7 +27,9 @@ import team.mino.core.domain.usecase.ResolveNextDeckUseCase
 import team.mino.core.domain.usecase.ResolveRoomEntryDeckUseCase
 import team.mino.feature.home.fake.FakeHomeDeckRepository
 import team.mino.feature.home.fake.FakeHomePreferencesRepository
+import team.mino.feature.home.fake.FakeLoginLauncher
 import team.mino.feature.home.fake.FakePlaceRepository
+import team.mino.feature.home.fake.FakeSessionRepository
 import team.mino.feature.home.main.model.HomePhase
 
 /**
@@ -56,6 +59,7 @@ class HomeViewModelGuideTest {
     private val deckRepository = FakeHomeDeckRepository()
     private val preferencesRepository = FakeHomePreferencesRepository()
     private val placeRepository = FakePlaceRepository()
+    private val sessionRepository = FakeSessionRepository()
 
     @Before
     fun setUp() {
@@ -228,11 +232,14 @@ class HomeViewModelGuideTest {
 
     private fun createViewModel(): HomeViewModel =
         HomeViewModel(
+            savedStateHandle = SavedStateHandle(),
             homeDeckRepository = deckRepository,
             homePreferencesRepository = preferencesRepository,
             placeRepository = placeRepository,
             resolveNextDeck = ResolveNextDeckUseCase(),
             resolveRoomEntryDeck = ResolveRoomEntryDeckUseCase(),
+            sessionRepository = sessionRepository,
+            loginLauncher = FakeLoginLauncher(),
         )
 
     /** 순서를 눈으로 구별할 수 있게 pinId에 번호를 매긴다. 카드의 나머지 필드는 판정에 쓰이지 않는다. */

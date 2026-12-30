@@ -1,5 +1,6 @@
 package team.mino.feature.home.main.vm
 
+import androidx.lifecycle.SavedStateHandle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -21,12 +22,16 @@ import team.mino.core.domain.model.Registrant
 import team.mino.core.domain.model.RoomColor
 import team.mino.core.domain.model.RoomSummary
 import team.mino.core.domain.model.RoomType
+import team.mino.core.domain.model.SessionState
+import team.mino.core.domain.model.SessionType
 import team.mino.core.domain.usecase.ResolveNextDeckUseCase
 import team.mino.core.domain.usecase.ResolveRoomEntryDeckUseCase
 import team.mino.core.errorhandling.MinoDomainException
 import team.mino.feature.home.fake.FakeHomeDeckRepository
 import team.mino.feature.home.fake.FakeHomePreferencesRepository
+import team.mino.feature.home.fake.FakeLoginLauncher
 import team.mino.feature.home.fake.FakePlaceRepository
+import team.mino.feature.home.fake.FakeSessionRepository
 import team.mino.feature.home.main.model.HomePhase
 import java.io.IOException
 
@@ -54,6 +59,7 @@ class HomeViewModelDeckTest {
     private val deckRepository = FakeHomeDeckRepository()
     private val preferencesRepository = FakeHomePreferencesRepository()
     private val placeRepository = FakePlaceRepository()
+    private val sessionRepository = FakeSessionRepository()
 
     @Before
     fun setUp() {
@@ -364,13 +370,43 @@ class HomeViewModelDeckTest {
             assertEquals(recovered, state.cards.toList())
         }
 
+    /** 계정이 바뀌면 이전 계정의 방·덱·되돌리기 이력을 버리고 처음부터 조회한다(세션 계약 S-7). */
+    @Test
+    fun `계정이 바뀌면 처음부터 다시 조회하고 세션이 없어지면 조회하지 않는다`() =
+        runTest {
+            deckRepository.setDeck(ROOM_ID, DeckSort.GGUK_PICK, cards(count = 3))
+            val viewModel = createViewModel()
+            viewModel.processIntent(HomeIntent.SwipeForward)
+            assertEquals("첫 계정의 조회는 한 번이다", 1, deckRepository.getRoomSummariesCallCount)
+
+            sessionRepository.state.value = SessionState.None
+            assertEquals(1, deckRepository.getRoomSummariesCallCount)
+
+            val memberCards = cards(count = 4, prefix = "member")
+            val memberRooms = listOf(roomSummary(MEMBER_ROOM_ID))
+            deckRepository.rooms = memberRooms
+            deckRepository.setDeck(MEMBER_ROOM_ID, DeckSort.GGUK_PICK, memberCards)
+            sessionRepository.state.value = SessionState.Active(type = SessionType.MEMBER, id = "session-2")
+
+            val state = viewModel.state.value
+            assertEquals(2, deckRepository.getRoomSummariesCallCount)
+            assertEquals(memberRooms, state.rooms.toList())
+            assertEquals(MEMBER_ROOM_ID, state.room?.id)
+            assertEquals(memberCards, state.cards.toList())
+            assertTrue(state.undoStack.isEmpty())
+            assertFalse(state.isTransitioning)
+        }
+
     private fun createViewModel(): HomeViewModel =
         HomeViewModel(
+            savedStateHandle = SavedStateHandle(),
             homeDeckRepository = deckRepository,
             homePreferencesRepository = preferencesRepository,
             placeRepository = placeRepository,
             resolveNextDeck = ResolveNextDeckUseCase(),
             resolveRoomEntryDeck = ResolveRoomEntryDeckUseCase(),
+            sessionRepository = sessionRepository,
+            loginLauncher = FakeLoginLauncher(),
         )
 
     /** 순서를 눈으로 구별할 수 있게 pinId에 번호를 매긴다. 카드의 나머지 필드는 판정에 쓰이지 않는다. */
@@ -405,5 +441,7 @@ class HomeViewModelDeckTest {
         const val ROOM_ID = "room-1"
 
         const val OTHER_ROOM_ID = "room-2"
+
+        const val MEMBER_ROOM_ID = "room-member"
     }
 }

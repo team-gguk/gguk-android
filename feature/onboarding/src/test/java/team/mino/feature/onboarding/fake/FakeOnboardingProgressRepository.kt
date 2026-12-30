@@ -68,6 +68,8 @@ internal class FakeOnboardingProgressRepository : OnboardingProgressRepository {
         writeGate?.await()
     }
 
+    override suspend fun reset(): Unit = error("온보딩은 진행 상태를 지우지 않는다")
+
     /** 이 더블에 들어온 호출 한 건. 인자까지 담아야 저장 값이 계약대로인지 판정할 수 있다. */
     sealed interface Call {
         data object GetProgress : Call

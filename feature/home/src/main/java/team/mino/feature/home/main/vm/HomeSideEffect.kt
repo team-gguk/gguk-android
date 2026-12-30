@@ -30,4 +30,10 @@ internal sealed interface HomeSideEffect : SideEffect {
      * (`docs/conventions/error_handling.md` §5). 성패를 담아 실패까지 여기로 흘리면 위 단서와 어긋난다.
      */
     data object ShowSaveResult : HomeSideEffect
+
+    /** 비회원이 공동방을 열려 했다. 로그인 화면을 `legacy_room` 맥락으로 연다(login spec FR-023). */
+    data object NavigateToLogin : HomeSideEffect
+
+    /** 로그인하는 사이 열려던 방이 없어졌다(login spec EC-015). */
+    data object RoomUnavailable : HomeSideEffect
 }

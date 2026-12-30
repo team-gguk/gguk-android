@@ -6,7 +6,7 @@ import team.mino.core.domain.model.SplashEntry
 internal sealed interface SplashSideEffect : SideEffect {
     data class NavigateTo(val entry: SplashEntry) : SplashSideEffect
 
-    /** 세션이 없다. 로그인 화면을 결과 받는 형태로 연다 — 세션을 확보하고 돌아오면 판정을 이어간다. */
+    /** 세션이 없거나, 초대로 왔는데 회원이 아니다. 로그인 화면을 결과 받는 형태로 연다 — 세션을 확보하고 돌아오면 판정을 이어간다. */
     data object NavigateToLogin : SplashSideEffect
 
     /**

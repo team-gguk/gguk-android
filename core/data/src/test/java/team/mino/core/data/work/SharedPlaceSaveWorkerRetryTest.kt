@@ -26,6 +26,7 @@ import team.mino.core.data.network.dto.request.PinDuplicateRequest
 import team.mino.core.data.network.dto.response.PinDetailResponse
 import team.mino.core.data.network.extension.convertDomainException
 import team.mino.core.data.network.service.PinApiService
+import team.mino.core.errorhandling.MinoDomainException
 import java.io.IOException
 
 /**
@@ -93,6 +94,15 @@ class SharedPlaceSaveWorkerRetryTest {
             val worker = worker(MockEngine { throw IOException("no network") })
 
             assertEquals(ListenableWorker.Result.retry(), worker.doWork())
+        }
+
+    @Test
+    fun `예약한 뒤 세션이 끝나거나 바뀌었으면 재시도하지 않고 실패로 확정한다`() =
+        runTest {
+            val sessionChanged = MinoDomainException.Auth(IllegalStateException("세션이 바뀌었다"))
+            val worker = worker(ThrowingPinRemoteDataSource(sessionChanged))
+
+            assertEquals(ListenableWorker.Result.failure(), worker.doWork())
         }
 
     // --- T047: 도메인 예외가 아닌 예외는 전파한다 (research.md R-016) ---

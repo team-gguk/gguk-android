@@ -11,6 +11,7 @@
     <string name="profile_avatar_section_label">프로필 이미지 선택</string>
     <string name="profile_avatar_thumbnail_description">현재 프로필 이미지</string>
 
+    <string name="profile_action_login">이미 계정이 있어요? 로그인</string>
     <string name="profile_action_save">저장</string>
     <string name="profile_action_clear">지우기</string>
 

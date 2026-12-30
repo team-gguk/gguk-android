@@ -22,7 +22,7 @@ import team.mino.feature.profile.main.vm.ProfileViewModel
 /**
  * [ProfileScreen]의 연결부. ViewModel을 얻어 상태를 구독하고 인텐트를 넘긴다.
  *
- * 다음 목적지는 이 화면이 정하지 않는다 — 저장이 끝났다는 신호와 뒤로가기를 콜백으로 올려보내고,
+ * 다음 목적지는 이 화면이 정하지 않는다 — 저장이 끝났다는 신호와 뒤로가기, 로그인을 콜백으로 올려보내고,
  * 어디로 갈지는 받는 쪽이 결정한다.
  *
  * 저장 실패는 상태가 아니라 ViewModel 인스턴스별 채널로 오므로 셸이 아니라 여기서 수집해
@@ -32,6 +32,7 @@ import team.mino.feature.profile.main.vm.ProfileViewModel
 internal fun ProfileRoute(
     onBackClick: () -> Unit,
     onSaveCompleted: () -> Unit,
+    onLoginClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ProfileViewModel = hiltViewModel(),
 ) {
@@ -59,6 +60,7 @@ internal fun ProfileRoute(
         state = state,
         onIntent = viewModel::processIntent,
         onBackClick = onBackClick,
+        onLoginClick = onLoginClick,
         modifier = modifier,
     )
 }

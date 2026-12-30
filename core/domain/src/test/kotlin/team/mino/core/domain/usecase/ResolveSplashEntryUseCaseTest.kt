@@ -130,13 +130,32 @@ class ResolveSplashEntryUseCaseTest {
         }
 
     @Test
-    fun `진행 상태를 읽기만 하고 쓰지 않는다`() =
+    fun `프로필이 있으면 진행 상태를 읽기만 하고 쓰지 않는다`() =
         runTest {
             arrange(registered = true, completed = false)
 
             resolveSplashEntry()
 
             assertTrue(calls.none { it in WRITE_CALLS })
+        }
+
+    /** 온보딩을 마친 기기에서 로그아웃·탈퇴한 뒤 프로필이 없는 계정으로 시작한 경우 — login FR-003. */
+    @Test
+    fun `프로필이 없는 계정이면 이전 계정의 진행 상태를 지워 프로필 설정부터 연다`() =
+        runTest {
+            profileRegistrationRepository.registered = false
+            onboardingProgressRepository.progress =
+                OnboardingProgress(
+                    lastStep = OnboardingStep.TUTORIAL,
+                    createdRoomId = "room-1",
+                    invitedRoomId = "room-9",
+                    isCompleted = true,
+                )
+
+            assertEquals(SplashEntry.Onboarding, resolveSplashEntry())
+
+            assertEquals(OnboardingProgress(), onboardingProgressRepository.progress)
+            assertEquals(OnboardingStep.PROFILE, ResolveOnboardingStepUseCase()(onboardingProgressRepository.progress))
         }
 
     private fun arrange(
@@ -165,7 +184,7 @@ class ResolveSplashEntryUseCaseTest {
     private companion object {
         const val IS_REGISTERED = "isRegistered"
         const val GET_PROGRESS = "getProgress"
-        val WRITE_CALLS = setOf("setCurrentStep", "setCreatedRoomId", "markCompleted")
+        val WRITE_CALLS = setOf("setCurrentStep", "setCreatedRoomId", "setInvitedRoomId", "markCompleted", "reset")
     }
 }
 
@@ -216,5 +235,10 @@ private class FakeOnboardingProgressRepository(
 
     override suspend fun markCompleted() {
         calls += "markCompleted"
+    }
+
+    override suspend fun reset() {
+        calls += "reset"
+        progress = OnboardingProgress()
     }
 }

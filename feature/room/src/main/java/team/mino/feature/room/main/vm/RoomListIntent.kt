@@ -39,6 +39,11 @@ sealed interface RoomListIntent : Intent {
 
     data class OnRoomFormResult(val createdRoomId: String?) : RoomListIntent
 
+    /** 로그인 화면을 열었다. 이제부터는 결과를 기다린다. */
+    data object OnLoginOpened : RoomListIntent
+
+    data class OnLoginResult(val isLoggedIn: Boolean) : RoomListIntent
+
     /**
      * [FR-002] 장소 상세 진입 — `selectedPinId`를 세우고 지도 카메라를 그 장소로 옮긴다.
      *

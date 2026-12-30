@@ -4,9 +4,9 @@ import android.Manifest
 import android.app.Activity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -26,7 +26,15 @@ import team.mino.core.common.ui.architecture.CollectSideEffect
 import team.mino.core.common.ui.component.login.SocialProvider
 import team.mino.core.common.ui.error.CollectDomainError
 import team.mino.core.common.ui.scaffold.LocalSnackbarHostState
-import team.mino.feature.mypage.AccountResult
+import team.mino.core.domain.model.LoginAccountKind
+import team.mino.core.navigation.activity.launcher.EXTRA_LOGIN_ENTRY
+import team.mino.core.navigation.activity.launcher.EXTRA_LOGIN_RESULT_ACCOUNT_KIND
+import team.mino.core.navigation.activity.launcher.EXTRA_LOGIN_RESULT_PROVIDER
+import team.mino.core.navigation.activity.launcher.LOGIN_ACCOUNT_KIND_EXISTING
+import team.mino.core.navigation.activity.launcher.LOGIN_ACCOUNT_KIND_NEW
+import team.mino.core.navigation.activity.launcher.LOGIN_ENTRY_MY_PAGE
+import team.mino.core.navigation.activity.launcher.LOGIN_PROVIDER_GOOGLE
+import team.mino.core.navigation.activity.launcher.LOGIN_PROVIDER_KAKAO
 import team.mino.feature.mypage.R
 import team.mino.feature.mypage.main.vm.MyPageIntent
 import team.mino.feature.mypage.main.vm.MyPageSideEffect
@@ -39,9 +47,7 @@ import team.mino.feature.mypage.nameRes
 @Composable
 internal fun MyPageRoute(
     onNavigateToProfileSetup: () -> Unit,
-    onNavigateToAccount: (provider: SocialProvider) -> Unit,
-    accountResult: AccountResult?,
-    onAccountResultConsume: () -> Unit,
+    onNavigateToAccount: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: MyPageViewModel = hiltViewModel(),
 ) {
@@ -81,17 +87,17 @@ internal fun MyPageRoute(
             viewModel.processIntent(MyPageIntent.OnLocationPermissionResult(granted))
         }
 
-    LaunchedEffect(accountResult) {
-        accountResult?.let {
-            viewModel.processIntent(
-                when (it) {
-                    AccountResult.SignedOut -> MyPageIntent.OnSignedOut
-                    AccountResult.Withdrawn -> MyPageIntent.OnWithdrawn
-                },
-            )
-            onAccountResultConsume()
+    val loginResultLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            if (result.resultCode == Activity.RESULT_OK) {
+                viewModel.processIntent(
+                    MyPageIntent.OnLoggedIn(
+                        provider = socialProviderOf(result.data?.getStringExtra(EXTRA_LOGIN_RESULT_PROVIDER)),
+                        accountKind = accountKindOf(result.data?.getStringExtra(EXTRA_LOGIN_RESULT_ACCOUNT_KIND)),
+                    ),
+                )
+            }
         }
-    }
 
     val resources = LocalResources.current
     CollectSideEffect(sideEffect = viewModel.sideEffect) { effect ->
@@ -115,18 +121,18 @@ internal fun MyPageRoute(
 
             MyPageSideEffect.OpenPlayStoreListing -> context.openPlayStoreListing()
 
-            is MyPageSideEffect.NavigateToAccount -> onNavigateToAccount(effect.provider)
+            MyPageSideEffect.NavigateToAccount -> onNavigateToAccount()
+
+            MyPageSideEffect.NavigateToLogin ->
+                viewModel.loginLauncher.launch(activity, resultLauncher = loginResultLauncher) {
+                    putExtra(EXTRA_LOGIN_ENTRY, LOGIN_ENTRY_MY_PAGE)
+                }
 
             is MyPageSideEffect.ShowSignedIn -> {
                 val message = resources.getString(
-                    R.string.mypage_main_signed_in_message,
+                    effect.accountKind.signedInMessageRes,
                     resources.getString(effect.provider.nameRes),
                 )
-                scope.launch { snackbarHostState.showSnackbar(message) }
-            }
-
-            MyPageSideEffect.ShowSignedOut -> {
-                val message = resources.getString(R.string.mypage_main_signed_out_message)
                 scope.launch { snackbarHostState.showSnackbar(message) }
             }
         }
@@ -163,3 +169,27 @@ internal fun MyPageRoute(
         modifier = modifier,
     )
 }
+
+private fun socialProviderOf(value: String?): SocialProvider? =
+    when (value) {
+        LOGIN_PROVIDER_KAKAO -> SocialProvider.Kakao
+        LOGIN_PROVIDER_GOOGLE -> SocialProvider.Google
+        else -> null
+    }
+
+private fun accountKindOf(value: String?): LoginAccountKind =
+    when (value) {
+        LOGIN_ACCOUNT_KIND_NEW -> LoginAccountKind.NEW
+        LOGIN_ACCOUNT_KIND_EXISTING -> LoginAccountKind.EXISTING
+        else -> LoginAccountKind.UNKNOWN
+    }
+
+/** 로그인 완료 안내(login spec UX-005). 계정의 구분을 모르면 둘째 줄을 보이지 않는다. */
+@get:StringRes
+internal val LoginAccountKind.signedInMessageRes: Int
+    get() =
+        when (this) {
+            LoginAccountKind.NEW -> R.string.mypage_main_signed_in_new_message
+            LoginAccountKind.EXISTING -> R.string.mypage_main_signed_in_existing_message
+            LoginAccountKind.UNKNOWN -> R.string.mypage_main_signed_in_message
+        }

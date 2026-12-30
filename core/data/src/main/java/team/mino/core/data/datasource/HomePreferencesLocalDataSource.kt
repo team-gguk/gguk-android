@@ -12,6 +12,9 @@ internal interface HomePreferencesLocalDataSource {
 
     suspend fun setLastRoomId(roomId: String)
 
+    /** 마지막으로 보던 방을 지운다. 세션이 바뀌거나 끝날 때 부르며, 가이드를 닫은 이력은 기기의 값이라 남긴다. */
+    suspend fun clearLastRoomId()
+
     /** 홈 사용 가이드를 닫은 적이 있는지. 닫은 적이 없으면 `false`다(FR-019). */
     suspend fun isGuideDismissed(): Boolean
 

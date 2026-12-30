@@ -38,6 +38,7 @@ dependencies {
     implementation(project(":core:common:android"))
     implementation(project(":core:domain"))
     implementation(project(":core:data"))
+    implementation(project(":core:navigation"))
     implementation(project(":core:notification"))
     implementation(project(":core:design-system"))
     implementation(project(":core:common:ui"))
