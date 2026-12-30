@@ -69,6 +69,13 @@ private fun LoginScreenLoadingPreview() {
 @Suppress("ComposeModifierMissing") // 프리뷰 함수는 modifier가 불필요
 @UiModePreviews
 @Composable
+private fun LoginScreenBrowseLoadingPreview() {
+    LoginScreenPreviewFrame(state = LoginUiState(isBrowseLoading = true))
+}
+
+@Suppress("ComposeModifierMissing") // 프리뷰 함수는 modifier가 불필요
+@UiModePreviews
+@Composable
 private fun LoginScreenLoginFailedPreview() {
     LoginScreenPreviewFrame(state = LoginUiState(), snackbarMessage = R.string.login_failed_temporary)
 }

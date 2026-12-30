@@ -78,15 +78,21 @@ fun SocialLoginButton(
             )
         }
         if (isLoading) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(SpinnerSize),
-                color = MinoAndroidTheme.colors.labelNormal,
-                strokeWidth = SpinnerStrokeWidth,
-                trackColor = Color.Transparent,
-                strokeCap = StrokeCap.Round,
-            )
+            LoginButtonSpinner()
         }
     }
+}
+
+/** 누른 버튼 안에 그리는 진행 표시. 소셜 로그인 버튼과 둘러보기 버튼이 같은 모양을 쓴다. */
+@Composable
+fun LoginButtonSpinner(modifier: Modifier = Modifier) {
+    CircularProgressIndicator(
+        modifier = modifier.size(SpinnerSize),
+        color = MinoAndroidTheme.colors.labelNormal,
+        strokeWidth = SpinnerStrokeWidth,
+        trackColor = Color.Transparent,
+        strokeCap = StrokeCap.Round,
+    )
 }
 
 private class SocialButtonSpec(

@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
@@ -24,6 +25,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import team.mino.core.common.ui.component.login.LoginButtonSpinner
 import team.mino.core.common.ui.component.login.LoginTermsNotice
 import team.mino.core.common.ui.component.login.SocialLoginButton
 import team.mino.core.common.ui.component.login.SocialProvider
@@ -139,17 +141,24 @@ private fun LoginChoices(
             }
         }
         if (state.entry != LoginEntry.LegacyRoom) {
-            Text(
-                text = stringResource(R.string.login_browse),
-                style = MinoAndroidTheme.typography.body1NormalBold,
-                color = MinoAndroidTheme.colors.labelNeutral,
-                textAlign = TextAlign.Center,
+            Box(
                 modifier = Modifier
                     .padding(top = BrowseTopSpacing)
                     .clip(RoundedCornerShape(6.dp))
-                    .rippleSingleClickable(enabled = !state.isInProgress) { onIntent(LoginIntent.BrowseClicked) }
-                    .padding(horizontal = 7.dp, vertical = 4.dp),
-            )
+                    .rippleSingleClickable(enabled = !state.isInProgress && !state.isBrowseLoading) {
+                        onIntent(LoginIntent.BrowseClicked)
+                    }.padding(horizontal = 7.dp, vertical = 4.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = stringResource(R.string.login_browse),
+                    style = MinoAndroidTheme.typography.body1NormalBold,
+                    color = MinoAndroidTheme.colors.labelNeutral,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.alpha(if (state.isBrowseLoading) 0f else 1f),
+                )
+                if (state.isBrowseLoading) LoginButtonSpinner()
+            }
         }
         LoginTermsNotice(Modifier.padding(top = TermsTopSpacing))
     }
