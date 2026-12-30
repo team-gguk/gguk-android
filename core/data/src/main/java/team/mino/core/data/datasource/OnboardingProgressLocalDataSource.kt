@@ -13,6 +13,9 @@ internal interface OnboardingProgressLocalDataSource {
     /** 초대 딥링크로 자동 참여한 방 id를 덮어쓴다. */
     suspend fun setInvitedRoomId(roomId: String)
 
-    /** 완료 표시를 세운다. 되돌리는 함수를 두지 않는다 — 한 번 완료된 설치는 온보딩으로 돌아가지 않는다. */
+    /** 완료 표시를 세운다. */
     suspend fun markCompleted()
+
+    /** 저장된 네 값을 한 번에 지운다. */
+    suspend fun clear()
 }

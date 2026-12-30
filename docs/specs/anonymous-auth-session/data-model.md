@@ -1,73 +1,67 @@
-# Phase 1 데이터 모델: 비회원 익명 인증 세션
+# 데이터 모델: 인증 세션
 
-**대상 스펙 경로**: `docs/specs/anonymous-auth-session`
+[blueprint.md](./blueprint.md)의 부속 산출물이다. 지금의 상태만 담는다.
 
-**소속 문서**: [blueprint.md](./blueprint.md) — 이 문서는 plan에 종속된 부속 산출물이며 독자 버전을 갖지 않는다. 현재 상태만 담는다.
+## 1. 도메인 (`:core:domain`, `model/Session.kt`)
 
-이 스펙은 서버 API를 새로 추가하지 않는다. 따라서 DTO·Mapper·DB Entity가 없고, 도메인 모델 1개와 그 모델을 만들어 내는 원천 타입만 존재한다.
+```kotlin
+sealed interface SessionState {
+    data object None : SessionState
+    data object LegacyPending : SessionState
+    data class Active(val type: SessionType, val id: String) : SessionState
+}
+enum class SessionType { GUEST, MEMBER }
+enum class SessionEndReason { GUEST_EXPIRED, MEMBER_EXPIRED, LOGGED_OUT, WITHDRAWN }
+data class SocialCredential(val provider: SocialLoginProvider, val idToken: String)
+enum class SocialLoginProvider { GOOGLE, KAKAO }
+```
 
----
+| 값 | 뜻 |
+|---|---|
+| `None` | 세션이 없다. 로그인이나 둘러보기가 필요하다 |
+| `LegacyPending` | 꾹 세션은 없고 Firebase 사용자가 남아 있다. 이어받기 전에는 새 세션을 만들지 않는다 |
+| `Active.id` | 세션이 발급되거나 교체될 때 앱이 만드는 UUID. 갱신으로는 바뀌지 않는다. 서버로 보내지 않는다 |
+| `SessionEndReason` | 로그인 화면이 한 번 안내하고 비운다 |
 
-## 1. 도메인 엔티티
+`SocialCredential`은 `toString()`에 `idToken`을 드러내지 않는다.
 
-### `AnonymousSession` — 익명 세션
+## 2. 저장 (`:core:data`, `session/`)
 
-**위치**: `core/domain/src/main/kotlin/team/mino/core/domain/model/AnonymousSession.kt`
+전용 Preferences DataStore 파일 `noBackupFilesDir/mino_session.preferences_pb`. 모든 쓰기는 `edit` 한 번이다.
 
-spec §2.3의 "익명 세션"과 "사용자 식별자"를 하나의 모델로 표현한다. 세션이 가진 관찰 가능한 상태가 식별자뿐이라 별도 타입으로 나누지 않는다.
-
-| 필드 | 타입 | 필수 | 의미 |
-|---|---|---|---|
-| `userId` | `String` | O | 인증 제공자가 이 익명 세션에 부여한 고유 값. 서버가 데이터 소유자를 판정하는 키다 |
-
-앱이 검증하는 규칙은 없다. 발급 주체가 인증 제공자이고(FR-009), 값의 형식·고유성은 그쪽 계약이다 — 앱이 다시 판정하면 판정 기준이 둘로 갈린다. 값이 비어 오는 상황은 계약 위반이므로 도메인 예외가 아니라 버그로 다룬다.
-
-**수명**
-
-| 사건 | 결과 | 근거 |
+| 키 | 타입 | 내용 |
 |---|---|---|
-| 최초 확보 | 새 `userId` 발급 | FR-001 |
-| 앱 재실행 | 같은 `userId` 복원, 네트워크 왕복 0회 | FR-002 · SC-001 |
-| 장기 미사용 후 재실행 | 같은 `userId` 유지 | FR-017 |
-| 앱 삭제 후 재설치 | 다른 `userId` 발급, 이전 값 복구 불가 | FR-006 |
-| 기기 백업·이전 | 이전되지 않음 → 대상 기기는 새 세션 | FR-007 |
-| 회원 탈퇴 | 폐기 (이번 범위 밖 — 승격 스펙이 정의) | FR-014 |
+| `session_type` | String | `SessionType` 이름 |
+| `session_id` | String | `Active.id` |
+| `session_access_token` | String | access 토큰 |
+| `session_refresh_token` | String | refresh 토큰 |
+| `session_end_reason` | String | 아직 안내하지 않은 `SessionEndReason` |
 
-**상태 전이**
+- 앞의 네 키는 함께 있거나 함께 없다. 하나라도 없으면 세션이 없는 것으로 읽는다.
+- 만료 시각은 저장하지 않는다. 만료는 서버의 401로 안다([R-020](./research.md)).
+- 파일이 손상되면 빈 값으로 되돌린다(`ReplaceFileCorruptionHandler`).
 
-세션 자체는 상태 기계를 갖지 않는다. `없음 → 확보됨` 단방향이며, 확보 후에는 앱 삭제·회원 탈퇴 외에 `없음`으로 돌아가는 경로가 없다(FR-014·FR-017). 확보 **과정**의 상태(정상·지연·연결 실패·그 밖의 실패)는 진입 화면이 소유하며 도메인 모델이 아니다 — [research.md](./research.md) R-011.
+## 3. 상태 전이
 
-**앱 내 소비자**
-
-`userId`의 앱 내 용도는 spec §2.3이 크래시 리포트·분석 이벤트와 서버 로그의 대조로 한정했고, 그 배선을 요구하는 FR은 없다. 따라서 이번 범위에서 이 값을 소비하는 프로덕션 코드는 만들지 않는다 — 반환값의 역할은 계약 검증과 [quickstart.md](./quickstart.md) §2의 단위 테스트다. 실기기에서 `userId`를 눈으로 확인하는 절차는 호출자가 생긴 뒤로 이연됐다(같은 문서 §3).
-
----
-
-## 2. 신원 증명
-
-도메인 모델로 두지 않는다. 결정과 근거는 [research.md](./research.md) R-016이 소유한다.
-
----
-
-## 3. 데이터 원천 타입 (`:core:data` 내부)
-
-도메인 모델이 아니며 모듈 밖으로 나가지 않는다(전부 `internal`). 계약 형태는 [contracts/identity-proof-attachment.md](./contracts/identity-proof-attachment.md) §1이 소유한다.
-
-| 타입 | 역할 | 산출 |
+| 지금 | 사건 | 다음 |
 |---|---|---|
-| `AnonymousAuthProvider` | 인증 제공자에서 현재 세션을 읽고, 없으면 익명 세션을 발급받는다 | `userId`(`String`) |
-| `IdTokenProvider` | 현재 세션의 신원 증명을 얻는다 | 신원 증명 문자열, 세션이 없으면 `null` |
+| `None` | 둘러보기 발급 성공 | `Active(GUEST)` |
+| `None` · `Active(GUEST)` | 로그인 성공 | `Active(MEMBER)`, 새 `id` |
+| `LegacyPending` | 이어받기 성공 | `Active(GUEST)` |
+| `LegacyPending` | 최종 거부 | `None` + `GUEST_EXPIRED` |
+| `Active` | 갱신 성공 | 같은 `Active`, 토큰만 교체 |
+| `Active` | 갱신의 최종 거부 | `None` + `GUEST_EXPIRED` 또는 `MEMBER_EXPIRED` |
+| `Active(MEMBER)` | 로그아웃 | `None` + `LOGGED_OUT` |
+| `Active(MEMBER)` | 탈퇴 | `None` + `WITHDRAWN` |
+| 모든 상태 | 연결 문제, 서버의 일시적 오류 | 그대로 |
 
----
+세션이 새로 기록되면 `session_end_reason`은 지운다.
 
-## 4. 실패 모델
+## 4. 세션과 함께 지우는 로컬 값
 
-새 실패 체계를 만들지 않고 `MinoDomainException`(`:core:error-handling`)을 확장한다.
+| 값 | 저장소 |
+|---|---|
+| 프로필 캐시(`profile_nickname`, `profile_avatar`) | `ProfileLocalDataSource` |
+| 홈의 마지막 방(`home_last_room_id`) | `HomePreferencesLocalDataSource` |
 
-| 리프 | 상태 | 이 스펙에서의 의미 | 근거 |
-|---|---|---|---|
-| `Network(cause)` | 기존 | 연결 문제로 세션 확보·신원 증명 획득이 실패했다 | FR-018 (연결 문제 갈래) · EC-001 |
-| `Auth(cause)` | **신설** | 연결은 됐으나 인증 제공자가 세션·신원 증명을 발급하지 못했다 | FR-018 (그 밖의 실패 갈래) · TS-020 |
-| `Http(code, cause)` | 기존 | 이 스펙에서는 쓰지 않는다 (Mino 서버 응답 실패용) | — |
-
-리프의 선언 형태는 [contracts/domain-exception-auth-leaf.md](./contracts/domain-exception-auth-leaf.md), 원천 예외와의 매핑과 열거 밖 예외의 처리는 [contracts/identity-proof-attachment.md](./contracts/identity-proof-attachment.md) §2가 소유한다.
+`LegacyPending` → `Active(GUEST)`는 같은 사용자이므로 지우지 않는다. 남기는 값과 이유는 [R-022](./research.md)를 본다.

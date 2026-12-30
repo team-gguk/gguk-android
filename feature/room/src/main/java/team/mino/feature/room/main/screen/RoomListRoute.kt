@@ -1,6 +1,7 @@
 package team.mino.feature.room.main.screen
 
 import android.Manifest
+import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -12,17 +13,25 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import team.mino.core.common.ui.architecture.CollectSideEffect
+import team.mino.core.common.ui.error.CollectDomainError
 import team.mino.core.common.ui.scaffold.LocalBottomNavVisibility
 import team.mino.core.common.ui.scaffold.LocalSnackbarHostState
+import team.mino.core.errorhandling.DomainErrorEmitter
+import team.mino.core.navigation.activity.launcher.EXTRA_LOGIN_ENTRY
 import team.mino.core.navigation.activity.launcher.EXTRA_ROOM_FORM_RESULT_ROOM_ID
+import team.mino.core.navigation.activity.launcher.LOGIN_ENTRY_LEGACY_ROOM
+import team.mino.feature.room.R
 import team.mino.feature.room.detail.screen.RoomDetailRoute
 import team.mino.feature.room.detail.vm.RoomDetailViewModel
 import team.mino.feature.room.main.model.BottomSheetLevel
@@ -31,6 +40,7 @@ import team.mino.feature.room.main.vm.RoomListSideEffect
 import team.mino.feature.room.main.vm.RoomListViewModel
 import team.mino.feature.room.placedetail.model.PlaceSheetLevel
 import team.mino.feature.room.placedetail.screen.PlaceDetailRoute
+import team.mino.feature.room.placedetail.screen.placeDetailErrorMessageRes
 import team.mino.feature.room.placedetail.vm.PlaceDetailViewModel
 
 /**
@@ -68,6 +78,7 @@ internal fun RoomListRoute(
     // 계속 살아있는 이 Route의 스코프로 띄워야 스낵바가 취소되지 않는다(RoomDetailRoute.onLeaveRoom KDoc).
     val snackbarHostState = LocalSnackbarHostState.current
     val scope = rememberCoroutineScope()
+    val resources = LocalResources.current
 
     val locationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions(),
@@ -84,6 +95,12 @@ internal fun RoomListRoute(
         viewModel.processIntent(RoomListIntent.OnRoomFormResult(createdRoomId))
     }
 
+    val loginResultLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult(),
+    ) { result ->
+        viewModel.processIntent(RoomListIntent.OnLoginResult(isLoggedIn = result.resultCode == Activity.RESULT_OK))
+    }
+
     CollectSideEffect(sideEffect = viewModel.sideEffect) { effect ->
         when (effect) {
             RoomListSideEffect.RequestLocationPermission ->
@@ -95,7 +112,27 @@ internal fun RoomListRoute(
                 viewModel.roomFormLauncher.launch(activity, resultLauncher = roomFormResultLauncher)
 
             RoomListSideEffect.NavigateToHome -> onNavigateToHome()
+
+            RoomListSideEffect.NavigateToLogin -> {
+                viewModel.processIntent(RoomListIntent.OnLoginOpened)
+                viewModel.loginLauncher.launch(activity, resultLauncher = loginResultLauncher) {
+                    putExtra(EXTRA_LOGIN_ENTRY, LOGIN_ENTRY_LEGACY_ROOM)
+                }
+            }
+
+            RoomListSideEffect.RoomUnavailable -> {
+                onNavigateToHome()
+                // 이 Route는 홈으로 옮기면 사라진다. 안내가 함께 취소되지 않도록 Activity의 스코프로 띄운다.
+                (activity as LifecycleOwner).lifecycleScope.launch {
+                    snackbarHostState.showSnackbar(resources.getString(R.string.roomlist_room_unavailable))
+                }
+            }
         }
+    }
+
+    val errorEmitter: DomainErrorEmitter = viewModel
+    CollectDomainError(errorEmitter) { error ->
+        scope.launch { snackbarHostState.showSnackbar(resources.getString(placeDetailErrorMessageRes(error))) }
     }
 
     // ON_RESUME마다 다시 보낸다 — 인스타그램 공유 시트 등 외부 앱에 다녀온 뒤 이 화면으로 돌아왔을 때도

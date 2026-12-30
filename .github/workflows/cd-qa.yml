@@ -40,6 +40,8 @@ jobs:
       - name: Build qaRelease APK
         env:
           MAPS_API_KEY: ${{ secrets.MAPS_API_KEY }}
+          KAKAO_NATIVE_APP_KEY_QA: ${{ secrets.KAKAO_NATIVE_APP_KEY_QA }}
+          GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
         run: >
           ./gradlew :app:assembleQaRelease
           -PversionCode=${{ github.run_number }}

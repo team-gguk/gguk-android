@@ -19,7 +19,7 @@
 - `AnonymousAuthRepository.ensureSession()`과 `EnsureAnonymousSessionUseCase`는 재시도 루프·백오프·타임아웃 임계를 갖지 않는다. 이 함수는 스스로 상한을 두지 않는다.
 - 멱등성은 구현이 보장한다 — 잠금 밖에서 현재 사용자를 먼저 확인해 확보된 경우 즉시 반환하고(네트워크 왕복 0회), 없을 때만 `Mutex`를 잡고 잠금 안에서 한 번 더 확인한 뒤 익명 로그인을 수행한다. 몇 번을 호출해도, 동시에 호출해도 세션은 하나만 만들어진다.
 - 확보 **과정**의 상태(정상·지연·연결 실패·그 밖의 실패)는 도메인 모델이 아니다. 진입 화면이 소유한다.
-- 호출자가 지켜야 할 조건은 [`contracts/anonymous-auth-repository.md`](../specs/anonymous-auth-session/contracts/anonymous-auth-repository.md) §4가 C-1~C-8로 소유한다.
+- 호출자가 지켜야 할 조건은 [`contracts/session-repository.md`](../specs/anonymous-auth-session/contracts/session-repository.md) §3이 소유한다(작성 당시의 C-1~C-8을 대체한다).
 
 ## 근거
 

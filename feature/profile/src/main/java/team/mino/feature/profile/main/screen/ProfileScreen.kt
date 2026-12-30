@@ -17,6 +17,8 @@ import androidx.compose.ui.unit.dp
 import team.mino.core.designsystem.component.actionarea.ActionAreaAction
 import team.mino.core.designsystem.component.actionarea.ActionAreaVariant
 import team.mino.core.designsystem.component.actionarea.MinoActionArea
+import team.mino.core.designsystem.component.button.MinoTextButton
+import team.mino.core.designsystem.component.button.TextButtonStyle
 import team.mino.core.designsystem.component.profileavatar.MinoProfileAvatarImage
 import team.mino.core.designsystem.component.profileavatar.MinoProfileAvatarSize
 import team.mino.core.designsystem.component.textinput.MinoTextField
@@ -37,12 +39,14 @@ import team.mino.feature.profile.main.vm.ProfileUiState
  * 열지 않는다.
  *
  * @param onBackClick 상단 바의 뒤로가기. 뒤로가기를 노출할지는 상태가 정한다.
+ * @param onLoginClick 비회원의 로그인 버튼. 노출할지는 상태가 정한다.
  */
 @Composable
 internal fun ProfileScreen(
     state: ProfileUiState,
     onIntent: (ProfileIntent) -> Unit,
     onBackClick: () -> Unit,
+    onLoginClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxSize()) {
@@ -96,18 +100,34 @@ internal fun ProfileScreen(
 
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(AvatarSectionSpacing),
+                verticalArrangement = Arrangement.spacedBy(LoginButtonSpacing),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text(
+                Column(
                     modifier = Modifier.fillMaxWidth(),
-                    text = stringResource(R.string.profile_avatar_section_label),
-                    style = MinoAndroidTheme.typography.label1NormalBold,
-                    color = MinoAndroidTheme.colors.labelNeutral,
-                )
-                ProfileAvatarGrid(
-                    selectedAvatar = state.selectedAvatar,
-                    onAvatarSelect = { avatar -> onIntent(ProfileIntent.AvatarSelected(avatar)) },
-                )
+                    verticalArrangement = Arrangement.spacedBy(AvatarSectionSpacing),
+                ) {
+                    Text(
+                        modifier = Modifier.fillMaxWidth(),
+                        text = stringResource(R.string.profile_avatar_section_label),
+                        style = MinoAndroidTheme.typography.label1NormalBold,
+                        color = MinoAndroidTheme.colors.labelNeutral,
+                    )
+                    ProfileAvatarGrid(
+                        selectedAvatar = state.selectedAvatar,
+                        onAvatarSelect = { avatar -> onIntent(ProfileIntent.AvatarSelected(avatar)) },
+                    )
+                }
+
+                if (state.isLoginVisible) {
+                    // 저장 왕복 중에 계정이 바뀌면 프로필이 엇갈려 저장되므로 잠근다.
+                    MinoTextButton(
+                        text = stringResource(R.string.profile_action_login),
+                        onClick = onLoginClick,
+                        enabled = !state.isSaving,
+                        style = TextButtonStyle.Assistive,
+                    )
+                }
             }
         }
 
@@ -133,3 +153,6 @@ private val ContentPadding = PaddingValues(start = 20.dp, top = 20.dp, end = 20.
 private val ContentSpacing = 24.dp
 
 private val AvatarSectionSpacing = 16.dp
+
+// 버튼이 글자 위로 4dp의 터치 여백을 가져, 그리드와 글자 사이는 18dp가 된다.
+private val LoginButtonSpacing = 14.dp

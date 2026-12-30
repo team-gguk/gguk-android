@@ -54,11 +54,12 @@ internal class SharedPlaceSaveWorker @AssistedInject constructor(
                 // 4xx는 같은 입력으로 다시 보내도 결과가 같다 — 재시도는 배터리만 쓴다.
                 Result.failure()
             }
+        } catch (_: MinoDomainException.Auth) {
+            // 예약한 뒤 로그아웃·만료되거나 계정이 바뀌었다. 같은 요청을 다시 보낼 세션이 없다(research.md R-016).
+            Result.failure()
         }
         // 그 밖의 예외는 잡지 않는다. 신원 증명 없이 나간 요청의 IllegalStateException 같은 프로그래머 버그를
         // failure로 흡수하면 조용한 저장 실패로 위장된다(research.md R-016, conventions/error_handling.md §1).
-        // MinoDomainException.Auth도 판정하지 않는다 — §1.2에 대응하는 행이 없고, 세션은 설치가 살아 있는 동안
-        // 만료되지 않는다는 전제(spec §4)에서 이 워커가 예약되는 경로에는 도달하지 않는다(R-016).
     }
 
     companion object {

@@ -1,15 +1,14 @@
 package team.mino.feature.roomform.form.screen
 
+import android.content.res.Resources
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -20,11 +19,14 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import team.mino.core.common.ui.architecture.CollectSideEffect
+import team.mino.core.common.ui.component.login.SocialProvider
 import team.mino.core.common.ui.error.CollectDomainError
 import team.mino.core.common.ui.scaffold.LocalSnackbarHostState
+import team.mino.core.domain.model.LoginAccountKind
 import team.mino.core.errorhandling.DomainErrorEmitter
 import team.mino.core.errorhandling.MinoDomainException
 import team.mino.feature.roomform.R
+import team.mino.feature.roomform.entry.model.LoginNotice
 import team.mino.feature.roomform.form.vm.RoomFormIntent
 import team.mino.feature.roomform.form.vm.RoomFormOutcome
 import team.mino.feature.roomform.form.vm.RoomFormSideEffect
@@ -39,10 +41,12 @@ import team.mino.feature.roomform.form.vm.RoomFormViewModel
  * 제출 실패는 상태가 아니라 ViewModel 인스턴스별 채널로 오므로 셸이 아니라 여기서 수집해
  * 셸이 내려준 스낵바 호스트에 띄운다(에러 처리 규약 §5·§6).
  *
+ * @param loginNotice 이 폼을 열려고 방금 로그인했다면 그 안내. 한 번만 띄운다.
  * @param onFinish 폼 종료 신호. 결과를 Activity까지 올려 `setResult`·`finish`로 옮긴다.
  */
 @Composable
 internal fun RoomFormRoute(
+    loginNotice: LoginNotice?,
     onFinish: (RoomFormOutcome) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: RoomFormViewModel = hiltViewModel(),
@@ -52,8 +56,7 @@ internal fun RoomFormRoute(
     val scope = rememberCoroutineScope()
     val resources = LocalResources.current
 
-    // 로그인 시트는 별도 창이라 셸의 스낵바가 딤 뒤로 가려진다. 시트가 떠 있는 동안의 안내는 이 호스트로 시트 안에 그린다.
-    val loginSnackbarHostState = remember { SnackbarHostState() }
+    LoginNoticeEffect(loginNotice)
 
     // 방 설명의 편집 버퍼는 화면이 아니라 여기가 든다. 상한을 자르는 것은 입력 컴포넌트라
     // 버퍼가 이미 잘린 값을 갖고 있고, 그 변화를 그대로 ViewModel로 옮긴다.
@@ -108,14 +111,6 @@ internal fun RoomFormRoute(
     CollectSideEffect(viewModel.sideEffect) { effect ->
         when (effect) {
             is RoomFormSideEffect.Finish -> onFinish(effect.outcome)
-            RoomFormSideEffect.LoginFailed ->
-                scope.launch {
-                    loginSnackbarHostState.showSnackbar(resources.getString(R.string.roomform_login_failed))
-                }
-            RoomFormSideEffect.LoginSucceeded ->
-                scope.launch {
-                    snackbarHostState.showSnackbar(resources.getString(R.string.roomform_login_succeeded))
-                }
         }
     }
 
@@ -131,8 +126,39 @@ internal fun RoomFormRoute(
         descriptionState = descriptionState,
         onIntent = viewModel::processIntent,
         modifier = modifier,
-        loginSnackbarHostState = loginSnackbarHostState,
     )
+}
+
+/** 로그인 완료를 셸의 스낵바로 한 번 알린다. 화면이 다시 만들어져도 되풀이하지 않는다. */
+@Composable
+internal fun LoginNoticeEffect(notice: LoginNotice?) {
+    val snackbarHostState = LocalSnackbarHostState.current
+    val resources = LocalResources.current
+    var shown by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(notice) {
+        if (notice == null || shown) return@LaunchedEffect
+        shown = true
+        snackbarHostState.showSnackbar(notice.message(resources))
+    }
+}
+
+/** 이미 쓰던 계정인지 확인하지 못했으면 첫째 줄만 보인다. */
+private fun LoginNotice.message(resources: Resources): String {
+    val providerName =
+        resources.getString(
+            when (provider) {
+                SocialProvider.Kakao -> R.string.roomform_login_provider_kakao
+                SocialProvider.Google -> R.string.roomform_login_provider_google
+            },
+        )
+    val detail =
+        when (accountKind) {
+            LoginAccountKind.NEW -> resources.getString(R.string.roomform_login_new_account)
+            LoginAccountKind.EXISTING -> resources.getString(R.string.roomform_login_existing_account)
+            LoginAccountKind.UNKNOWN -> null
+        }
+    return listOfNotNull(resources.getString(R.string.roomform_login_succeeded, providerName), detail)
+        .joinToString("\n")
 }
 
 /**

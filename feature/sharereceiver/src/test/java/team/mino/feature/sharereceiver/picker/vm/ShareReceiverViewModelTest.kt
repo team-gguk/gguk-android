@@ -19,11 +19,12 @@ import org.junit.Test
 import team.mino.core.domain.model.RoomColor
 import team.mino.core.domain.model.RoomSummary
 import team.mino.core.domain.model.RoomType
+import team.mino.core.domain.model.SessionState
 import team.mino.core.domain.usecase.GetRoomPickerRoomsUseCase
 import team.mino.core.errorhandling.MinoDomainException
-import team.mino.feature.sharereceiver.fake.FakeAnonymousAuthRepository
 import team.mino.feature.sharereceiver.fake.FakeResources
 import team.mino.feature.sharereceiver.fake.FakeRoomRepository
+import team.mino.feature.sharereceiver.fake.FakeSessionRepository
 import team.mino.feature.sharereceiver.fake.FakeSharedPlaceRepository
 import java.io.IOException
 
@@ -51,7 +52,7 @@ import java.io.IOException
 class ShareReceiverViewModelTest {
     private val roomRepository = FakeRoomRepository()
     private val sharedPlaceRepository = FakeSharedPlaceRepository()
-    private val anonymousAuthRepository = FakeAnonymousAuthRepository()
+    private val sessionRepository = FakeSessionRepository()
 
     @Before
     fun setUp() {
@@ -113,23 +114,26 @@ class ShareReceiverViewModelTest {
         }
 
     /**
-     * 복원할 세션이 없으면 목록 조회로 넘어가지 않는다(FR-019 · `data-model.md` §6).
+     * 세션이 [SessionState.Active]가 아니면 목록 조회로 넘어가지 않는다(FR-019 · 인증 세션 계약 S-6 · EC-021).
      *
-     * 조회를 세지 않으면 이 케이스는 "방이 없어서 비었다"와 구별되지 않는다. 세션 없이 나간 요청은 신원 증명이 없어
-     * 프로그래머 버그로 터지므로(R-016·R-020), 조회가 **아예 일어나지 않는 것**이 검증 대상이다.
+     * 조회를 세지 않으면 이 케이스는 "방이 없어서 비었다"와 구별되지 않는다. 발급이나 이어받기를 부르면
+     * [FakeSessionRepository]가 터진다.
      */
     @Test
-    fun `세션이 없으면 방 목록을 조회하지 않고 빈 목록이 된다`() =
+    fun `쓸 수 있는 세션이 없으면 방 목록을 조회하지 않고 빈 목록이 된다`() =
         runTest {
-            anonymousAuthRepository.session = null
             roomRepository.rooms = threeRooms()
 
-            val state = createViewModel().state.value
+            listOf(SessionState.None, SessionState.LegacyPending).forEach { sessionState ->
+                val sessions = FakeSessionRepository(sessionState)
 
-            assertTrue(state.isEmpty)
-            assertFalse(state.isSaveEnabled)
-            assertEquals(0, roomRepository.getRoomsCallCount)
-            assertEquals(1, anonymousAuthRepository.currentSessionCallCount)
+                val state = createViewModel(sessionRepository = sessions).state.value
+
+                assertTrue("$sessionState", state.isEmpty)
+                assertFalse("$sessionState", state.isSaveEnabled)
+                assertEquals("$sessionState", 0, roomRepository.getRoomsCallCount)
+                assertEquals("$sessionState", 1, sessions.currentStateCallCount)
+            }
         }
 
     /**
@@ -149,8 +153,8 @@ class ShareReceiverViewModelTest {
                 }
             val onFailure = createViewModel(roomRepository = failingRoomRepository).state.value
 
-            val absentSession = FakeAnonymousAuthRepository().apply { session = null }
-            val onAbsentSession = createViewModel(anonymousAuthRepository = absentSession).state.value
+            val absentSession = FakeSessionRepository(SessionState.None)
+            val onAbsentSession = createViewModel(sessionRepository = absentSession).state.value
 
             assertEquals(1, failingRoomRepository.getRoomsCallCount)
             assertTrue(onFailure.isEmpty)
@@ -195,6 +199,24 @@ class ShareReceiverViewModelTest {
             assertEquals(2, request.roomIds.size)
             assertEquals(setOf(PERSONAL_ROOM_ID, OTHER_GROUP_ROOM_ID), request.roomIds.toSet())
             assertEquals(listOf(ShareReceiverSideEffect.SavedAndFinish), sideEffects)
+        }
+
+    /** 저장되지 않았는데 저장됐다고 알리지 않는다(인증 세션 계약 S-6). */
+    @Test
+    fun `시트가 떠 있는 동안 세션이 끝나면 저장을 예약하지 않고 빈 목록이 된다`() =
+        runTest {
+            roomRepository.rooms = threeRooms()
+            val viewModel = createViewModel()
+            val sideEffects = collectSideEffects(viewModel)
+            viewModel.processIntent(ShareReceiverIntent.ToggleRoom(PERSONAL_ROOM_ID))
+
+            sessionRepository.state = SessionState.None
+            viewModel.processIntent(ShareReceiverIntent.Save)
+
+            assertTrue(sharedPlaceRepository.scheduled.isEmpty())
+            assertTrue(sideEffects.isEmpty())
+            assertTrue(viewModel.state.value.isEmpty)
+            assertFalse(viewModel.state.value.isSaveEnabled)
         }
 
     /**
@@ -255,14 +277,14 @@ class ShareReceiverViewModelTest {
      */
     private fun createViewModel(
         roomRepository: FakeRoomRepository = this.roomRepository,
-        anonymousAuthRepository: FakeAnonymousAuthRepository = this.anonymousAuthRepository,
+        sessionRepository: FakeSessionRepository = this.sessionRepository,
         sharedPlaceRepository: FakeSharedPlaceRepository = this.sharedPlaceRepository,
     ): ShareReceiverViewModel =
         ShareReceiverViewModel(
             savedStateHandle = SavedStateHandle(mapOf(ShareReceiverViewModel.KEY_SHARED_URL to SHARED_URL)),
             getRoomPickerRooms = GetRoomPickerRoomsUseCase(roomRepository = roomRepository),
             sharedPlaceRepository = sharedPlaceRepository,
-            anonymousAuthRepository = anonymousAuthRepository,
+            sessionRepository = sessionRepository,
             resources = FakeResources(),
         )
 

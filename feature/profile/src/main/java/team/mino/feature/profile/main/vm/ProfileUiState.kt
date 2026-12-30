@@ -20,6 +20,7 @@ import team.mino.feature.profile.main.model.ProfileEntryPoint
  *  그러면 [isClearEnabled]가 첫 화면부터 참이 된다.
  * @property isNicknameTouched 진입 직후에는 오류 문구가 뜨지 않아야 해서 둔다. 첫 입력에서 참이 되고
  *  `지우기`로 거짓으로 돌아간다.
+ * @property isGuest 세션을 읽기 전에는 거짓이다. 회원에게 로그인 버튼이 잠깐 비치는 것을 막는다.
  */
 internal data class ProfileUiState(
     val entryPoint: ProfileEntryPoint = ProfileEntryPoint.Onboarding,
@@ -28,6 +29,7 @@ internal data class ProfileUiState(
     val isNicknameValid: Boolean = false,
     val isNicknameTouched: Boolean = false,
     val isSaving: Boolean = false,
+    val isGuest: Boolean = false,
 ) : UiState {
     /** 아바타는 선택 입력이라 닉네임만 유효하면 저장할 수 있다. */
     val isSaveEnabled: Boolean
@@ -44,4 +46,8 @@ internal data class ProfileUiState(
     /** 뒤로갈 수 있는 진입점에서만 상단 바에 뒤로가기가 놓인다. 온보딩에서는 버튼 자리를 비운다. */
     val isBackEnabled: Boolean
         get() = entryPoint == ProfileEntryPoint.MyPage
+
+    /** 온보딩 중인 비회원에게만 로그인 버튼을 보인다. */
+    val isLoginVisible: Boolean
+        get() = entryPoint == ProfileEntryPoint.Onboarding && isGuest
 }

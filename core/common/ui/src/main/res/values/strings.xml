@@ -11,8 +11,6 @@
     <!-- 로그인 시트·소셜 로그인 버튼 (이슈 #320, Figma 014-1) -->
     <string name="login_sheet_create_room_title">공동방을 만들려면\n로그인이 필요해요</string>
     <string name="login_sheet_create_room_description">친구와 함께 쓰는 기능이라 계정이 필요해요.\n로그인 후 만들기를 이어갈 수 있어요.</string>
-    <string name="login_sheet_join_room_title">공동방에 참여하려면\n로그인이 필요해요</string>
-    <string name="login_sheet_join_room_description">초대받은 공동방은 계정이 있어야 참여할 수 있어요.\n로그인 후 참여를 이어갈 수 있어요.</string>
     <string name="login_sheet_sign_in_title">로그인 또는 회원가입</string>
     <string name="login_sheet_sign_in_description">처음이라면 바로 가입되고,\n이미 계정이 있다면 로그인돼요.</string>
     <string name="login_sheet_add_method_title">로그인 방법 추가</string>
@@ -21,4 +19,7 @@
     <string name="login_sheet_cancel">취소</string>
     <string name="social_login_kakao">카카오 로그인</string>
     <string name="social_login_google">Google로 로그인</string>
+    <string name="login_terms_notice"><![CDATA[계속하면 <a href=\"%1$s\">이용약관</a>에 동의하고 <a href=\"%1$s\">개인정보 처리방침</a>을 확인한 것으로 봅니다]]></string>
+    <!-- 이용약관과 개인정보 처리방침이 함께 있는 문서 -->
+    <string name="login_terms_url" translatable="false">https://app.notion.com/p/3bdbee7f599680028b69f036fd989613?source=copy_link</string>
 </resources>

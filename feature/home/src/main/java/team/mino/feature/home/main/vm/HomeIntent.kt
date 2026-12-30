@@ -9,7 +9,7 @@ import team.mino.core.domain.model.DeckSort
  * `docs/specs/home-deck-exploration/contracts/home-ui.md` §2가 목록을 소유한다.
  *
  * **거르는 규칙 둘**을 `HomeViewModel`이 여기 들어온 값에 적용한다.
- * - `isGuideVisible`이면 [DismissGuide]를 뺀 전부를 버린다(spec FR-019).
+ * - `isGuideVisible`이면 [DismissGuide]와 시스템·로그인 화면이 돌려준 응답을 뺀 전부를 버린다(spec FR-019).
  * - `isTransitioning`이면 [SwipeForward]·[SwipeBackward]를 버린다(spec UX-001).
  *
  * 버린다는 것은 **미루지 않는다**는 뜻이다 — 나중에 재생할 큐를 두지 않는다(`research.md` R-007).
@@ -88,5 +88,13 @@ internal sealed interface HomeIntent : Intent {
      */
     data class LocationPermissionResult(
         val location: GeoPoint?,
+    ) : HomeIntent
+
+    /** 로그인 화면을 열었다. 이제부터는 결과를 기다린다. */
+    data object LoginOpened : HomeIntent
+
+    /** 로그인 화면이 닫혔다. */
+    data class LoginResult(
+        val isLoggedIn: Boolean,
     ) : HomeIntent
 }

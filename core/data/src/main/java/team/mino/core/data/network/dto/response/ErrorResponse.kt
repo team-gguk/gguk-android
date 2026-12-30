@@ -9,10 +9,9 @@ import kotlinx.serialization.Serializable
  * feature를 담지 않는다.
  *
  * **읽는 곳은 원칙적으로 없다.** 실패 판정은 `expectSuccess = true`가 만든 예외를 `convertDomainException`이
- * 상태 코드만으로 `MinoDomainException`에 매핑해 끝난다(`core/data/README.md` §4). 이 타입이 필요한 것은
- * `GET /api/v1/users/me`가 인증 실패와 미등록을 같은 `401`로 내려, `errorCode == "USER_NOT_REGISTERED"`를
- * 가려야 온보딩이 성립하는 한 지점뿐이다
- * (`docs/specs/profile/contracts/profile-api-contract.md` §2 협의 항목 ⑤).
+ * 상태 코드만으로 `MinoDomainException`에 매핑해 끝난다(`core/data/README.md` §4). 예외는 같은 `401`의 뜻을
+ * 가려야 하는 `UserApiService`, `SessionManager`, `MinoIdentityProofPlugin`뿐이다
+ * (`docs/adr/2026-12-29-session-layer-reads-auth-error-code.md`).
  *
  * [errorCode]를 도메인 예외로 승격하지 않는다 — `MinoDomainException`에 새 리프를 만들지 않는다.
  *
