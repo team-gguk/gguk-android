@@ -1,9 +1,9 @@
 package team.mino.feature.login.auth
 
 import android.content.Context
-import android.util.Log
 import com.kakao.sdk.common.KakaoSdk
 import team.mino.feature.login.BuildConfig
+import timber.log.Timber
 
 /**
  * 소셜 로그인 SDK를 초기화한다.
@@ -19,7 +19,7 @@ object SocialLoginInitializer {
         } catch (e: Exception) {
             // 초기화하지 못해도 카카오 로그인만 실패로 안내되고 앱은 열려야 한다.
             // (`docs/adr/2026-12-29-social-login-broad-catch-exception.md`).
-            Log.w("SocialLoginInitializer", "카카오 SDK 초기화 실패", e)
+            Timber.w(e, "카카오 SDK 초기화 실패")
         }
     }
 }
