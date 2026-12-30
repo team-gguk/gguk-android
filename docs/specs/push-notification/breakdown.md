@@ -1,5 +1,5 @@
 ---
-version: 1.2.0
+version: 1.3.0
 status: created
 based_on:
   blueprint: { version: 2.1.0 }
@@ -102,7 +102,6 @@ updated: 2026-12-30
 - [x] T063 [US1] `MinoApplication.onCreate`에서 `PushSessionObserver.start()`를 부른다. 자리는 `sessionGuard.start(this)` 옆이다. T062에 의존 `app/src/main/java/team/mino/MinoApplication.kt`
 - [x] T084 [US1] [until:T085] `PushRegistrationRepositoryImplTest`에 프로필 캐시를 읽다가 `IOException`이 나는 경우를 더하고 실패를 확인한다. 예외가 밖으로 나오지 않고, 토큰 조회와 요청이 없다([R-025](research.md#r-025-기기-저장소의-읽기쓰기-실패도-repository가-삼킨다)) `core/data/src/test/java/team/mino/core/data/repository/PushRegistrationRepositoryImplTest.kt`
 - [x] T085 [US1] `registerCurrentToken()`이 `IOException`도 삼키게 한다(T084를 통과시킨다). `PushSessionObserver`가 따로 잡던 것은 필요 없어지므로 걷어낸다. `PushRegistrationRepository`와 `RegisterPushTokenUseCase`의 KDoc을 [data-model.md §4](data-model.md#4-pushregistrationrepository-계약만--구현은-coredata)와 지금의 호출 지점에 맞춘다 `core/data/src/main/java/team/mino/core/data/repository/PushRegistrationRepositoryImpl.kt` `core/notification/src/main/java/team/mino/core/notification/PushSessionObserver.kt` `core/domain/src/main/kotlin/team/mino/core/domain/repository/PushRegistrationRepository.kt` `core/domain/src/main/kotlin/team/mino/core/domain/usecase/RegisterPushTokenUseCase.kt`
-- [ ] T064 [US1] [quickstart.md §1](quickstart.md#1-토큰-등록-확인-fr-001fr-005fr-017-ts-001ts-005ts-020ts-021)의 절차 1~3과 실패 주입을 다시 확인한다. 로그인 화면과 프로필 저장 전에는 요청이 없고(TS-020), 저장한 직후 `appVersion`이 실린 요청이 나간다(TS-021). 결과를 이 줄 아래에 기록한다 `docs/specs/push-notification/quickstart.md`
 
 ---
 
@@ -150,23 +149,19 @@ updated: 2026-12-30
 
 ### 저장 오류 알림의 도착지
 
-- [ ] T065 [US2] [until:T066] `ResolvePushDestinationUseCaseTest`의 `SAVE_FAILED` 케이스를 `SaveErrorGuide`로 고치고 실패를 확인한다. T010이 정한 `NotificationTab`을 대신한다([data-model.md §3](data-model.md#3-pushdestination)) `core/domain/src/test/kotlin/team/mino/core/domain/usecase/ResolvePushDestinationUseCaseTest.kt`
-- [ ] T066 [US2] 도착지 `SaveErrorGuide`를 더하고 `SAVE_FAILED`를 그리로 보낸다(T065를 통과시킨다). `PUSH_DESTINATION_TYPE_SAVE_ERROR_GUIDE` 상수와 서비스의 인코딩도 함께 넣는다. sealed 타입이라 서비스의 `when`이 같이 바뀌어야 컴파일된다. ID는 싣지 않는다([딥링크 계약 §1](contracts/push-deeplink-contract.md#1-intent-extra-키-corenavigation--activitylauncherextratagkt에-추가)) `core/domain/src/main/kotlin/team/mino/core/domain/model/PushDestination.kt` `core/domain/src/main/kotlin/team/mino/core/domain/usecase/ResolvePushDestinationUseCase.kt` `core/navigation/src/main/java/team/mino/core/navigation/activity/launcher/ExtraTag.kt` `core/notification/src/main/java/team/mino/core/notification/MinoFirebaseMessagingService.kt`
-- [ ] T067 [P] [US2] 비공개 `openSaveErrorGuide()`를 공개 `NavHostController.navigateToSaveErrorGuide()`로 연다. 이미 안내 화면이면 아무것도 하지 않는다. `SaveErrorGuideDismisser`를 이동한 뒤에 붙이는 순서는 그대로 둔다([R-022](research.md#r-022-저장-오류-알림은-알림-탭을-거쳐-안내-화면을-연다)) `feature/notifications/src/main/java/team/mino/feature/notifications/NotificationNavigation.kt`
-- [ ] T068 [US2] `MainActivity`가 `pendingSaveErrorGuide`를 세우고 `MainShell`이 소비한다. 콜드와 웜이 같은 상태를 쓴다. 소비 표시는 이동을 모두 마친 뒤에 한다([딥링크 계약 §4](contracts/push-deeplink-contract.md#4-mainactivity--extra를-소비해-요청-홀더도착지-탭을-정한다)·[§5](contracts/push-deeplink-contract.md#5-mainshellmainnavhost--시작-탭-파라미터와-대기-탭-소비)). T066·T067에 의존 `feature/main/src/main/java/team/mino/feature/main/MainActivity.kt` `feature/main/src/main/java/team/mino/feature/main/MainShell.kt`
+- [x] T065 [US2] [until:T066] `ResolvePushDestinationUseCaseTest`의 `SAVE_FAILED` 케이스를 `SaveErrorGuide`로 고치고 실패를 확인한다. T010이 정한 `NotificationTab`을 대신한다([data-model.md §3](data-model.md#3-pushdestination)) `core/domain/src/test/kotlin/team/mino/core/domain/usecase/ResolvePushDestinationUseCaseTest.kt`
+- [x] T066 [US2] 도착지 `SaveErrorGuide`를 더하고 `SAVE_FAILED`를 그리로 보낸다(T065를 통과시킨다). `PUSH_DESTINATION_TYPE_SAVE_ERROR_GUIDE` 상수와 서비스의 인코딩도 함께 넣는다. sealed 타입이라 서비스의 `when`이 같이 바뀌어야 컴파일된다. ID는 싣지 않는다([딥링크 계약 §1](contracts/push-deeplink-contract.md#1-intent-extra-키-corenavigation--activitylauncherextratagkt에-추가)) `core/domain/src/main/kotlin/team/mino/core/domain/model/PushDestination.kt` `core/domain/src/main/kotlin/team/mino/core/domain/usecase/ResolvePushDestinationUseCase.kt` `core/navigation/src/main/java/team/mino/core/navigation/activity/launcher/ExtraTag.kt` `core/notification/src/main/java/team/mino/core/notification/MinoFirebaseMessagingService.kt`
+- [x] T067 [P] [US2] 비공개 `openSaveErrorGuide()`를 공개 `NavHostController.navigateToSaveErrorGuide()`로 연다. 이미 안내 화면이면 아무것도 하지 않는다. `SaveErrorGuideDismisser`를 이동한 뒤에 붙이는 순서는 그대로 둔다([R-022](research.md#r-022-저장-오류-알림은-알림-탭을-거쳐-안내-화면을-연다)) `feature/notifications/src/main/java/team/mino/feature/notifications/NotificationNavigation.kt`
+- [x] T068 [US2] `MainActivity`가 `pendingSaveErrorGuide`를 세우고 `MainShell`이 소비한다. 콜드와 웜이 같은 상태를 쓴다. 소비 표시는 이동을 모두 마친 뒤에 한다([딥링크 계약 §4](contracts/push-deeplink-contract.md#4-mainactivity--extra를-소비해-요청-홀더도착지-탭을-정한다)·[§5](contracts/push-deeplink-contract.md#5-mainshellmainnavhost--시작-탭-파라미터와-대기-탭-소비)). T066·T067에 의존 `feature/main/src/main/java/team/mino/feature/main/MainActivity.kt` `feature/main/src/main/java/team/mino/feature/main/MainShell.kt`
 
 ### 로그인이나 온보딩으로 빠질 때
 
-- [ ] T069 [US2] `MainEntryGate.reset()`을 더하고, `SplashActivity`가 로그인 화면이나 온보딩을 열 때 도착지를 버리고 게이트를 닫는다. 로그인 화면을 연 적이 있는 채 다시 만들어지면 시작 Intent의 extra를 읽지 않고, 푸시로 열렸다가 온보딩으로 가면 태스크를 비운다([딥링크 계약 §3](contracts/push-deeplink-contract.md#3-mainentrygate-corenavigation--entry), [R-021](research.md#r-021-로그인이나-온보딩으로-빠지면-도착지를-버리고-게이트를-닫는다)) `core/navigation/src/main/java/team/mino/core/navigation/entry/MainEntryGate.kt` `feature/splash/src/main/java/team/mino/feature/splash/SplashActivity.kt`
+- [x] T069 [US2] `MainEntryGate.reset()`을 더하고, `SplashActivity`가 로그인 화면이나 온보딩을 열 때 도착지를 버리고 게이트를 닫는다. 로그인 화면을 연 적이 있는 채 다시 만들어지면 시작 Intent의 extra를 읽지 않고, 푸시로 열렸다가 온보딩으로 가면 태스크를 비운다([딥링크 계약 §3](contracts/push-deeplink-contract.md#3-mainentrygate-corenavigation--entry), [R-021](research.md#r-021-로그인이나-온보딩으로-빠지면-도착지를-버리고-게이트를-닫는다)) `core/navigation/src/main/java/team/mino/core/navigation/entry/MainEntryGate.kt` `feature/splash/src/main/java/team/mino/feature/splash/SplashActivity.kt`
 
 ### 비회원이 누른 예전 공동방 알림
 
-- [ ] T070 [US2] [until:T071] `RoomListViewModelTest`에 [딥링크 계약 §6](contracts/push-deeplink-contract.md#6-저장-탭의-소비-featureroom--roomlistviewmodel) 표의 경우를 더하고 실패를 확인한다. 비회원의 `NOTIFICATION` 장소 요청이 `Http(403)`이면 로그인 요청 · 회원의 `403`과 다른 실패는 로그인을 요청하지 않음 · 로그인하면 같은 `pinId`를 다시 엶 · 알림에서 온 방과 장소는 닫으면 `NavigateToNotifications` · 방 카드에서 연 로그인은 닫아도 저장 탭에 남음 · `SavedStateHandle`로 되살려도 같은 결과(TS-023~TS-025) `feature/room/src/test/java/team/mino/feature/room/main/vm/RoomListViewModelTest.kt`
-- [ ] T071 [US2] 저장 탭의 로그인 처리를 장소 요청까지 넓히고, 알림에서 온 요청을 닫으면 알림 탭으로 보낸다(T070을 통과시킨다). `roomGraph`에 `onNavigateToNotifications`를 더하고 셸이 `navigateToTab(MainTab.NOTIFICATION)`에 잇는다. `errorCode`를 읽지 않는다([R-023](research.md#r-023-예전-공동방-알림의-로그인은-저장-탭이-맡고-닫으면-알림-탭으로-보낸다)). 대상이 없어졌을 때의 확인창(EC-010)은 `notifications`가 맡으므로 만들지 않는다 `feature/room/src/main/java/team/mino/feature/room/main/vm/RoomListViewModel.kt` `feature/room/src/main/java/team/mino/feature/room/main/vm/RoomListSideEffect.kt` `feature/room/src/main/java/team/mino/feature/room/main/screen/RoomListRoute.kt` `feature/room/src/main/java/team/mino/feature/room/RoomNavigation.kt` `feature/main/src/main/java/team/mino/feature/main/MainNavHost.kt`
-
-### 바뀐 도착지의 검증
-
-- [ ] T072 [US2] [quickstart.md §2.1](quickstart.md#21-시나리오)의 "저장 오류 알림 탭"·"온보딩 중 탭"·"예전 공동방 알림"·"세션이 끝난 뒤의 시작" 행을 실기기에서 확인한다(TS-010·TS-022~TS-025·EC-018). 콜드 우회가 그대로인지 "종료 상태에서 탭" 행과 "백스택 확인"도 다시 본다. 합성 발송에 쓸 서비스 계정 키가 없으면 그 행은 미검증으로 기록한다. 결과를 이 줄 아래에 기록한다 `docs/specs/push-notification/quickstart.md`
+- [x] T070 [US2] [until:T071] `RoomListViewModelTest`에 [딥링크 계약 §6](contracts/push-deeplink-contract.md#6-저장-탭의-소비-featureroom--roomlistviewmodel) 표의 경우를 더하고 실패를 확인한다. 비회원의 `NOTIFICATION` 장소 요청이 `Http(403)`이면 로그인 요청 · 회원의 `403`과 다른 실패는 로그인을 요청하지 않음 · 로그인하면 같은 `pinId`를 다시 엶 · 알림에서 온 방과 장소는 닫으면 `NavigateToNotifications` · 방 카드에서 연 로그인은 닫아도 저장 탭에 남음 · `SavedStateHandle`로 되살려도 같은 결과(TS-023~TS-025) `feature/room/src/test/java/team/mino/feature/room/main/vm/RoomListViewModelTest.kt`
+- [x] T071 [US2] 저장 탭의 로그인 처리를 장소 요청까지 넓히고, 알림에서 온 요청을 닫으면 알림 탭으로 보낸다(T070을 통과시킨다). `roomGraph`에 `onNavigateToNotifications`를 더하고 셸이 `navigateToTab(MainTab.NOTIFICATION)`에 잇는다. `errorCode`를 읽지 않는다([R-023](research.md#r-023-예전-공동방-알림의-로그인은-저장-탭이-맡고-닫으면-알림-탭으로-보낸다)). 대상이 없어졌을 때의 확인창(EC-010)은 `notifications`가 맡으므로 만들지 않는다 `feature/room/src/main/java/team/mino/feature/room/main/vm/RoomListViewModel.kt` `feature/room/src/main/java/team/mino/feature/room/main/vm/RoomListSideEffect.kt` `feature/room/src/main/java/team/mino/feature/room/main/screen/RoomListRoute.kt` `feature/room/src/main/java/team/mino/feature/room/RoomNavigation.kt` `feature/main/src/main/java/team/mino/feature/main/MainNavHost.kt`
 
 ---
 
@@ -207,20 +202,16 @@ updated: 2026-12-30
 
 ### 토큰 버리기 (`:core:data`)
 
-- [ ] T073 [P] [US5] `PushTokenState`와 `PushTokenStateLocalDataSource`(+`Impl`), 바인딩 모듈을 만든다. 공유 DataStore의 `push_token_state` 키를 쓰고, 값이 없으면 `IN_USE`다([data-model.md §5](data-model.md#5-등록-토큰의-상태-coredata-내부)). 형태는 `OnboardingProgressLocalDataSource`를 따른다 `core/data/src/main/java/team/mino/core/data/datasource/PushTokenStateLocalDataSource.kt` `core/data/src/main/java/team/mino/core/data/datasource/PushTokenStateLocalDataSourceImpl.kt` `core/data/src/main/java/team/mino/core/data/datasource/di/PushTokenStateDataSourceModule.kt`
-- [ ] T074 [P] [US5] `PushTokenProvider`에 `suspend fun deleteToken()`을 더한다. `FirebaseMessaging.deleteToken()`을 기존 `awaitDomain()`으로 기다린다. T058이 만든 Fake도 맞춘다 `core/data/src/main/java/team/mino/core/data/push/PushTokenProvider.kt` `core/data/src/main/java/team/mino/core/data/push/PushTokenProviderImpl.kt` `core/data/src/test/java/team/mino/core/data/repository/PushRegistrationRepositoryImplTest.kt`
-- [ ] T075 [US5] [until:T076] `PushRegistrationRepositoryImplTest`에 [data-model.md §5](data-model.md#5-등록-토큰의-상태-coredata-내부) 전이 표의 행 전부를 더하고 실패를 확인한다. `CLEAN`이면 버리지 않음 · 버리기에 실패하면 `DISCARD_PENDING`이 남음 · `DISCARD_PENDING`에서 등록하면 버린 뒤 등록하고, 버리지 못하면 등록하지 않음(EC-021) · `IN_USE`면 버리지 않고 같은 토큰으로 등록(FR-018) · 등록 중에 부른 버리기는 등록이 끝난 뒤에 돎(EC-023) · 토큰의 상태를 읽거나 쓰다가 난 `IOException`은 삼킴(R-025) `core/data/src/test/java/team/mino/core/data/repository/PushRegistrationRepositoryImplTest.kt`
-- [ ] T076 [US5] `PushRegistrationRepository.discardToken()`을 더하고 토큰의 상태와 `Mutex`를 구현에 넣는다(T075를 통과시킨다). 순서는 [토큰 API 계약 §2](contracts/push-token-api.md#2-데이터-흐름), 이유는 [R-019](research.md#r-019-세션이-끝나면-토큰을-버리고-버리지-못했으면-다음-등록-전에-버린다). 꾹 서버에는 요청하지 않는다(FR-015). 인터페이스의 Fake가 있는 테스트 셋도 맞춘다. T073·T074에 의존 `core/domain/src/main/kotlin/team/mino/core/domain/repository/PushRegistrationRepository.kt` `core/data/src/main/java/team/mino/core/data/repository/PushRegistrationRepositoryImpl.kt` `feature/splash/src/test/java/team/mino/feature/splash/main/vm/SplashViewModelTest.kt` `feature/mypage/src/test/java/team/mino/feature/mypage/main/vm/MyPageViewModelTest.kt` `core/notification/src/test/java/team/mino/core/notification/PushSessionObserverTest.kt`
+- [x] T073 [P] [US5] `PushTokenState`와 `PushTokenStateLocalDataSource`(+`Impl`), 바인딩 모듈을 만든다. 공유 DataStore의 `push_token_state` 키를 쓰고, 값이 없으면 `IN_USE`다([data-model.md §5](data-model.md#5-등록-토큰의-상태-coredata-내부)). 형태는 `OnboardingProgressLocalDataSource`를 따른다 `core/data/src/main/java/team/mino/core/data/datasource/PushTokenStateLocalDataSource.kt` `core/data/src/main/java/team/mino/core/data/datasource/PushTokenStateLocalDataSourceImpl.kt` `core/data/src/main/java/team/mino/core/data/datasource/di/PushTokenStateDataSourceModule.kt`
+- [x] T074 [P] [US5] `PushTokenProvider`에 `suspend fun deleteToken()`을 더한다. `FirebaseMessaging.deleteToken()`을 기존 `awaitDomain()`으로 기다린다. T058이 만든 Fake도 맞춘다 `core/data/src/main/java/team/mino/core/data/push/PushTokenProvider.kt` `core/data/src/main/java/team/mino/core/data/push/PushTokenProviderImpl.kt` `core/data/src/test/java/team/mino/core/data/repository/PushRegistrationRepositoryImplTest.kt`
+- [x] T075 [US5] [until:T076] `PushRegistrationRepositoryImplTest`에 [data-model.md §5](data-model.md#5-등록-토큰의-상태-coredata-내부) 전이 표의 행 전부를 더하고 실패를 확인한다. `CLEAN`이면 버리지 않음 · 버리기에 실패하면 `DISCARD_PENDING`이 남음 · `DISCARD_PENDING`에서 등록하면 버린 뒤 등록하고, 버리지 못하면 등록하지 않음(EC-021) · `IN_USE`면 버리지 않고 같은 토큰으로 등록(FR-018) · 등록 중에 부른 버리기는 등록이 끝난 뒤에 돎(EC-023) · 토큰의 상태를 읽거나 쓰다가 난 `IOException`은 삼킴(R-025) `core/data/src/test/java/team/mino/core/data/repository/PushRegistrationRepositoryImplTest.kt`
+- [x] T076 [US5] `PushRegistrationRepository.discardToken()`을 더하고 토큰의 상태와 `Mutex`를 구현에 넣는다(T075를 통과시킨다). 순서는 [토큰 API 계약 §2](contracts/push-token-api.md#2-데이터-흐름), 이유는 [R-019](research.md#r-019-세션이-끝나면-토큰을-버리고-버리지-못했으면-다음-등록-전에-버린다). 꾹 서버에는 요청하지 않는다(FR-015). 인터페이스의 Fake가 있는 테스트 셋도 맞춘다. T073·T074에 의존 `core/domain/src/main/kotlin/team/mino/core/domain/repository/PushRegistrationRepository.kt` `core/data/src/main/java/team/mino/core/data/repository/PushRegistrationRepositoryImpl.kt` `feature/splash/src/test/java/team/mino/feature/splash/main/vm/SplashViewModelTest.kt` `feature/mypage/src/test/java/team/mino/feature/mypage/main/vm/MyPageViewModelTest.kt` `core/notification/src/test/java/team/mino/core/notification/PushSessionObserverTest.kt`
 
 ### 알림 지우기와 막기 (`:core:notification`)
 
-- [ ] T077 [US5] [until:T078] `PushSessionObserverTest`에 정리의 경우를 더하고 실패를 확인한다. `None`이 되면 알림을 먼저 지우고 토큰을 버림(TS-029·TS-030) · 첫 값이 `None`이어도 함(EC-024) · `Active`에서 `Active`로 바뀌면 지우지도 버리지도 않음(TS-027·TS-028) · `LegacyPending`이면 아무것도 하지 않음 · 버리기가 끝나지 않아도 다음 변화를 받음 `core/notification/src/test/java/team/mino/core/notification/PushSessionObserverTest.kt`
-- [ ] T078 [US5] `PostedNotifications`와 바인딩 모듈을 만들고 `PushSessionObserver`에 세션이 끝났을 때의 정리를 넣는다(T077을 통과시킨다). T062·T076에 의존([R-017](research.md#r-017-세션과-프로필의-변화는-프로세스에-하나인-감시자가-푸시에-옮긴다)) `core/notification/src/main/java/team/mino/core/notification/PostedNotifications.kt` `core/notification/src/main/java/team/mino/core/notification/di/PostedNotificationsModule.kt` `core/notification/src/main/java/team/mino/core/notification/PushSessionObserver.kt`
-- [ ] T079 [US5] `onMessageReceived`가 `notify()` 직전과 직후에 세션을 확인한다. `None`이면 띄우지 않고, 직후에 `None`이 되었으면 방금 띄운 알림을 지운다. `LegacyPending`에서는 띄운다([R-020](research.md#r-020-받은-알림은-띄우기-전과-띄운-뒤에-세션을-확인한다)) `core/notification/src/main/java/team/mino/core/notification/MinoFirebaseMessagingService.kt`
-
-### 검증
-
-- [ ] T080 [US5] [quickstart.md §3](quickstart.md#3-계정-변경-확인-us5)의 표를 실기기에서 확인한다(TS-027~TS-033·EC-021·EC-024). 합성 발송에 쓸 서비스 계정 키가 없으면 그 행은 미검증으로 기록한다. 결과를 이 줄 아래에 기록한다 `docs/specs/push-notification/quickstart.md`
+- [x] T077 [US5] [until:T078] `PushSessionObserverTest`에 정리의 경우를 더하고 실패를 확인한다. `None`이 되면 알림을 먼저 지우고 토큰을 버림(TS-029·TS-030) · 첫 값이 `None`이어도 함(EC-024) · `Active`에서 `Active`로 바뀌면 지우지도 버리지도 않음(TS-027·TS-028) · `LegacyPending`이면 아무것도 하지 않음 · 버리기가 끝나지 않아도 다음 변화를 받음 `core/notification/src/test/java/team/mino/core/notification/PushSessionObserverTest.kt`
+- [x] T078 [US5] `PostedNotifications`와 바인딩 모듈을 만들고 `PushSessionObserver`에 세션이 끝났을 때의 정리를 넣는다(T077을 통과시킨다). T062·T076에 의존([R-017](research.md#r-017-세션과-프로필의-변화는-프로세스에-하나인-감시자가-푸시에-옮긴다)) `core/notification/src/main/java/team/mino/core/notification/PostedNotifications.kt` `core/notification/src/main/java/team/mino/core/notification/di/PostedNotificationsModule.kt` `core/notification/src/main/java/team/mino/core/notification/PushSessionObserver.kt`
+- [x] T079 [US5] `onMessageReceived`가 `notify()` 직전과 직후에 세션을 확인한다. `None`이면 띄우지 않고, 직후에 `None`이 되었으면 방금 띄운 알림을 지운다. `LegacyPending`에서는 띄운다([R-020](research.md#r-020-받은-알림은-띄우기-전과-띄운-뒤에-세션을-확인한다)) `core/notification/src/main/java/team/mino/core/notification/MinoFirebaseMessagingService.kt`
 
 ---
 
@@ -231,8 +222,6 @@ updated: 2026-12-30
 **독립 검증**: [quickstart.md §4](quickstart.md#4-구버전의-업데이트-안내-확인-us6)(TS-034·TS-035). 안내 대상에서 빠지는지(TS-036)는 서버에 발송 기능이 생긴 뒤에만 확인할 수 있다.
 
 코드 작업이 없다. 안내는 서버가 보내고 이미 배포된 앱이 받는다([payload 계약 §5](contracts/push-payload-contract.md)). 새 버전이 할 일인 앱 버전 전송은 US1의 T057·T059가 한다.
-
-- [ ] T081 [US6] [quickstart.md §4](quickstart.md#4-구버전의-업데이트-안내-확인-us6)대로 태그 `1.0.0`과 `1.0.1`의 앱에서 안내의 표시, 본문의 잘림, 탭했을 때의 도착지를 확인한다(TS-034·TS-035). 합성 발송에 쓸 서비스 계정 키가 없으면 미검증으로 기록한다. TS-036은 서버에 발송 기능이 없어 미검증으로 남긴다. 결과를 이 줄 아래에 기록한다 `docs/specs/push-notification/quickstart.md`
 
 ---
 
@@ -246,8 +235,17 @@ updated: 2026-12-30
 - [x] T046 [P] `:core:notification` 신설 ADR을 쓴다(파일명 날짜는 작성 시점). "SDK 하나를 감싸는 전용 core 모듈" 선례를 따르되 토큰 등록은 `:core:data`에 두는 경계 판단([R-004](research.md#r-004-fcm-sdk-통합은-새-모듈-corenotification에-둔다)·[R-005](research.md#r-005-토큰-조회등록은-coredata에-기존-인증-제공자-패턴을-그대로-재사용한다), [blueprint.md](blueprint.md))을 기록한다. 형식은 [docs/adr/README.md](../../adr/README.md), 작성은 `adr-writer` 스킬을 쓴다(헌법 [P-003]) `docs/adr/2026-09-04-core-notification-module.md`
 - [x] T047 품질 게이트를 실행한다 — `./gradlew :core:domain:test :core:data:test :feature:splash:test :feature:profile:test :feature:room:test :app:assembleQaDebug lintDebug`. `:feature:profile`·`:feature:splash`는 T048·T049가 넓힌 `UserApiService`·`UserRemoteDataSource`의 회귀 대상이라 포함한다([ADR 2026-08-28 §결과](../../adr/2026-08-28-api-service-owned-per-server-tag.md)). `lintDebug`가 JBR 크래시로 멈추면 `-Dorg.gradle.jvmargs=-XX:-TieredCompilation`으로 재실행한다. Compose Lint 위반은 [compose-lint.md](../../conventions/compose-lint.md)대로 처리한다. 앞의 모든 작업에 의존 `core/domain/` `core/data/` `feature/splash/` `feature/profile/` `feature/room/` `app/`
 
-- [ ] T082 [P] `:core:notification`의 문서를 지금의 책임에 맞춘다. README의 구성 요소와 디렉토리 구조, 수신 흐름에 세션 감시와 일괄 삭제를 더하고, "알림 표시 전용"이라는 서술과 `research.md`의 옛 번호(`D3` 등)를 고친다. `modularization.md`의 이 모듈 항목에도 세션 감시를 한 줄 더한다 `core/notification/README.md` `docs/architecture/modularization.md`
+- [x] T082 [P] `:core:notification`의 문서를 지금의 책임에 맞춘다. README의 구성 요소와 디렉토리 구조, 수신 흐름에 세션 감시와 일괄 삭제를 더하고, "알림 표시 전용"이라는 서술과 `research.md`의 옛 번호(`D3` 등)를 고친다. `modularization.md`의 이 모듈 항목에도 세션 감시를 한 줄 더한다 `core/notification/README.md` `docs/architecture/modularization.md`
 - [ ] T083 바뀐 모듈의 빌드, Lint, 유닛 테스트를 `.sdd-android/config.yaml`의 `impl.checks`로 모두 돌린다. 대상은 `:core:domain`·`:core:data`·`:core:navigation`·`:core:notification`·`:feature:main`·`:feature:splash`·`:feature:notifications`·`:feature:room`·`:feature:mypage`(Fake만 바뀜)·`:app`이다. 고칠 것이 나오면 그 모듈 안에서 고친다. 앞의 모든 작업에 의존 `core/domain/` `core/data/` `core/navigation/` `core/notification/` `feature/main/` `feature/splash/` `feature/notifications/` `feature/room/` `feature/mypage/` `app/`
+
+### 실기기 확인
+
+꾹 서버와 FCM에 연결되는 네트워크와 기기가 필요하다. 환경이 갖춰지면 한 번에 하도록 여기에 모은다. 순서대로 US1, US2, US5, US6의 독립 검증이다.
+
+- [ ] T064 [quickstart.md §1](quickstart.md#1-토큰-등록-확인-fr-001fr-005fr-017-ts-001ts-005ts-020ts-021)의 절차 1~3과 실패 주입을 다시 확인한다. 로그인 화면과 프로필 저장 전에는 요청이 없고(TS-020), 저장한 직후 `appVersion`이 실린 요청이 나간다(TS-021). 결과를 이 줄 아래에 기록한다 `docs/specs/push-notification/quickstart.md`
+- [ ] T072 [quickstart.md §2.1](quickstart.md#21-시나리오)의 "저장 오류 알림 탭"·"온보딩 중 탭"·"예전 공동방 알림"·"세션이 끝난 뒤의 시작" 행을 실기기에서 확인한다(TS-010·TS-022~TS-025·EC-018). 콜드 우회가 그대로인지 "종료 상태에서 탭" 행과 "백스택 확인"도 다시 본다. 합성 발송에 쓸 서비스 계정 키가 없으면 그 행은 미검증으로 기록한다. 결과를 이 줄 아래에 기록한다 `docs/specs/push-notification/quickstart.md`
+- [ ] T080 [quickstart.md §3](quickstart.md#3-계정-변경-확인-us5)의 표를 실기기에서 확인한다(TS-027~TS-033·EC-021·EC-024). 합성 발송에 쓸 서비스 계정 키가 없으면 그 행은 미검증으로 기록한다. 결과를 이 줄 아래에 기록한다 `docs/specs/push-notification/quickstart.md`
+- [ ] T081 [quickstart.md §4](quickstart.md#4-구버전의-업데이트-안내-확인-us6)대로 태그 `1.0.0`과 `1.0.1`의 앱에서 안내의 표시, 본문의 잘림, 탭했을 때의 도착지를 확인한다(TS-034·TS-035). 합성 발송에 쓸 서비스 계정 키가 없으면 미검증으로 기록한다. TS-036은 서버에 발송 기능이 없어 미검증으로 남긴다. 결과를 이 줄 아래에 기록한다 `docs/specs/push-notification/quickstart.md`
 
 ---
 
@@ -263,11 +261,11 @@ updated: 2026-12-30
 
 T056부터의 순서는 다음과 같다.
 
-- **US1**: T056 → T057 → T058 → T059가 순차다. 감시자(T060 → T061 → T062 → T063)는 이 넷과 파일이 겹치지 않는다. T084 → T085는 둘이 모두 끝난 뒤, T064는 그 뒤다.
-- **US2**: US1을 기다리지 않는다. 저장 오류(T065 → T066 → T068, T067은 T068 앞), 도착지 버리기(T069), 예전 공동방(T070 → T071)은 서로 독립이다. T072는 셋이 모두 끝난 뒤다.
+- **US1**: T056 → T057 → T058 → T059가 순차다. 감시자(T060 → T061 → T062 → T063)는 이 넷과 파일이 겹치지 않는다. T084 → T085는 둘이 모두 끝난 뒤다.
+- **US2**: US1을 기다리지 않는다. 저장 오류(T065 → T066 → T068, T067은 T068 앞), 도착지 버리기(T069), 예전 공동방(T070 → T071)은 서로 독립이다.
 - **US5**: US1에 의존한다. T076은 T059의 구현을, T078은 T062의 감시자를 넓힌다. T073·T074 → T075 → T076 → T077 → T078의 순서이고, T079는 T066과 같은 파일을 고치므로 그 뒤다.
 - **US6**: 코드 작업이 없고 다른 스토리를 기다리지 않는다.
-- T082는 T079 뒤, T083은 모든 작업 뒤다.
+- T082는 T079 뒤, T083은 모든 코드 작업 뒤다. 실기기 확인(T064·T072·T080·T081)은 T083 뒤에 한 번에 한다.
 
 ---
 
