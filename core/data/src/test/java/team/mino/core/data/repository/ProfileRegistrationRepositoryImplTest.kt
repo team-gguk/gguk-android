@@ -20,9 +20,8 @@ import java.io.IOException
 /**
  * 등록 여부 게이트는 값을 돌려주는 것 말고 **캐시를 무효화하는 일**도 한다.
  *
- * 서버가 모르는 세션의 프로필 캐시는 정의상 맞지 않는 값이다. 이것을 비우지 않으면 온보딩 화면이 낡은 값을
- * 프리필하고, 더 나쁘게는 `ProfileRepositoryImpl.saveProfile()`의 등록/수정 분기가 캐시를 보고 `PATCH`로
- * 갈라져 서버가 모르는 유저에게 수정 요청이 나간다(D38 · D50).
+ * 서버가 모르는 세션의 프로필 캐시는 정의상 맞지 않는 값이다. 이것을 비우지 않으면
+ * `ProfileRepository.observeProfile()`을 구독하는 화면이 서버에 없는 프로필을 보여 준다.
  */
 class ProfileRegistrationRepositoryImplTest {
     private val remoteDataSource = FakeRegistrationRemoteDataSource()
