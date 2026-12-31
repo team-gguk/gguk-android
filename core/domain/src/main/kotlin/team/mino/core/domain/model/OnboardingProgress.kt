@@ -18,6 +18,9 @@ package team.mino.core.domain.model
  * [isCompleted]는 한 번 `true`가 되면 되돌아가지 않는다. 이 값을 읽는 주체는 온보딩 밖(스플래시)이며,
  * 원천은 이 설치의 로컬 저장소 하나다 — 서버에 묻지 않는다.
  *
+ * [sessionId]는 이 기록을 적을 때의 [SessionState.Active.id]다. 지금 세션의 기록인지 가리는 데 쓴다.
+ * 로그인 도입 전의 기록이거나 저장된 기록이 없으면 `null`이다.
+ *
  * 프로필·개인방의 존재 여부는 여기 담지 않는다. 그것은 프로필·방 쪽 원천이 갖는다.
  */
 data class OnboardingProgress(
@@ -25,4 +28,5 @@ data class OnboardingProgress(
     val createdRoomId: String? = null,
     val invitedRoomId: String? = null,
     val isCompleted: Boolean = false,
+    val sessionId: String? = null,
 )
