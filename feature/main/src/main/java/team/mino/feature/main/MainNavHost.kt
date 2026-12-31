@@ -24,7 +24,6 @@ internal fun MainNavHost(
     onOpenExternalMap: (mapUrl: String?, query: String) -> Unit,
     onOpenSourceLink: (url: String) -> Unit,
     onNavigateToRoomForm: () -> Unit,
-    onNavigateToProfileEdit: () -> Unit,
     roomFormEntryPoint: RoomFormEntryPoint,
     modifier: Modifier = Modifier,
     initialRoomId: String? = null,
@@ -81,9 +80,6 @@ internal fun MainNavHost(
                 navController.navigateToTab(MainTab.SAVED)
             },
         )
-        mypageGraph(
-            navController = navController,
-            onNavigateToProfileEdit = onNavigateToProfileEdit,
-        )
+        mypageGraph(navController = navController)
     }
 }

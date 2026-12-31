@@ -9,6 +9,9 @@ sealed interface MyPageIntent : Intent {
 
     data object OnEditProfileClick : MyPageIntent
 
+    /** 프로필을 저장하고 돌아왔다. 저장하지 않고 닫은 경우에는 보내지 않는다. */
+    data object OnProfileSaved : MyPageIntent
+
     data class OnNotificationSwitchClick(val canShowSystemDialog: Boolean) : MyPageIntent
 
     data class OnLocationSwitchClick(val canShowSystemDialog: Boolean) : MyPageIntent

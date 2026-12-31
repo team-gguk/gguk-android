@@ -5,8 +5,11 @@ import android.app.Activity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -26,18 +29,24 @@ import team.mino.core.common.ui.architecture.CollectSideEffect
 import team.mino.core.common.ui.component.login.SocialProvider
 import team.mino.core.common.ui.error.CollectDomainError
 import team.mino.core.common.ui.scaffold.LocalSnackbarHostState
+import team.mino.core.common.ui.scaffold.MinoScaffold
+import team.mino.core.designsystem.theme.MinoAndroidAppTheme
+import team.mino.core.designsystem.util.preview.UiModePreviews
 import team.mino.core.domain.model.LoginAccountKind
 import team.mino.core.navigation.activity.launcher.EXTRA_LOGIN_ENTRY
 import team.mino.core.navigation.activity.launcher.EXTRA_LOGIN_RESULT_ACCOUNT_KIND
 import team.mino.core.navigation.activity.launcher.EXTRA_LOGIN_RESULT_PROVIDER
+import team.mino.core.navigation.activity.launcher.EXTRA_PROFILE_ENTRY_POINT
 import team.mino.core.navigation.activity.launcher.LOGIN_ACCOUNT_KIND_EXISTING
 import team.mino.core.navigation.activity.launcher.LOGIN_ACCOUNT_KIND_NEW
 import team.mino.core.navigation.activity.launcher.LOGIN_ENTRY_MY_PAGE
 import team.mino.core.navigation.activity.launcher.LOGIN_PROVIDER_GOOGLE
 import team.mino.core.navigation.activity.launcher.LOGIN_PROVIDER_KAKAO
+import team.mino.core.navigation.activity.launcher.PROFILE_ENTRY_POINT_EDIT
 import team.mino.feature.mypage.R
 import team.mino.feature.mypage.main.vm.MyPageIntent
 import team.mino.feature.mypage.main.vm.MyPageSideEffect
+import team.mino.feature.mypage.main.vm.MyPageUiState
 import team.mino.feature.mypage.main.vm.MyPageViewModel
 import team.mino.feature.mypage.nameRes
 
@@ -46,7 +55,6 @@ import team.mino.feature.mypage.nameRes
 @Suppress("ComposeViewModelForwarding")
 @Composable
 internal fun MyPageRoute(
-    onNavigateToProfileSetup: () -> Unit,
     onNavigateToAccount: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: MyPageViewModel = hiltViewModel(),
@@ -99,10 +107,25 @@ internal fun MyPageRoute(
             }
         }
 
+    val profileResultLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            if (result.resultCode == Activity.RESULT_OK) {
+                viewModel.processIntent(MyPageIntent.OnProfileSaved)
+            }
+        }
+
     val resources = LocalResources.current
     CollectSideEffect(sideEffect = viewModel.sideEffect) { effect ->
         when (effect) {
-            MyPageSideEffect.NavigateToProfileSetup -> onNavigateToProfileSetup()
+            MyPageSideEffect.NavigateToProfileSetup ->
+                viewModel.profileLauncher.launch(activity, resultLauncher = profileResultLauncher) {
+                    putExtra(EXTRA_PROFILE_ENTRY_POINT, PROFILE_ENTRY_POINT_EDIT)
+                }
+
+            MyPageSideEffect.ShowProfileSaved -> {
+                val message = resources.getString(R.string.mypage_main_profile_saved_message)
+                scope.launch { snackbarHostState.showSnackbar(message) }
+            }
 
             MyPageSideEffect.RequestNotificationPermission ->
                 notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -193,3 +216,24 @@ internal val LoginAccountKind.signedInMessageRes: Int
             LoginAccountKind.EXISTING -> R.string.mypage_main_signed_in_existing_message
             LoginAccountKind.UNKNOWN -> R.string.mypage_main_signed_in_message
         }
+
+// 스낵바는 셸이 그리므로 실제와 같이 MinoScaffold에 얹는다.
+@Suppress("ComposeModifierMissing") // 프리뷰 함수는 modifier가 불필요
+@UiModePreviews
+@Composable
+private fun MyPageProfileSavedPreview() {
+    MinoAndroidAppTheme {
+        MinoScaffold { innerPadding ->
+            val snackbarHostState = LocalSnackbarHostState.current
+            val message = stringResource(R.string.mypage_main_profile_saved_message)
+            LaunchedEffect(message) {
+                snackbarHostState.showSnackbar(message, duration = SnackbarDuration.Indefinite)
+            }
+            MyPageScreen(
+                state = MyPageUiState(nickname = "홍길동"),
+                onIntent = {},
+                modifier = Modifier.padding(innerPadding),
+            )
+        }
+    }
+}
