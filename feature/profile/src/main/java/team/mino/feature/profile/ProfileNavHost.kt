@@ -12,9 +12,10 @@ import team.mino.feature.profile.main.screen.ProfileRoute
 internal fun ProfileNavHost(
     navController: NavHostController,
     startDestination: Route,
-    onBackClick: () -> Unit,
     onSaveCompleted: () -> Unit,
-    onLoginClick: () -> Unit,
+    onOpenLogin: () -> Unit,
+    onClose: () -> Unit,
+    onMoveToBackground: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     MinoNavHost(
@@ -24,9 +25,10 @@ internal fun ProfileNavHost(
     ) {
         screen<ProfileMain> {
             ProfileRoute(
-                onBackClick = onBackClick,
                 onSaveCompleted = onSaveCompleted,
-                onLoginClick = onLoginClick,
+                onOpenLogin = onOpenLogin,
+                onClose = onClose,
+                onMoveToBackground = onMoveToBackground,
             )
         }
     }

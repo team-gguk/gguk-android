@@ -82,7 +82,9 @@ private class FakeConfirmProfileRepository : ProfileRepository {
         cached.value = remote
     }
 
-    override suspend fun saveProfile(profile: Profile) = error("not used in this test")
+    override suspend fun registerProfile(profile: Profile) = error("not used in this test")
+
+    override suspend fun updateProfile(profile: Profile) = error("not used in this test")
 
     override suspend fun currentUserId(): String? = error("not used in this test")
 }

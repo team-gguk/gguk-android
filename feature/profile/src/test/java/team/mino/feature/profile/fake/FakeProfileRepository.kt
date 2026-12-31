@@ -20,23 +20,34 @@ import team.mino.core.errorhandling.MinoDomainException
 internal class FakeProfileRepository : ProfileRepository {
     private val profile = MutableStateFlow<Profile?>(null)
 
-    /** [saveProfile]에 마지막으로 들어온 값. 저장이 일어나지 않았으면 `null`이다. */
+    /** 등록이든 수정이든 마지막으로 저장된 값. 저장이 일어나지 않았으면 `null`이다. */
     var savedProfile: Profile? = null
         private set
 
-    /** [saveProfile]이 호출된 횟수. 저장 중 두 번째 요청이 막히는지(EC-004) 보는 데 쓴다. */
-    var saveCallCount: Int = 0
+    /** [registerProfile]이 호출된 횟수. */
+    var registerCallCount: Int = 0
         private set
 
-    /** 값이 있으면 [saveProfile]이 저장 대신 이 예외를 던진다. */
+    /** [updateProfile]이 호출된 횟수. */
+    var updateCallCount: Int = 0
+        private set
+
+    /** 등록과 수정을 합친 저장 횟수. 저장 중 두 번째 요청이 막히는지(EC-004) 보는 데 쓴다. */
+    val saveCallCount: Int
+        get() = registerCallCount + updateCallCount
+
+    /** 값이 있으면 [registerProfile]과 [updateProfile]이 저장 대신 이 예외를 던진다. */
     var saveFailure: MinoDomainException? = null
 
-    /** 값이 있으면 [saveProfile]이 이것이 완료될 때까지 멈춘다 — 저장 중(`isSaving`) 상태를 붙잡아 둔다. */
+    /**
+     * 값이 있으면 [registerProfile]과 [updateProfile]이 이것이 완료될 때까지 멈춘다 —
+     * 저장 중(`isSaving`) 상태를 붙잡아 둔다.
+     */
     var saveGate: CompletableDeferred<Unit>? = null
 
     /**
-     * [refreshProfile]이 호출된 횟수. 진입 시 갱신이 **정확히 한 번** 도는지 보는 데 쓴다
-     * (screen 계약 §Intent — "진입 시 `refreshProfile()`을 한 번 부른다").
+     * [refreshProfile]이 호출된 횟수. 갱신이 [observeProfile]의 첫 값이 `null`일 때만 **한 번** 도는지 보는 데 쓴다.
+     * 첫 값이 있거나 온보딩으로 들어왔으면 0이다(화면 계약 §5).
      */
     var refreshCallCount: Int = 0
         private set
@@ -69,8 +80,8 @@ internal class FakeProfileRepository : ProfileRepository {
     override fun observeProfile(): Flow<Profile?> = profile
 
     /**
-     * **미등록은 실패가 아니다.** 예외를 주입하지 않는 한 정상 종료하며, 그때 온보딩 사용자가 오류를 보지
-     * 않는 것이 계약이다([ProfileRepository.refreshProfile]).
+     * **미등록은 실패가 아니다.** 서버에 프로필이 없으면 캐시를 비우고 정상 종료하는 것이 repository 계약이다
+     * ([ProfileRepository.refreshProfile]). 그래서 [refreshFailure]를 주입하지 않는 한 예외를 던지지 않는다.
      */
     override suspend fun refreshProfile() {
         refreshCallCount++
@@ -79,15 +90,24 @@ internal class FakeProfileRepository : ProfileRepository {
         refreshed?.let { profile.value = it.profile }
     }
 
-    override suspend fun saveProfile(profile: Profile) {
-        saveCallCount++
+    override suspend fun registerProfile(profile: Profile) {
+        registerCallCount++
+        save(profile)
+    }
+
+    override suspend fun updateProfile(profile: Profile) {
+        updateCallCount++
+        save(profile)
+    }
+
+    override suspend fun currentUserId(): String? = null
+
+    private suspend fun save(profile: Profile) {
         saveGate?.await()
         saveFailure?.let { throw it }
         savedProfile = profile
         this.profile.value = profile
     }
-
-    override suspend fun currentUserId(): String? = null
 
     private class Refreshed(
         val profile: Profile?,

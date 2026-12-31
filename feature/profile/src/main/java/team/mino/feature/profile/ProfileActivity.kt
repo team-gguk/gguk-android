@@ -43,9 +43,10 @@ class ProfileActivity : ComponentActivity() {
             MinoAndroidAppTheme {
                 ProfileShell(
                     startDestination = ProfileMain(entryPoint),
-                    onBackClick = ::finish,
                     onSaveCompleted = ::finishWithSaved,
-                    onLoginClick = ::openLogin,
+                    onOpenLogin = ::openLogin,
+                    onClose = ::finish,
+                    onMoveToBackground = { moveTaskToBack(true) },
                     modifier = Modifier.fillMaxSize(),
                 )
             }
