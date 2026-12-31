@@ -1,27 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="roomform_title_create">공동방 만들기</string>
-    <string name="roomform_title_edit">방 편집</string>
+    <string name="roomform_title_edit">공동방 편집</string>
     <string name="roomform_action_skip">건너뛰기</string>
 
     <string name="roomform_label_name">방 이름</string>
     <string name="roomform_name_placeholder">방 이름을 입력해 주세요.</string>
-    <string name="roomform_name_helper">한글·영문·숫자만 입력 가능해요. (공백 포함 15자 이내)</string>
+    <string name="roomform_name_helper">한글·한글 자모·영문·숫자만 입력 가능해요. (공백 포함 2~15자)</string>
+    <string name="roomform_name_error">한글·한글 자모·영문·숫자로 2~15자까지 입력해 주세요</string>
     <string name="roomform_label_description">방 설명</string>
     <string name="roomform_description_placeholder">어떤 장소들을 모으는 방인가요?</string>
+    <string name="roomform_description_error">공백 포함 30자 이내로 입력해 주세요</string>
     <string name="roomform_label_color">방 색상 선택</string>
 
     <string name="roomform_cta_create">방 생성하기</string>
     <string name="roomform_cta_edit">방 편집 완료</string>
 
     <string name="roomform_dialog_save_title">공동방을 저장하시겠어요?</string>
-    <string name="roomform_dialog_exit_create_title">공동방 만들기 화면에서 나가시겠어요?</string>
-    <string name="roomform_dialog_exit_edit_title">공동방 편집 화면에서 나가시겠어요?</string>
+    <string name="roomform_dialog_save_description">방 편집에서 설정을 변경할 수 있어요.</string>
+    <string name="roomform_dialog_exit_create_title">공동방 만들기를 취소하시겠어요?</string>
+    <string name="roomform_dialog_exit_edit_title">방 편집을 취소하시겠어요?</string>
+    <string name="roomform_dialog_exit_description">작성했던 내용들은 저장되지 않아요</string>
     <string name="roomform_dialog_cancel">취소</string>
     <string name="roomform_dialog_save_confirm">저장하기</string>
     <string name="roomform_dialog_exit_confirm">나가기</string>
 
-    <string name="roomform_error_save_failed">방을 저장하지 못했어요. 잠시 후 다시 시도해주세요.</string>
+    <string name="roomform_error_create_failed">저장하지 못했어요</string>
+    <string name="roomform_error_edit_failed">수정하지 못했어요</string>
+    <string name="roomform_error_try_later">잠시 후 다시 시도해 주세요</string>
+    <string name="roomform_error_network">인터넷 연결을 확인해 주세요</string>
     <string name="roomform_error_retry">다시 시도</string>
 
     <string name="roomform_login_succeeded">%1$s 계정으로 로그인되었어요</string>

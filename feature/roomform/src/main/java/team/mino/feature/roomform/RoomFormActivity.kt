@@ -41,15 +41,11 @@ import team.mino.feature.roomform.form.vm.RoomFormOutcome
 import javax.inject.Inject
 
 /**
- * 방 생성·편집 폼의 진입 Activity.
+ * 공동방을 만들고 고치는 폼의 진입점.
  *
- * 진입 인자는 해석하지 않고 시작 라우트에 그대로 싣는다 — 편집이냐 생성이냐는 `roomId`의
- * 유무 하나로 갈리고(계약 §2), 그 판정은 ViewModel이 한다.
- *
- * 폼을 열어도 되는지는 [RoomFormEntryViewModel]이 먼저 정한다. 비회원이 새 방을 만들려 하면 폼 대신
- * 로그인 시트를 연다. 모든 진입점이 이 Activity를 지나므로 판정도 여기 한 곳에 둔다.
- *
- * 폼이 끝났다는 신호를 호출자가 읽는 결과로 옮기는 것은 이 Activity 한 곳이다.
+ * 폼을 열어도 되는지는 [RoomFormEntryViewModel]이 정하고, 그때까지 아무것도 그리지 않는다.
+ * 비회원이 새 방을 만들려 하면 폼 대신 로그인 시트를 연다. 만들기의 모든 진입점이 이 Activity를
+ * 지나므로 판정도 여기 한 곳에 둔다.
  */
 @AndroidEntryPoint
 class RoomFormActivity : ComponentActivity() {
@@ -66,8 +62,7 @@ class RoomFormActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        /* RoomForm의 두 인자는 기본값을 갖는다(테스트에서 ViewModel을 만들기 위한 대가).
-         * 기본값이 인자 누락을 컴파일 시점에 감추므로 이 자리에서 둘 다 명시한다. */
+        // 두 인자의 기본값은 테스트용이라 누락해도 컴파일된다. 여기서는 반드시 둘 다 적는다.
         val startDestination =
             RoomForm(
                 roomId = intent.getStringExtra(EXTRA_ROOM_FORM_ROOM_ID),
@@ -91,6 +86,7 @@ class RoomFormActivity : ComponentActivity() {
                         startDestination = startDestination,
                         loginNotice = entryState.loginNotice,
                         onFinish = ::finishWith,
+                        onMoveToBackground = { moveTaskToBack(true) },
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
@@ -129,8 +125,7 @@ class RoomFormActivity : ComponentActivity() {
         return LoginNotice(provider, accountKind)
     }
 
-    /* 네 갈래를 한 자리에서 결과 코드와 extra로 옮긴다. setResult 호출은 이 함수 하나뿐이어야
-     * 결과 계약이 네 갈래로 닫힌다(계약 §3·§5). */
+    /** 끝난 이유를 여는 쪽이 읽을 결과로 옮기는 유일한 곳이다(room-form-launcher.md §2). */
     private fun finishWith(outcome: RoomFormOutcome) {
         val (resultCode, data) =
             when (outcome) {
