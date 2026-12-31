@@ -18,64 +18,58 @@ class ValidateRoomNameUseCaseTest {
     }
 
     @Test
-    fun `한글과 공백으로 이루어진 이름은 Valid다`() {
-        assertEquals(RoomNameValidation.Valid, validateRoomName("민호야 잘하자"))
+    fun `한 글자는 Invalid다`() {
+        assertEquals(RoomNameValidation.Invalid, validateRoomName("민"))
     }
 
     @Test
-    fun `허용되지 않는 기호가 섞이면 InvalidCharacter다`() {
-        assertEquals(RoomNameValidation.InvalidCharacter, validateRoomName("민호야 잘하자^^"))
+    fun `두 글자부터 Valid다`() {
+        assertEquals(RoomNameValidation.Valid, validateRoomName("민호"))
     }
 
     @Test
-    fun `이모지가 섞이면 InvalidCharacter다`() {
-        assertEquals(RoomNameValidation.InvalidCharacter, validateRoomName("팀🎉"))
-    }
-
-    @Test
-    fun `앞뒤 공백을 제거한 값으로 판정한다`() {
-        assertEquals(RoomNameValidation.Valid, validateRoomName(" 야호 "))
-    }
-
-    @Test
-    fun `자모 단독으로만 이루어진 이름은 Valid다`() {
-        assertEquals(RoomNameValidation.Valid, validateRoomName("ㄱㄱㄱ"))
-    }
-
-    @Test
-    fun `완성형과 자모가 섞인 이름은 Valid다`() {
-        assertEquals(RoomNameValidation.Valid, validateRoomName("민호ㅇ"))
-    }
-
-    @Test
-    fun `모음 자모도 한글로 보아 Valid다`() {
-        assertEquals(RoomNameValidation.Valid, validateRoomName("ㅏ"))
-    }
-
-    @Test
-    fun `숫자만 입력해도 Valid다`() {
-        assertEquals(RoomNameValidation.Valid, validateRoomName("12345"))
-    }
-
-    @Test
-    fun `영문만 입력해도 Valid다`() {
-        assertEquals(RoomNameValidation.Valid, validateRoomName("MinoTeam"))
-    }
-
-    @Test
-    fun `한 글자도 Valid다`() {
-        assertEquals(RoomNameValidation.Valid, validateRoomName("민"))
-    }
-
-    @Test
-    fun `공백 포함 15자도 Valid다`() {
+    fun `가운데 공백을 포함해 15자까지 Valid다`() {
         val fifteenChars = "민호야 잘하자 우리 함께가자"
         assertEquals(15, fifteenChars.length)
         assertEquals(RoomNameValidation.Valid, validateRoomName(fifteenChars))
     }
 
     @Test
-    fun `길이를 판정하지 않으므로 15자를 넘어도 Valid다`() {
-        assertEquals(RoomNameValidation.Valid, validateRoomName("가".repeat(16)))
+    fun `16자는 Invalid다`() {
+        assertEquals(RoomNameValidation.Invalid, validateRoomName("가".repeat(16)))
+    }
+
+    @Test
+    fun `앞뒤 공백은 길이에 넣지 않는다`() {
+        assertEquals(RoomNameValidation.Valid, validateRoomName("  ${"가".repeat(15)}  "))
+        assertEquals(RoomNameValidation.Invalid, validateRoomName("  민  "))
+    }
+
+    @Test
+    fun `한글과 공백으로 이루어진 이름은 Valid다`() {
+        assertEquals(RoomNameValidation.Valid, validateRoomName("민호야 잘하자"))
+    }
+
+    @Test
+    fun `영문과 숫자는 Valid다`() {
+        assertEquals(RoomNameValidation.Valid, validateRoomName("MinoTeam"))
+        assertEquals(RoomNameValidation.Valid, validateRoomName("12345"))
+    }
+
+    @Test
+    fun `한글 자모는 Valid다`() {
+        assertEquals(RoomNameValidation.Valid, validateRoomName("ㄱㄱ"))
+        assertEquals(RoomNameValidation.Valid, validateRoomName("ㅏㅏ"))
+        assertEquals(RoomNameValidation.Valid, validateRoomName("민호ㅇ"))
+    }
+
+    @Test
+    fun `허용하지 않는 기호가 섞이면 Invalid다`() {
+        assertEquals(RoomNameValidation.Invalid, validateRoomName("민호야 잘하자^^"))
+    }
+
+    @Test
+    fun `이모지가 섞이면 Invalid다`() {
+        assertEquals(RoomNameValidation.Invalid, validateRoomName("팀🎉"))
     }
 }
