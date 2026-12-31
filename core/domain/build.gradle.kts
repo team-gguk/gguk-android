@@ -4,6 +4,7 @@ plugins {
 
 dependencies {
     implementation(project(":core:common:kotlin"))
+    implementation(project(":core:error-handling"))
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.javax.inject)
 
