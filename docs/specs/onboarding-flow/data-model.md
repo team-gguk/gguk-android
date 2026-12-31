@@ -84,7 +84,7 @@
 
 `STEP_1`~`STEP_5`. 값마다 안내 문구, 그림, 캐릭터, `tooltip: TutorialTooltip?`을 함께 든다. 번호는 선언 순서에서 나온다. 문구의 원본은 spec FR-014와 FR-027이다.
 
-`TutorialTooltip`은 문구, 방향, 화살표가 가리키는 지점을 든다. 지점은 그림의 폭과 높이에 대한 0~1의 비율이다. `STEP_5`만 `null`이다([R-037](./research.md)).
+`TutorialTooltip`은 문구, 방향(`position`), 말풍선에서 화살표가 붙는 자리(`align`), 화살표가 가리키는 지점을 든다. 지점은 그림의 폭과 높이에 대한 0~1의 비율이다. `STEP_5`만 `null`이다([R-037](./research.md)).
 
 ## 4. 지켜야 하는 조합
 
