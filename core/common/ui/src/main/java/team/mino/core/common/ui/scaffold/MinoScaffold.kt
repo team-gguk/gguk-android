@@ -8,24 +8,33 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarData
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import team.mino.core.common.ui.R
 import team.mino.core.common.ui.error.CollectUncaughtError
 import team.mino.core.designsystem.component.snackbar.MinoSnackbar
 import team.mino.core.designsystem.foundation.icons.MinoIcons
 import team.mino.core.designsystem.foundation.icons.icons.Check
+import team.mino.core.designsystem.foundation.icons.icons.CircleExclamationFill
 
 /**
  * 네비게이션 셸(`XShell`)이 여는 프로젝트 표준 [Scaffold]. **Activity당 하나만** 연다.
@@ -36,7 +45,8 @@ import team.mino.core.designsystem.foundation.icons.icons.Check
  *
  * 토스트의 **모양([MinoSnackbar])과 표출 위치**도 셸이 소유한다. 화면은 메시지를 올리는 데까지만
  * 관여하고 오프셋도 스낵바 컴포저블도 다루지 않는다
- * (`docs/adr/2026-08-24-snackbar-host-owned-by-mino-scaffold.md`).
+ * (`docs/adr/2026-08-24-snackbar-host-owned-by-mino-scaffold.md`). 하단에 고정된 버튼을 가리지 않아야 하는
+ * 화면은 그 영역에 [snackbarAnchor]만 붙인다.
  *
  * 규약은 `docs/conventions/error_handling.md`와 `docs/architecture/feature-module.md` 4장 참조.
  */
@@ -48,6 +58,7 @@ fun MinoScaffold(
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
+    val snackbarAnchorState = remember { SnackbarAnchorState() }
     val scope = rememberCoroutineScope()
     val message = stringResource(R.string.error_unknown)
 
@@ -58,7 +69,7 @@ fun MinoScaffold(
     }
 
     CompositionLocalProvider(LocalSnackbarHostState provides snackbarHostState) {
-        Box(modifier = modifier) {
+        Box(modifier = modifier.snackbarAnchorHost(snackbarAnchorState)) {
             Scaffold(
                 bottomBar = bottomBar,
                 snackbarHost = {},
@@ -83,24 +94,63 @@ fun MinoScaffold(
                 hostState = snackbarHostState,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(
-                        start = SnackbarHorizontalMargin,
-                        end = SnackbarHorizontalMargin,
-                        bottom = snackbarBottomMargin,
-                    ),
-            ) { data ->
-                MinoSnackbar(
-                    message = data.visuals.message,
-                    leadingIcon = rememberVectorPainter(MinoIcons.Check),
-                    modifier = Modifier.fillMaxWidth(),
-                    actionLabel = data.visuals.actionLabel,
-                    onActionClick = data::performAction,
-                    onCloseClick = if (data.visuals.withDismissAction) data::dismiss else null,
-                )
-            }
+                    .padding(horizontal = SnackbarHorizontalMargin)
+                    .snackbarBottomMargin(anchorState = snackbarAnchorState, default = snackbarBottomMargin),
+            ) { data -> ShellSnackbar(data = data) }
         }
     }
 }
+
+@Composable
+private fun ShellSnackbar(
+    data: SnackbarData,
+    modifier: Modifier = Modifier,
+) {
+    val visuals = data.visuals
+    if (visuals is MinoSnackbarVisuals) {
+        LaunchedEffect(data) {
+            delay(SNACKBAR_DURATION_MS)
+            data.dismiss()
+        }
+    }
+    val icon = (visuals as? MinoSnackbarVisuals)?.icon ?: MinoSnackbarIcon.Check
+    MinoSnackbar(
+        message = visuals.message,
+        modifier = modifier.fillMaxWidth(),
+        description = (visuals as? MinoSnackbarVisuals)?.description,
+        leadingIcon = icon.imageVector?.let { rememberVectorPainter(it) },
+        actionLabel = visuals.actionLabel,
+        onActionClick = data::performAction,
+        onCloseClick = if (visuals.withDismissAction) data::dismiss else null,
+    )
+}
+
+private val MinoSnackbarIcon.imageVector: ImageVector?
+    get() =
+        when (this) {
+            MinoSnackbarIcon.None -> null
+            MinoSnackbarIcon.Check -> MinoIcons.Check
+            MinoSnackbarIcon.Error -> MinoIcons.CircleExclamationFill
+        }
+
+/** [snackbarAnchor]가 붙은 영역이 있으면 그 위로, 없으면 [default]만큼 하단에서 띄운다. */
+private fun Modifier.snackbarBottomMargin(
+    anchorState: SnackbarAnchorState,
+    default: Dp,
+): Modifier =
+    layout { measurable, constraints ->
+        // 영역의 위치는 배치가 끝나야 정해진다. 여기서 읽어 위치가 바뀌어도 재구성 없이 다시 배치만 한다.
+        val margin =
+            anchorState.distanceFromBottom?.let { it + SnackbarAnchorSpacing.roundToPx() } ?: default.roundToPx()
+        val placeable = measurable.measure(constraints.offset(vertical = -margin))
+        layout(placeable.width, constraints.constrainHeight(placeable.height + margin)) { placeable.place(0, 0) }
+    }
+
+/** 스낵바가 떠 있는 시간(group-room-form spec 4장 「스낵바는 3초」). */
+private const val SNACKBAR_DURATION_MS = 3000L
+
+/** [snackbarAnchor]가 붙은 영역과 스낵바 사이의 간격(Figma 실측). */
+private val SnackbarAnchorSpacing = 12.dp
 
 private val SnackbarHorizontalMargin = 20.dp
 
