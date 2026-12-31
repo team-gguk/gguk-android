@@ -74,8 +74,10 @@ enum class MinoTextAreaStatus {
  * @param status 검증 상태([MinoTextAreaStatus]). TextInput과 달리 성공 상태가 없다.
  * @param label 필드 위 라벨. null이면 라벨 줄 자체를 그리지 않는다.
  * @param required 라벨 뒤에 필수 표시(`*`)를 붙인다(Figma `requiredBadge`). [label]이 있을 때만 보인다.
- * @param maxLength 최대 글자수. 카운터 분모이며 초과 입력은 차단한다. 세는 단위는 코드 유닛이 아니라
- *   사용자가 보는 글자(UAX #29 grapheme cluster)다.
+ * @param maxLength 최대 글자수. 카운터 분모이며, [enforceMaxLength]면 초과 입력을 차단한다. 세는 단위는 코드 유닛이
+ *   아니라 사용자가 보는 글자(UAX #29 grapheme cluster)다.
+ * @param enforceMaxLength `false`면 [maxLength]를 넘는 입력을 막지 않고 카운터가 넘은 수를 그대로 보인다(`31/30`).
+ *   초과를 오류로 알리는 것은 호출부가 [status]와 [helperText]로 한다.
  * @param resize 높이 정책([MinoTextAreaResize]).
  * @param showBottom 하단 영역 표시 여부(Figma `bottom`). false면 카운터·슬롯이 모두 사라진다.
  * @param showCounter 하단 좌측 글자수 카운터 표시 여부(Figma `leadingContent`).
@@ -94,6 +96,7 @@ fun MinoTextArea(
     status: MinoTextAreaStatus = MinoTextAreaStatus.Normal,
     enabled: Boolean = true,
     maxLength: Int = MinoTextInputDefaults.MaxLength,
+    enforceMaxLength: Boolean = true,
     resize: MinoTextAreaResize = MinoTextAreaResize.Normal,
     showBottom: Boolean = true,
     showCounter: Boolean = true,
@@ -113,7 +116,9 @@ fun MinoTextArea(
     // 입력 컴포넌트는 타자마다 재구성되므로 아래 넷을 매번 새로 만들지 않는다
     val inputTextStyle = remember(inputFont, contentColor) { inputFont.copy(color = contentColor) }
     val cursorBrush = remember(contentColor) { SolidColor(contentColor) }
-    val inputTransformation = remember(maxLength) { MaxGraphemeLengthTransformation(maxLength) }
+    val inputTransformation = remember(maxLength, enforceMaxLength) {
+        if (enforceMaxLength) MaxGraphemeLengthTransformation(maxLength) else null
+    }
     val graphemeCount = remember(state.text) { state.text.graphemeLength() }
 
     // 줄 수로 높이를 제어한다. BasicTextField(state, scrollState)가 커서를 따라 스크롤을 내려준다.
