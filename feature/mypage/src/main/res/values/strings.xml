@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mypage_main_edit_profile_content_description">프로필 편집</string>
+    <string name="mypage_main_profile_saved_message">프로필을 저장했어요</string>
     <string name="mypage_main_app_settings_title">앱 설정</string>
     <string name="mypage_main_notification_setting_label">알림 설정</string>
     <string name="mypage_main_location_setting_label">위치 설정</string>

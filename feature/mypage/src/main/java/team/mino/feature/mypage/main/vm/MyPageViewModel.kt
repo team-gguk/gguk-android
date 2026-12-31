@@ -24,6 +24,7 @@ import team.mino.core.errorhandling.domainErrorEmitter
 import team.mino.core.errorhandling.onDomainFailure
 import team.mino.core.errorhandling.runCatchingDomain
 import team.mino.core.navigation.activity.launcher.LoginLauncher
+import team.mino.core.navigation.activity.launcher.ProfileLauncher
 import javax.inject.Inject
 
 private const val TERMS_URL = "https://app.notion.com/p/3bdbee7f599680028b69f036fd989613?source=copy_link"
@@ -39,6 +40,7 @@ class MyPageViewModel
         private val sessionRepository: SessionRepository,
         // Route가 Activity 전환을 실행할 때 쓴다. Composable은 Hilt 주입을 받지 못해 여기서 주입받는다.
         val loginLauncher: LoginLauncher,
+        val profileLauncher: ProfileLauncher,
     ) : ViewModel(),
         MviContainer<MyPageUiState, MyPageSideEffect> by mviContainer(MyPageUiState()),
         DomainErrorEmitter by domainErrorEmitter() {
@@ -63,6 +65,7 @@ class MyPageViewModel
                 MyPageIntent.OnScreenResumed -> launchSafely { refresh() }
                 MyPageIntent.OnEditProfileClick ->
                     launchSafely { postSideEffect(MyPageSideEffect.NavigateToProfileSetup) }
+                MyPageIntent.OnProfileSaved -> launchSafely { postSideEffect(MyPageSideEffect.ShowProfileSaved) }
                 is MyPageIntent.OnNotificationSwitchClick -> onNotificationSwitchClick(intent.canShowSystemDialog)
                 is MyPageIntent.OnLocationSwitchClick -> onLocationSwitchClick(intent.canShowSystemDialog)
                 is MyPageIntent.OnNotificationPermissionResult -> onNotificationPermissionResult(intent.granted)
