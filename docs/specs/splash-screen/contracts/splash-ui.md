@@ -20,8 +20,8 @@
 |---|---|---|
 | 워드마크, 소개 문구, 마스코트 | 언제나 보인다 | FR-001 · UX-004 |
 | 스피너 | 소개 문구 아래, 가로 중앙, 28dp. `isSpinnerVisible`일 때만 | FR-006 |
-| 스낵바 | 셸의 호스트로 올린다. 위치는 셸이 정한다. 3초 뒤 거둔다. 버튼과 닫기가 없다 | UX-003 · UX-008 |
-| 확인창 | `joinFailure`가 있을 때. 바깥을 눌러도 닫히지 않는다 | UX-010 · FR-005 |
+| 스낵바 | 셸의 호스트로 올린다. 위치와 3초 뒤 거두는 것은 셸이 맡는다([공용 모듈 계약](../../group-room-form/contracts/common-modules.md) §2). 버튼과 닫기가 없다 | UX-003 · UX-008 |
+| 확인창 | `joinFailure`가 있을 때. `MinoConfirmDialog`를 쓴다(같은 문서 §1). 바깥을 눌러도 닫히지 않는다 | UX-010 · FR-005 |
 
 브랜드 화면은 터치와 제스처를 받지 않는다(FR-005).
 
@@ -53,7 +53,7 @@
 | 도착지 | 수단 |
 |---|---|
 | 로그인 | `LoginLauncher`를 `start`와 `EXTRA_LOGIN_HAS_INVITE`로 연다. 결과를 받아야 하므로 스플래시를 끝내지 않는다([login-launcher 계약](../../login/contracts/login-launcher.md)) |
-| 온보딩 | `OnboardingLauncher`, `withFinish = true`. 단계도 초대 코드도 싣지 않는다 |
+| 온보딩 | `OnboardingLauncher`, `withFinish = true`. 판정의 `fromInviteLink`를 `EXTRA_ONBOARDING_FROM_INVITE_LINK`로 싣는다([onboarding-launcher 계약](../../onboarding-flow/contracts/onboarding-launcher.md) §1). 단계도 초대 코드도 싣지 않는다 |
 | 메인 | [main-entry.md](./main-entry.md) |
 
 로그인에서 돌아오면 `isInviteLinkEntry = false`로 다시 판정한다. 회원이 되었으면 기억한 초대로 참여하고(TS-027), 둘러보기를 골랐으면 US1의 표를 따른다. 이때의 메인은 직전 탭이 아니라 홈이다([R-030](../research.md)).

@@ -9,7 +9,7 @@
 | 리프 | 필드 | 뜻 |
 |---|---|---|
 | `Login` | `hasInvite: Boolean` | 로그인 화면. 초대로 온 사용자인지를 함께 알린다 |
-| `Onboarding` | | 프로필 설정이나 멈춘 단계. 어느 쪽인지는 온보딩이 정한다 |
+| `Onboarding` | `fromInviteLink: Boolean` | 프로필 설정이나 멈춘 단계. 어느 쪽인지는 온보딩이 정한다. 값은 온보딩을 멈춘 회원이 초대 링크로 들어왔는지다 |
 | `Main` | | 메인 탭 |
 | `JoinInvitation` | `inviteCode: String` | 회원이 초대를 처리할 차례다. 참여는 아직 하지 않았다 |
 
@@ -45,7 +45,7 @@
 | `SplashSideEffect` | 뜻 |
 |---|---|
 | `OpenLogin(hasInvite)` | 로그인 화면을 연다 |
-| `OpenOnboarding` | 온보딩을 연다 |
+| `OpenOnboarding(fromInviteLink)` | 온보딩을 연다 |
 | `OpenMain(startTab: String?)` | 메인을 연다. `null`이면 홈 |
 | `OpenInvitedRoom(roomId)` | 초대받은 방 상세를 연다 |
 | `OpenHomeWithUnavailableInvite(inviteCode)` | 홈을 열고 참여할 수 없다고 알린다 |

@@ -22,13 +22,14 @@ class ResolveLocalSplashEntryUseCase {
 |---|---|---|---|---|
 | 1 | 세션이 `None` | `Login(hasInvite = 기억한 초대가 있다)` | | FR-012 · FR-014 · FR-016 |
 | 2 | 비회원, 초대 링크로 들어옴 | `Login(hasInvite = true)` | | FR-016 |
-| 3 | 프로필이 없다 | `Onboarding` | 온보딩 기록을 `reset()`한다. 기억한 초대는 둔다 | FR-003 · FR-017 |
-| 4 | 회원, 초대 링크로 들어옴 | `JoinInvitation(code)` | | FR-018 · EC-010 |
-| 5 | 멈춘 온보딩이 있다 | `Onboarding` | | FR-013 · EC-011 |
-| 6 | 회원, 기억한 초대가 있다 | `JoinInvitation(code)` | | FR-018 · FR-021 |
-| 7 | 그 밖 | `Main` | `markCompleted()`. 비회원이면 기억한 초대를 지운다 | FR-004 · EC-013 |
+| 3 | 프로필이 없다 | `Onboarding(fromInviteLink = false)` | 온보딩 기록을 `reset()`한다. 기억한 초대는 둔다 | FR-003 · FR-017 |
+| 4 | 멈춘 온보딩이 있다 | `Onboarding(fromInviteLink = 회원이고 초대 링크로 들어옴)` | | FR-013 · FR-022 · EC-010 · EC-011 |
+| 5 | 회원, 기억한 초대가 있다 | `JoinInvitation(code)` | | FR-018 · FR-021 |
+| 6 | 그 밖 | `Main` | `markCompleted()`. 비회원이면 기억한 초대를 지운다 | FR-004 · EC-013 |
 
-7번의 두 가지 일은 `onboarding-flow` spec FR-024(홈에 도착하면 마친 것으로 기록)와 FR-030(비회원으로 홈에 도착하면 초대를 지움)에서 온다.
+초대 링크는 판정하기 전에 저장하므로 링크로 들어온 회원도 5번에 걸린다. 4번에서는 스플래시가 참여하지 않고 온보딩이 참여한다. 참여하지 못했을 때 튜토리얼로 이어 가야 하기 때문이다([R-036](../research.md)).
+
+6번의 두 가지 일은 `onboarding-flow` spec FR-024(홈에 도착하면 마친 것으로 기록)와 FR-030(비회원으로 홈에 도착하면 초대를 지움)에서 온다.
 
 ## 2. 순서
 
@@ -56,4 +57,4 @@ class ResolveLocalSplashEntryUseCase {
 - 초대 링크로 들어온 실행이 아니다.
 - 회원이면 기억한 초대가 없다.
 
-비회원이면 §1의 7번과 같이 기억한 초대를 지운다. 이 정리는 `Main`을 실제로 쓸 때 일어나야 하므로 이 함수가 아니라 호출자가 한다.
+비회원이면 §1의 6번과 같이 기억한 초대를 지운다. 이 정리는 `Main`을 실제로 쓸 때 일어나야 하므로 이 함수가 아니라 호출자가 한다.

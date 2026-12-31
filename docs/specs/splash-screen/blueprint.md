@@ -1,8 +1,8 @@
 ---
-version: 2.2.0
+version: 3.0.0
 status: created
 based_on:
-  spec: { version: 2.0.0 }
+  spec: { version: 2.1.0 }
   constitution: { version: 1.2.0 }
 created: 2026-11-22
 updated: 2026-12-31
@@ -16,7 +16,8 @@ updated: 2026-12-31
 - 도착지의 규칙은 `:core:domain`의 `ResolveSplashEntryUseCase` 한 곳에 둔다([R-022](./research.md) · [R-023](./research.md) · [R-032](./research.md)).
 - 온보딩을 마친 기록이 지금 세션의 것이면 서버의 답을 3초까지만 기다리고 메인 탭을 연다([R-024](./research.md) · [R-025](./research.md)).
 - 그 밖에는 도착지가 정해질 때까지 스피너를 보이며 자동으로 다시 시도한다([R-021](./research.md)).
-- 초대는 링크를 받는 즉시 기기에 저장하고, 참여는 판정과 나눠 실행한다([R-026](./research.md)).
+- 초대는 링크를 받는 즉시 기기에 저장하고, 참여는 판정과 나눠 실행한다([R-026](./research.md)). 온보딩을 멈춘 회원의 참여는 온보딩에 넘긴다([R-036](./research.md)).
+- 확인창과 스낵바는 `group-room-form`이 만든 공용 UI를 쓴다([R-037](./research.md)).
 
 ## 기술 컨텍스트
 
@@ -35,7 +36,7 @@ updated: 2026-12-31
 | [P-002] 레이어 경계와 의존 방향 | 지킴 | `:feature:splash`는 다른 feature를 의존하지 않고 `:core:navigation`의 계약으로 연다. 새 인터페이스는 `:core:domain`, 구현과 바인딩은 `:core:data`에 둔다. 탭 이름의 뜻은 `:feature:main` 밖으로 나오지 않는다 |
 | [P-003] 결정과 실패는 기록으로 남는다 | 지킴 | 뒤집힌 결정은 [research.md](./research.md)에 취소선으로 남겼다. [ADR 2026-08-29](../../adr/2026-08-29-onboarding-entry-decision-owned-by-onboarding.md)의 판정표를 바꾸는 새 ADR은 구현과 같은 변경에 넣는다([R-023](./research.md)) |
 | [P-004] 명세가 구현에 선행한다 | 지킴 | 구성 요소마다 spec의 요구사항이 붙어 있다. 서버 계약은 OpenAPI 조회로 확인했다 |
-| [P-005] 컨벤션은 권고가 아니라 게이트 | 지킴 | 예상한 실패는 `MinoDomainException`으로 소비하고 `errorCode`를 도메인으로 올리지 않는다. 화면이 자체 토스트를 그리던 [ADR 2026-08-24](../../adr/2026-08-24-snackbar-host-owned-by-mino-scaffold.md) 위반을 없앤다([R-027](./research.md)) |
+| [P-005] 컨벤션은 권고가 아니라 게이트 | 지킴 | 예상한 실패는 `MinoDomainException`으로 소비하고 `errorCode`를 도메인으로 올리지 않는다. 화면이 자체 토스트를 그리던 [ADR 2026-08-24](../../adr/2026-08-24-snackbar-host-owned-by-mino-scaffold.md) 위반을 없앤다([R-027](./research.md), [R-037](./research.md)) |
 
 ## 구조
 
@@ -60,12 +61,7 @@ core/data/src/main/java/team/mino/core/data/
 ├── repository/OnboardingProgressRepositoryImpl.kt             # 쓸 때 세션 ID를 함께 적음
 └── datasource/di/ · repository/di/                            # 바인딩
 
-core/common/ui/src/main/java/team/mino/core/common/ui/
-├── scaffold/MinoScaffold.kt                        # 스낵바 호스트 확장
-├── scaffold/MinoSnackbarVisuals.kt                 # 신규
-└── component/dialog/MinoConfirmDialog.kt           # feature:login에서 옮김
-
-core/navigation/src/main/java/team/mino/core/navigation/activity/launcher/   # 메인 extra 둘
+core/navigation/src/main/java/team/mino/core/navigation/activity/launcher/   # 메인 extra 둘, 온보딩 extra 하나
 
 feature/splash/src/main/java/team/mino/feature/splash/
 ├── SplashActivity.kt · SplashShell.kt · SplashNavHost.kt · SplashDestinations.kt
@@ -75,11 +71,9 @@ feature/splash/src/main/java/team/mino/feature/splash/
     └── vm/SplashIntent.kt · SplashUiState.kt · SplashSideEffect.kt · SplashViewModel.kt
 
 feature/main/src/main/java/team/mino/feature/main/MainActivity.kt · MainShell.kt
-feature/login/src/main/java/team/mino/feature/login/main/component/LoginDialog.kt
-feature/profile/src/main/java/team/mino/feature/profile/main/component/ProfileLeaveDialog.kt
 ```
 
-**구조 결정**: 스플래시는 앱의 LAUNCHER이자 초대 링크를 받는 진입형 feature다([R-001](./research.md), [feature-module.md](../../architecture/feature-module.md)). 도착지의 규칙은 Android 없이 테스트할 수 있게 `:core:domain`에 둔다. `:feature:main`, `:feature:login`, `:feature:profile`은 이 spec이 요구하는 만큼만 고친다. 메인은 시작 탭과 확인창을 바꾸고, 로그인과 프로필은 자기 확인창을 공용으로 바꾼다.
+**구조 결정**: 스플래시는 앱의 LAUNCHER이자 초대 링크를 받는 진입형 feature다([R-001](./research.md), [feature-module.md](../../architecture/feature-module.md)). 도착지의 규칙은 Android 없이 테스트할 수 있게 `:core:domain`에 둔다. `:feature:main`은 시작 탭과 확인창만 고친다. `:core:common:ui`는 고치지 않는다.
 
 ## 설계
 
@@ -87,7 +81,7 @@ feature/profile/src/main/java/team/mino/feature/profile/main/component/ProfileLe
 
 | 구성 요소 | 위치 | 책임 | 관련 요구사항 |
 |---|---|---|---|
-| `ResolveSplashEntryUseCase` | `core/domain/.../usecase/` | 세션, 프로필, 온보딩 기록, 기억한 초대로 도착지를 정한다. 예전 세션이면 이어받은 뒤에 정한다 | FR-002, FR-003, FR-004, FR-010, FR-012, FR-013, FR-014, FR-015, FR-016, FR-017, FR-018, FR-021 |
+| `ResolveSplashEntryUseCase` | `core/domain/.../usecase/` | 세션, 프로필, 온보딩 기록, 기억한 초대로 도착지를 정한다. 예전 세션이면 이어받은 뒤에 정한다 | FR-002, FR-003, FR-004, FR-010, FR-012, FR-013, FR-014, FR-015, FR-016, FR-017, FR-018, FR-021, FR-022 |
 | `ResolveLocalSplashEntryUseCase` | `core/domain/.../usecase/` | 서버의 답 없이 메인 탭을 열어도 되는지 정한다 | FR-011 |
 | `AcceptInvitationUseCase` | `core/domain/.../usecase/` | 방에 참여하고, 참여할 수 없는 것과 일시적 실패를 가른다. 온보딩도 함께 쓰므로 기록과 초대 삭제는 부르는 쪽에 둔다([R-031](./research.md)) | FR-018, FR-019, FR-020 |
 | `PendingInvitationRepository` | `core/domain/.../repository/`, 구현은 `core/data` | 마지막에 누른 초대 하나를 기억한다 | FR-020, FR-021 |
@@ -95,11 +89,11 @@ feature/profile/src/main/java/team/mino/feature/profile/main/component/ProfileLe
 | `ProfileRegistrationRepository` | `core/domain/.../repository/`, 구현은 `core/data` | 프로필이 있는지 서버에 묻는다. 지금 있는 것을 그대로 쓴다 | FR-003, FR-010 |
 | `LastMainTabRepository` | `core/domain/.../repository/`, 구현은 `core/data` | 마지막에 보던 메인 탭을 저장한다 | FR-004 |
 | `SplashViewModel` | `feature/splash/.../main/vm/` | 최소 노출과 판정을 동시에 시작한다. 실패하면 다시 시도하고, 스피너와 안내 시점, 참여와 그 뒤의 기록, 확인창의 두 버튼을 다룬다 | FR-001, FR-002, FR-006, FR-008, FR-009, FR-010, FR-011, FR-018, FR-020, UX-002, UX-005, UX-006 |
-| `SplashActivity` | `feature/splash/` | 초대 링크를 읽는다. 앱이 켜져 있었으면 태스크를 비우고 다시 연다. 사이드 이펙트를 Launcher 호출로 바꾸고 로그인 결과를 돌려받는다 | FR-002, FR-003, FR-004, FR-012, FR-013, FR-016, FR-017, FR-018, FR-019, FR-020 |
-| `SplashRoute` | `feature/splash/.../main/screen/` | 실패를 문구로 바꿔 셸의 스낵바로 올리고 3초 뒤 거둔다 | FR-008, FR-009, UX-007, UX-008 |
+| `SplashActivity` | `feature/splash/` | 초대 링크를 읽는다. 앱이 켜져 있었으면 태스크를 비우고 다시 연다. 사이드 이펙트를 Launcher 호출로 바꾸고 로그인 결과를 돌려받는다. 온보딩에는 초대 링크로 들어왔는지를 싣는다 | FR-002, FR-003, FR-004, FR-012, FR-013, FR-016, FR-017, FR-018, FR-019, FR-020, FR-022 |
+| `SplashRoute` | `feature/splash/.../main/screen/` | 실패를 문구로 바꿔 셸의 스낵바로 올린다 | FR-008, FR-009, UX-007, UX-008 |
 | `SplashScreen` | `feature/splash/.../main/screen/` | 브랜드 화면을 늘 그리고 스피너와 확인창을 얹는다. 브랜드 화면은 입력을 받지 않는다 | FR-001, FR-005, FR-006, UX-001, UX-004, UX-010 |
-| `MinoScaffold` · `MinoSnackbarVisuals` | `core/common/ui/.../scaffold/` | 스낵바의 둘째 줄과 아이콘 유무를 받는다. 위치는 지금 규칙을 쓴다. 기존 호출은 모양이 바뀌지 않는다 | FR-008, FR-009, UX-003 |
-| `MinoConfirmDialog` | `core/common/ui/.../component/dialog/` | 제목, 설명, 버튼 하나나 둘의 확인창. 바깥을 눌러 닫을 수 있는지는 호출자가 정한다. 로그인과 프로필도 이것을 쓴다([R-034](./research.md)) | UX-009, UX-010 |
+| `MinoScaffold` · `MinoSnackbarVisuals` | `core/common/ui/.../scaffold/` | `group-room-form`이 만들고 여기서는 쓰기만 한다. 두 줄 문구, 아이콘 없음, 3초. 위치는 셸의 기본 자리다([공용 모듈 계약](../group-room-form/contracts/common-modules.md) §2) | FR-008, FR-009, UX-003, UX-008 |
+| `MinoConfirmDialog` | `core/common/ui/.../component/dialog/` | `group-room-form`이 만들고 여기서는 쓰기만 한다. 버튼이 하나인 메인의 안내와 둘인 스플래시의 확인창에 쓰며, 둘 다 바깥을 눌러 닫지 못하게 한다(같은 문서 §1) | UX-009, UX-010 |
 | 메인 extra | `core/navigation/.../activity/launcher/` | 시작 탭과 "참여할 수 없음" 안내를 메인에 전한다 | FR-004, FR-019 |
 | `MainActivity` · `MainShell` | `feature/main/` | 받은 탭에서 시작하고, 탭이 바뀌면 저장하고, 홈 위에 확인창을 띄우며 그 초대를 지운다 | FR-004, FR-019, UX-009 |
 
@@ -134,22 +128,24 @@ feature/profile/src/main/java/team/mino/feature/profile/main/component/ProfileLe
 1. `SplashActivity`가 코드를 읽어 넘기면 `SplashViewModel`이 먼저 `remember()`로 저장하고 판정을 시작한다.
 2. 로그인하지 않았으면 로그인 화면을 연다. 돌아와서 회원이 되었으면 기억한 초대로 이어지고, 비회원이면 US1의 표를 따른다.
 3. 프로필이 없으면 온보딩을 연다. 온보딩은 기억한 초대를 저장소에서 읽는다.
-4. `JoinInvitation`이면 `AcceptInvitationUseCase`를 부른다. 3초를 넘기면 스피너를 보인다.
-5. 온보딩을 마친 것으로 기록한다. `Joined`면 초대를 지우고 그 방 상세를 연다. `Unavailable`이면 초대 코드를 실어 홈을 열고, 메인이 안내를 띄울 때 초대를 지운다.
-6. 실패하면 세션 상태를 다시 읽는다. `None`이면 로그인으로 가고, 아니면 확인창을 띄우고 스피너를 숨긴다.
-7. [다시 시도]는 4번으로 돌아간다. [나중에 하기]와 뒤로가기는 온보딩을 마친 것으로 기록하고 홈을 연다. 초대는 남는다.
+4. 온보딩을 멈춘 회원이면 링크로 들어왔다고 알리며 온보딩을 연다. 참여와 그 뒤의 도착지는 온보딩이 맡는다([R-036](./research.md)).
+5. `JoinInvitation`이면 `AcceptInvitationUseCase`를 부른다. 3초를 넘기면 스피너를 보인다.
+6. 온보딩을 마친 것으로 기록한다. `Joined`면 초대를 지우고 그 방 상세를 연다. `Unavailable`이면 초대 코드를 실어 홈을 열고, 메인이 안내를 띄울 때 초대를 지운다.
+7. 실패하면 세션 상태를 다시 읽는다. `None`이면 로그인으로 가고, 아니면 확인창을 띄우고 스피너를 숨긴다.
+8. [다시 시도]는 5번으로 돌아간다. [나중에 하기]와 뒤로가기는 온보딩을 마친 것으로 기록하고 홈을 연다. 초대는 남는다.
 
 ### 다른 feature와 맞출 것
 
-`PendingInvitationRepository`와 `OnboardingProgress.sessionId`는 이 feature의 구현에서 만들고, `onboarding-flow`는 다음 blueprint 개정에서 [invitation-acceptance.md](./contracts/invitation-acceptance.md)를 받아 쓴다. 기준은 계속 `onboarding-flow` spec이 갖는다.
+`PendingInvitationRepository`와 `OnboardingProgress.sessionId`는 이 feature의 구현에서 만들고, `onboarding-flow`는 [invitation-acceptance.md](./contracts/invitation-acceptance.md)를 받아 쓴다. 기준은 계속 `onboarding-flow` spec이 갖는다.
 
-`onboarding-flow`에는 다음이 필요하다. 지금 그 blueprint는 spec 2.0.0을 반영하지 않았다.
+`onboarding-flow`에는 다음이 필요하다. 그 [설계](../onboarding-flow/blueprint.md)에 모두 들어 있고 구현이 남았다.
 
 - 초대 코드를 인텐트 대신 저장소에서 읽고, 쓰지 않게 된 `EXTRA_ONBOARDING_INVITE_CODE`를 지운다. 바뀌기 전에 스플래시만 먼저 나가면 프로필이 없는 회원의 초대가 처리되지 않는다.
 - 단계의 기록과 다시 열렸을 때의 참여를 [invitation-acceptance.md](./contracts/invitation-acceptance.md) §3에 맞춘다.
+- 초대 링크로 열렸다는 값을 읽어 참여에 성공하면 튜토리얼 없이 방 상세를 연다([R-036](./research.md)).
 - 회원이 로그아웃하거나 탈퇴하면 `SessionManager`에서 기억한 초대를 지운다. `anonymous-auth-session`의 문서도 함께 고친다. 없으면 다른 계정으로 로그인했을 때 앞 사용자의 초대로 참여한다.
 
-구현은 이 feature가 먼저이고, 두 feature가 모두 `develop`에 들어간 뒤에 배포한다.
+확인창과 스낵바는 `group-room-form`(#344)이 먼저 별도의 PR로 `develop`에 넣는다([R-037](./research.md)). 그 뒤 이 feature와 `group-room-form`의 나머지는 나란히 진행할 수 있고, `onboarding-flow`(#341)는 둘 다 기다린다. 이 feature만 먼저 배포하지 않고 `onboarding-flow`가 `develop`에 들어간 뒤에 배포한다.
 
 ## 인터페이스 계약
 
@@ -179,5 +175,6 @@ feature/profile/src/main/java/team/mino/feature/profile/main/component/ProfileLe
 
 - Q: 초대 저장소와 온보딩 기록의 세션 ID를 이 feature와 `onboarding-flow` 중 어디에서 구현하는가? → A: 이 feature에서 만들고 `onboarding-flow`가 받아 쓴다.
 - Q: 회원이 로그아웃하거나 탈퇴할 때 기억한 초대를 어디에서 지우는가? → A: `SessionManager`에서 지운다. `onboarding-flow`(#341)가 구현하고 `anonymous-auth-session` 문서도 함께 고친다.
-- Q: 온보딩 도중에 멈춘 회원이 초대 링크를 눌렀는데 참여를 마치기 전에 앱이 꺼졌다. 앱 아이콘으로 다시 켜면 어떻게 하는가? → A: 온보딩을 열고, 온보딩이 바로 참여한 뒤 튜토리얼을 거쳐 그 방으로 보낸다. 판정표는 바뀌지 않는다(EC-011). `onboarding-flow` spec에 이 경우를 더한다.
+- Q: 온보딩 도중에 멈춘 회원이 초대 링크를 눌렀는데 참여를 마치기 전에 앱이 꺼졌다. 앱 아이콘으로 다시 켜면 어떻게 하는가? → A: 온보딩을 열고, 온보딩이 바로 참여한 뒤 튜토리얼을 거쳐 그 방으로 보낸다(EC-011). `onboarding-flow` spec FR-036이 이 경우를 갖는다.
 - Q: 프로필이 서버에 저장된 뒤 다음 단계를 기록하기 전에 앱이 꺼지는 경우를 막는가? → A: 막는다. 온보딩이 프로필 설정을 열 때 단계를 기록하고, 스플래시는 지금 세션의 `PROFILE` 기록도 멈춘 온보딩으로 본다.
+- Q: 온보딩 도중에 멈춘 회원이 초대 링크를 눌렀는데 참여하지 못하면 어디로 보내는가? → A: 앱 아이콘으로 다시 켠 때와 같이 튜토리얼을 거쳐 홈으로 보낸다(FR-022, [R-036](./research.md)).
