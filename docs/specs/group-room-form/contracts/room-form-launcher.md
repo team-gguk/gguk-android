@@ -1,63 +1,37 @@
-# 계약: 폼 진입과 결과 (`RoomFormLauncher`)
+# 계약: 폼 열기와 결과 (`RoomFormLauncher`)
 
-**대상 스펙 경로**: `docs/specs/group-room-form` · **부속 문서**: [blueprint.md](../blueprint.md)
+폼을 여는 화면과 폼 사이의 유일한 계약이다. `:core:navigation`의 `activity/launcher/`에 있고 구현은 `:feature:roomform`이 갖는다. 작성 규칙은 [feature-navigation.md](../../../architecture/feature-navigation.md)를 따른다.
 
-폼을 여는 쪽과 폼 사이의 유일한 계약이다. 이 계약이 지켜지는 한 두 feature 모듈은 서로를 컴파일 타임에 모른다.
-
-> 계약이 놓이는 자리와 작성 규칙은 [`feature-navigation.md`](../../../architecture/feature-navigation.md) 1장, API는 [`core:navigation` README](../../../../core/navigation/README.md) §2.1이 소유한다. 여기서는 **이 feature의 계약 내용**만 정한다.
-
----
-
-## 1. 계약 인터페이스
-
-`:core:navigation` — `activity/launcher/RoomFormLauncher.kt`
-
-```
+```kotlin
 interface RoomFormLauncher : ActivityLauncher
 ```
 
-구현은 `:feature:roomform`의 `di/RoomFormLauncherImpl.kt`가 갖고, `createIntent`에서 `RoomFormActivity`만 지목한다.
+`resultLauncher`로 열고 `withFinish`를 쓰지 않는다. 회원인지 확인하지 않고 열어도 된다. 판정은 폼이 한다(FR-026).
 
----
+## 1. 진입 인자
 
-## 2. 진입 인자 (Intent extra)
+| 상수 | 값 | 타입 | 뜻 |
+|---|---|---|---|
+| `EXTRA_ROOM_FORM_ROOM_ID` | `"room_form_room_id"` | `String?` | 있으면 그 방을 편집한다 |
+| `EXTRA_ROOM_FORM_ONBOARDING` | `"room_form_onboarding"` | `Boolean`, 기본 `false` | 온보딩에서 열었다 |
 
-`:core:navigation` — `activity/launcher/ExtraTag.kt`에 상수를 추가한다. 키 네이밍 규칙은 [`feature-navigation.md`](../../../architecture/feature-navigation.md) §1이 소유한다.
+| `ROOM_ID` | `ONBOARDING` | 여는 곳 | 근거 |
+|---|---|---|---|
+| 없음 | `false` | 진입점 표 1~6 | FR-001 |
+| 없음 | `true` | 온보딩의 첫 공동방 생성 단계 | FR-017, FR-022 |
+| 있음 | `false` | 방 상세의 [방 편집]. 방장에게만 연다 | FR-013, FR-014 |
+| 있음 | `true` | 온보딩의 친구 초대 단계에서 뒤로 | FR-029 |
 
-| 상수 | 값 | 타입 | 의미 | 근거 |
-|---|---|---|---|---|
-| `EXTRA_ROOM_FORM_ROOM_ID` | `"room_form_room_id"` | `String?` | **있으면 편집, 없으면 생성.** 모드를 가르는 유일한 값 | FR-009·FR-013 |
-| `EXTRA_ROOM_FORM_ONBOARDING` | `"room_form_onboarding"` | `Boolean` (기본 `false`) | 온보딩 진입 여부. `true`면 [건너뛰기]를 노출하고 뒤로가기를 노출하지 않는다 | FR-017·FR-022 |
+진입점을 구분하는 인자는 없다. 도착지는 여는 쪽이 정한다([R-004](../research.md)).
 
-**진입점을 식별하는 인자를 두지 않는다.** 온보딩을 뺀 나머지 진입점 6개는 폼에게 구분되지 않으며, 도착점은 호출자가 정한다 — [research.md](../research.md) R-004. 온보딩만 예외인 이유는 그것이 도착점이 아니라 **폼 자신의 chrome**을 바꾸기 때문이다.
+## 2. 결과
 
-**호출 예**
-
-```
-// 생성 (온보딩이 아닌 진입점)
-roomFormLauncher.launch(activity, resultLauncher = roomFormResultLauncher)
-
-// 생성 (온보딩 첫 공동방 생성 스텝)
-roomFormLauncher.launch(activity, resultLauncher = …) { putExtra(EXTRA_ROOM_FORM_ONBOARDING, true) }
-
-// 편집 (방 상세 더보기 [편집])
-roomFormLauncher.launch(activity, resultLauncher = …) { putExtra(EXTRA_ROOM_FORM_ROOM_ID, roomId) }
-```
-
-`withFinish`는 쓰지 않는다 — 결과를 받아야 하므로 호출 Activity가 살아 있어야 한다([`core:navigation` README](../../../../core/navigation/README.md) §2.1).
-
----
-
-## 3. 결과 계약
-
-| 결과 코드 | 추가 extra | 언제 | 호출자가 할 일 | 근거 |
-|---|---|---|---|---|
-| `RESULT_OK` | `EXTRA_ROOM_FORM_RESULT_OUTCOME` = `ROOM_FORM_OUTCOME_CREATED` · `EXTRA_ROOM_FORM_RESULT_ROOM_ID` | 저장 확인 모달의 [저장하기]로 방이 만들어졌다 | 진입점별 도착점으로 이동 + `방 생성 완료!` | FR-010·FR-011·FR-012 |
-| `RESULT_OK` | `EXTRA_ROOM_FORM_RESULT_OUTCOME` = `ROOM_FORM_OUTCOME_UPDATED` · `EXTRA_ROOM_FORM_RESULT_ROOM_ID` | 편집 CTA로 방 정보가 수정됐다 | 방 상세 갱신 + `방 편집이 완료되었어요` | FR-015·FR-016 |
-| `RESULT_OK` | `EXTRA_ROOM_FORM_RESULT_OUTCOME` = `ROOM_FORM_OUTCOME_SKIPPED` | 온보딩에서 [건너뛰기]를 눌렀다 | 공유 방법 튜토리얼 스텝으로 이동 | FR-017·TS-024 |
-| `RESULT_CANCELED` | 없음 | 이탈이 확정됐다(모달 [나가기] 또는 잃을 것 없는 뒤로가기) | 아무것도 하지 않고 원래 화면을 유지한다 | FR-018·FR-021·FR-024 |
-
-**상수** (`ExtraTag.kt`) — 값의 소유자는 이 표다. 위 결과 표는 상수 **이름**으로만 지목한다.
+| 코드 | `EXTRA_ROOM_FORM_RESULT_OUTCOME` | `EXTRA_ROOM_FORM_RESULT_ROOM_ID` | 언제 |
+|---|---|---|---|
+| `RESULT_OK` | `ROOM_FORM_OUTCOME_CREATED` | 새 방 | 방을 만들었다 |
+| `RESULT_OK` | `ROOM_FORM_OUTCOME_UPDATED` | 편집한 방 | 편집을 마쳤다. 온보딩의 재편집은 고친 것이 없어도 이 값이다 |
+| `RESULT_OK` | `ROOM_FORM_OUTCOME_SKIPPED` | 없음 | [건너뛰기]를 눌렀거나, 온보딩에 비회원이 들어왔다 |
+| `RESULT_CANCELED` | 없음 | 없음 | 만들거나 고치지 않고 나갔거나, 로그인하지 않았다 |
 
 | 상수 | 값 |
 |---|---|
@@ -67,30 +41,21 @@ roomFormLauncher.launch(activity, resultLauncher = …) { putExtra(EXTRA_ROOM_FO
 | `ROOM_FORM_OUTCOME_UPDATED` | `"updated"` |
 | `ROOM_FORM_OUTCOME_SKIPPED` | `"skipped"` |
 
-`ROOM_FORM_OUTCOME_SKIPPED`를 `RESULT_CANCELED`가 아니라 `RESULT_OK`로 두는 이유: 건너뛰기는 **다음 스텝으로 나아가는 조작**이라 되돌아가는 이탈과 도착점이 다르다(TS-024는 튜토리얼 스텝, TS-035는 원래 화면). 두 경우를 한 코드로 합치면 호출자가 구분할 방법이 없다.
+## 3. 여는 쪽이 할 일
 
-`created`가 `roomId`를 함께 싣는 이유: FR-011의 도착점 **세 갈래**(방 상세로 이동 / 복제 시트에서 새 방 선택 가능 / **홈이 보는 방을 새 방으로 전환**)가 모두 새 방의 식별자를 필요로 한다. FR-019의 "개인방 바로 아래 배치"도 이 값으로 이뤄진다.
+| 여는 곳 | 결과 | 할 일 | 근거 |
+|---|---|---|---|
+| 저장 탭(1~3) | `created` | 방 리스트를 다시 불러와 "내 장소" 바로 아래에 새 방을 보이고 "공동방이 생성되었어요"를 띄운다 | FR-011, FR-012, UX-006 |
+| 홈(4, 5) | `created` | 보는 방을 새 방으로 바꾸고 그 덱을 연다 | FR-011, EC-026 |
+| 다른 방에 공유 시트(6) | `created` | 개인방 바로 아래에 새 방을 보인다. 고르거나 담지 않는다 | FR-011, FR-019 |
+| 온보딩(7) | `created`·`updated` | 그 방의 친구 초대 단계로 간다. 완료 안내는 없다 | FR-011, FR-029 |
+| 온보딩(7) | `skipped` | 공유 방법 튜토리얼로 간다. 이미 만든 방은 둔다 | FR-017 |
+| 방 상세 | `updated` | 다시 불러와 보이고 "방 편집이 완료되었어요"를 띄운다 | FR-015, FR-016, UX-006 |
+| 온보딩 밖의 모든 곳 | `RESULT_CANCELED` | 그대로 머문다. 그 사이 로그인했을 수 있다(EC-031) | FR-018, FR-026 |
+| 온보딩(7) | `RESULT_CANCELED` | 정상 경로에서는 오지 않는다. 받았을 때의 처리는 [onboarding-flow-ui.md](../../onboarding-flow/contracts/onboarding-flow-ui.md) §2가 정한다 | FR-022 |
 
-> spec 4.0.0이 홈 방 시트의 도착점을 방 상세에서 **홈 덱 전환**으로 뒤집었으나 **이 계약은 한 글자도 바뀌지 않았다.** 홈이 새로 필요로 하는 값(`created` + `roomId`)을 이미 싣고 있기 때문이며, 도착점을 폼 밖에 둔 [research.md](../research.md) R-004의 판단이 그 대가를 치르지 않게 했다. 홈 쪽 배선은 [`home-deck-exploration`](../../home-deck-exploration/spec.md)의 몫이다 — [research.md](../research.md) R-036.
+## 4. 배선
 
----
+`RoomFormLauncherImpl`을 `:feature:roomform`의 `di/RoomFormNavigationModule.kt`가 `ActivityRetainedComponent`에 `@Binds`로 묶는다. 규칙은 [dependency-injection.md](../../../conventions/dependency-injection.md)에 있다.
 
-## 4. DI 배선
-
-| 무엇 | 어디 | 스코프 |
-|---|---|---|
-| `RoomFormLauncherImpl` → `RoomFormLauncher` `@Binds` | `:feature:roomform`의 `di/RoomFormNavigationModule.kt` | `ActivityRetainedComponent` + `@ActivityRetainedScoped` |
-
-구현을 가진 모듈이 바인딩을 소유한다 — [`dependency-injection.md`](../../../conventions/dependency-injection.md). `:app`은 `implementation(project(":feature:roomform"))`으로 그래프에 넣기만 한다.
-
----
-
-## 5. 이 계약이 지켜지는지 보는 법
-
-| 확인 | 방법 |
-|---|---|
-| feature 간 의존이 없다 | `feature/roomform/build.gradle.kts`에 다른 `:feature:*`가 없고, 호출자 쪽에도 `:feature:roomform`이 없다 |
-| 도착점을 폼이 모른다 | `:feature:roomform` 어디에도 다른 feature의 `Launcher` 주입이 없다 |
-| 결과가 네 갈래로 닫힌다 | Activity의 `setResult` 호출 지점이 `RoomFormSideEffect.Finish` 처리 한 곳뿐이다 |
-
-> `[TBD]` **결과를 읽는 쪽의 표면을 이 계약이 갖는가.** 지금은 진입점 feature마다 `EXTRA_ROOM_FORM_RESULT_OUTCOME` 문자열을 손으로 `when` 하게 된다. 판독 헬퍼를 `:core:navigation`에 둘지 각자 쓸지는 **두 번째 호출자가 생길 때** 정한다 — 지금은 임시 검증 진입점 하나뿐이라 근거가 없다.
+로그인 시트는 폼이 [`LoginLauncher`](../../login/contracts/login-launcher.md)를 `EXTRA_LOGIN_ENTRY = create_room`으로 열어 띄운다.

@@ -1,127 +1,124 @@
 ---
-version: 1.0.0
+version: 2.1.0
 status: created
 based_on:
-  spec: { version: 1.0.0 }
-  constitution: { version: 1.0.0 }
+  spec: { version: 2.1.0 }
+  constitution: { version: 1.2.0 }
 created: 2026-11-22
-updated: 2026-11-22
+updated: 2026-12-31
 ---
 # 설계: 공동방 생성 및 편집 폼 (Group Room Form)
 
 ## 요약
 
-생성 진입점 7개와 편집 진입점 1개가 하나의 폼을 함께 쓴다(FR-001). 폼은 방 이름·방 설명·대표 색상을 받고, 입력을 상단 미리보기 카드에 즉시 반영한다(FR-008·UX-007). 방 이름이 오류 없이 채워질 때만 CTA를 연다(FR-007). 생성은 저장 확인 모달을 거치고(FR-020), 이탈은 입력이나 변경이 있을 때만 확인 모달을 띄운다(FR-021·FR-024). 온보딩 진입은 뒤로가기를 막고 [건너뛰기]만 준다(FR-017·FR-022).
+만들기 진입점 일곱 곳과 편집이 하나의 폼을 함께 쓴다(FR-001). 폼은 이름, 설명, 색을 받아 미리보기에 바로 보이고, 규칙에 어긋난 입력은 막지 않고 오류로 알린다(FR-004, FR-005). 만들기는 저장 확인창을 거치고(FR-020), 바뀐 내용을 두고 나가면 확인창을 띄운다(FR-021, FR-024). 비회원에게는 폼보다 로그인 시트를 먼저 연다(FR-026).
 
-이 화면은 **진입형 feature 모듈 `:feature:roomform`** 이다([R-001](./research.md)). 다른 feature는 `:core:navigation`의 `RoomFormLauncher`로 폼을 연다. 진입 인자는 편집 대상 `roomId`와 온보딩 여부 둘뿐이다. **폼은 도착점을 모른다.** 무슨 일이 일어났는지(생성됨·편집됨·건너뜀·이탈)와 `roomId`만 Activity 결과로 돌려준다. 어디로 갈지와 완료 스낵바는 폼을 연 진입점 feature가 정한다([R-004](./research.md), [R-036](./research.md)). 데이터는 꾹 서버의 `POST /api/v1/rooms`·`PATCH /api/v1/rooms/{roomId}`·`GET /api/v1/rooms/{roomId}`를 부르고 로컬 캐시를 두지 않는다([R-024](./research.md)). 미선택 색을 회색으로 확정하는 것은 `CreateRoomUseCase`다([R-010](./research.md)).
+이 화면은 진입형 모듈 `:feature:roomform`이다([R-001](./research.md)). 다른 화면은 `RoomFormLauncher`로 열고, 폼은 무슨 일이 있었는지와 방의 ID만 돌려준다. 어디로 갈지와 완료 안내는 폼을 연 화면이 맡는다([R-004](./research.md), [R-050](./research.md)). 온보딩의 친구 초대에서 뒤로 온 경우는 편집과 온보딩의 진입 인자를 함께 실어 나타낸다([R-046](./research.md)).
+
+입력 규칙은 도메인의 UseCase 둘이 판정하고, 이탈 확인과 편집 버튼의 활성은 "처음 값과 달라졌는가" 하나로 정한다([R-038](./research.md), [R-040](./research.md), [R-043](./research.md)). 확인창, 버튼의 진행 표시, 두 줄 스낵바는 공용 모듈에 더한다([R-037](./research.md), [R-041](./research.md), [R-048](./research.md)). 확인창과 스낵바는 스플래시와 온보딩도 쓰므로 폼보다 먼저 넣는다([R-051](./research.md)).
+
+모듈 안의 화면 코드는 이 설계대로 새로 쓴다. 결과 계약과 서버 연결은 다른 화면이 함께 쓰므로 유지한다.
 
 ## 기술 컨텍스트
 
-- **언어와 버전**: Kotlin 2.2.10, AGP 9.1.1, JDK 21 툴체인(Adoptium, `gradle/libs.versions.toml`의 `jdk`·`build-logic/.../BuildJvm.kt`)
-- **주요 의존성**: Jetpack Compose(BOM 2026.04.01), Navigation Compose 2.9.5(type-safe Route), Hilt 2.59.2, Ktor 3.3.0(client·ContentNegotiation), kotlinx-serialization 1.9.0, Coroutines 1.10.2. `:feature:roomform`은 `mino.android.feature` 컨벤션 플러그인으로 구성하며, 이 플러그인이 `:core:navigation`·`:core:domain`·`:core:design-system`·`:core:common:ui`·`:core:error-handling` 등을 붙인다(`build-logic/convention/src/main/kotlin/AndroidFeatureConventionPlugin.kt`). `:core:data`는 의존하지 않는다. 새 외부 라이브러리는 없다
-- **저장소**: 꾹 서버(`https://api.gguk.org`)뿐이다. DataStore·DB·인메모리 캐시를 두지 않는다. 폼은 열 때 한 번 읽고 저장할 때 한 번 쓴다. 응답 봉투 `MinoResponse<T>`는 `RoomApiService`가 벗긴다([ADR 2026-08-27](../../adr/2026-08-27-response-envelope-unwrapped-in-apiservice.md), [R-025](./research.md))
-- **테스트**: JUnit 4.13.2 + kotlinx-coroutines-test로 JVM 단위 테스트만 돌린다. Compose UI 테스트는 두지 않는다. `:feature:roomform`은 `testOptions.unitTests.isReturnDefaultValues = true`로 ViewModel을 생성하고(`SavedStateHandle.toRoute`가 `Bundle`을 거친다), `:core:data`의 원격 경로는 `ktor-client-mock`으로 검증한다. 명령은 `.sdd-android/config.yaml`의 `impl.checks`를 따른다(`:feature:roomform`은 `testDebugUnitTest`, `:core:data`는 `testQaDebugUnitTest`, `:core:domain`은 `test`)
+- **언어와 버전**: Kotlin 2.2.10, AGP 9.1.1, JDK 21 툴체인(Temurin으로 고정, [ADR 2026-09-15](../../adr/2026-09-15-build-jvm-temurin-21-vendor-pinned.md))
+- **주요 의존성**: Jetpack Compose(BOM 2026.04.01), Navigation Compose 2.9.5, Hilt 2.59.2, Ktor 3.3.0, Coroutines 1.10.2. 새 외부 라이브러리는 없다. `:feature:roomform`은 `mino.android.feature` 플러그인을 쓰고 `:core:data`를 의존하지 않는다
+- **저장소**: 꾹 서버뿐이다. 로컬에 방이나 입력을 저장하지 않는다. 로그인 시트와 폼을 열었다는 사실만 `SavedStateHandle`에 남긴다
+- **테스트**: JUnit 4.13.2와 kotlinx-coroutines-test의 JVM 단위 테스트. `:feature:roomform`은 `testOptions.unitTests.isReturnDefaultValues = true`를 쓴다. Compose UI 테스트는 없고 화면은 프리뷰와 [quickstart.md](./quickstart.md)로 확인한다. 명령은 `.sdd-android/config.yaml`의 `impl.checks`를 따른다
 - **대상 플랫폼**: Android, minSdk 29 / targetSdk 36 / compileSdk 36
-- **성능 목표와 제약**: SC-002(한 글자도 뒤처지지 않는 반영)는 프레임 예산이 아니라 동기 상태 갱신으로 만족한다. 입력·판정·미리보기 반영 사이에 비동기 경계를 두지 않고, 방 설명 버퍼에서 ViewModel로 가는 경로에 지연 연산자(`debounce`·`sample` 등)를 끼우지 않는다. SC-003(상한 초과·허용 외 문자 저장 0건)은 상한을 판정이 아니라 입력 차단으로 거는 것으로 만족한다. 서버는 길이를 보지 않으므로 15자·30자 상한의 수문장은 클라이언트뿐이다([R-009](./research.md), [R-035](./research.md)). SC-005(중복 생성 0건)는 `isSubmitting` 가드로 만족한다([R-012](./research.md)). 오프라인 저장과 재시도 큐는 다루지 않는다(spec §4). 실기기 시나리오는 익명 세션과 유저 등록이 앞서 끝나 있어야 돈다([R-028](./research.md), [quickstart.md](./quickstart.md) §1)
+- **성능 목표와 제약**: 입력, 판정, 미리보기를 한 번의 상태 갱신으로 처리하고 사이에 지연을 두지 않는다(SC-002). 서버가 길이를 검사하지 않으므로 상한은 이 폼의 판정만 지킨다(SC-003). 요청은 `isSubmitting`이 하나로 막는다(SC-005)
 
 ## 헌법 준수 확인
 
 | 원칙 | 판정 | 근거 |
 |---|---|---|
-| [P-001] 단일 출처 문서화(SSOT) | 지킴 | 규약(모듈 골격, 전환, 에러 처리, 토큰 판정, 에셋 배치)은 링크로만 가리킨다. 값마다 정의하는 곳이 하나다. 색 식별자 13행 표는 `RoomMapper`만 갖고([R-018](./research.md)), 도메인 색과 팔레트의 대응은 `RoomColorUiModel.kt`의 `RoomColor.chip`만 갖는다. 결과 값 문자열은 `ExtraTag.kt`의 `ROOM_FORM_OUTCOME_*`가 폼과 호출자에게 함께 준다. 모달의 제목·버튼 라벨은 `RoomFormDialog`가 리소스로 든다. 방 이름 상한은 `RoomFormViewModel.NAME_MAX_LENGTH`, 방 설명 상한은 `MinoTextArea`의 `maxLength` 하나다 |
-| [P-002] 레이어 경계와 의존 방향 | 지킴 | `:feature:roomform`은 `:core:domain`·`:core:design-system`·`:core:common:ui`·`:core:navigation`만 쓰고 `:core:data`와 다른 feature를 모른다. 진입점 feature(`:feature:onboarding`·`:feature:room`·`:feature:main`)는 `RoomFormLauncher` 계약으로만 폼을 열고 이 모듈을 의존하지 않는다. `:core:domain`의 `Room`·`RoomColor`·`RoomDraft`·`RoomNameValidation`은 순수 Kotlin이다. `:core:design-system`의 `MinoRoomColor`는 도메인을 모르고, 둘의 대응은 양쪽을 다 아는 feature가 맡는다([ADR 2026-08-14](../../adr/2026-08-14-room-color-palette-in-design-system.md)). 바인딩은 구현을 가진 모듈의 `di/`에 둔다(`RoomFormNavigationModule`, `RoomDataSourceModule`, `RoomRepositoryModule`) |
-| [P-003] 결정과 실패는 기록으로 남는다 | 지킴 | 이 feature의 결정은 [research.md](./research.md) R-001~R-036에 있고, 뒤집힌 결정은 취소선과 `재검토됨`으로 남아 있다. 모듈을 넘는 결정은 ADR이 기록한다. 방 색상 팔레트 소유([ADR 2026-08-14](../../adr/2026-08-14-room-color-palette-in-design-system.md)), 래스터 이미지 배치([ADR 2026-08-19](../../adr/2026-08-19-raster-image-placement-and-format.md)), 글자 수 단위([ADR 2026-08-25](../../adr/2026-08-25-grapheme-count-for-text-input.md)), 응답 봉투 해제([ADR 2026-08-27](../../adr/2026-08-27-response-envelope-unwrapped-in-apiservice.md))다. 이 설계는 새 ADR을 요구하지 않는다 |
-| [P-004] 명세가 구현에 선행한다 | 지킴 | 모든 구성 요소가 spec의 FR·UX로 이어지고, spec에 없는 요구사항을 만들지 않았다. 도착점 이동·완료 스낵바·[편집] 노출 제어·다른 화면 반영(FR-011·FR-012·FR-014·FR-015·FR-016·FR-019, UX-006)은 spec이 요구하지만 그 화면을 다른 spec이 소유한다. 이 설계는 결과 계약까지만 맡고 진입점 쪽 처리는 전제로만 적는다 |
-| [P-005] 컨벤션은 권고가 아니라 게이트 | 지킴 | 예상 가능한 실패(네트워크, HTTP, 인증)는 `MinoDomainException`으로 올라온다. 편집 진입 조회 실패는 주 데이터라 `RoomFormUiState.loadError`로 화면 전체를 바꾸고, 제출 실패는 일회성이라 `DomainErrorEmitter`로 스낵바에 보낸다. 소비는 `launchSafely`·`runCatchingDomain`·`onDomainFailure`만 쓴다. 문구 선택(`messageResOf`)은 `else` 없는 전수 `when`이다. 규약의 출처는 [error_handling.md](../../conventions/error_handling.md)다 |
+| [P-001] 단일 출처 문서화(SSOT) | 지킴 | 규약은 링크로만 가리킨다. 설명의 상한은 `ValidateRoomDescriptionUseCase.MAX_LENGTH` 하나를 판정과 화면이 함께 쓴다. 글자 세는 함수도 하나다. 새 방의 색은 `RoomColor.DEFAULT`, 색 식별자는 `RoomMapper`의 표만 갖는다 |
+| [P-002] 레이어 경계와 의존 방향 | 지킴 | `:feature:roomform`은 다른 feature와 `:core:data`를 의존하지 않는다. 로그인은 `LoginLauncher` 계약으로 연다. 새로 생기는 의존은 `:core:design-system` → `:core:common:kotlin` 하나이고, Android 모듈이 Kotlin 모듈을 의존하는 방향이라 규칙에 맞는다 |
+| [P-003] 결정과 실패는 기록으로 남는다 | 지킴 | 뒤집힌 결정은 [research.md](./research.md)에 취소선으로 남기고 R-037~R-051을 더했다. 기존 ADR과 달라지는 세 곳은 아래 「구조 결정」에 적었고, 해당 코드를 바꾸는 변경에서 ADR을 함께 고친다 |
+| [P-004] 명세가 구현에 선행한다 | 지킴 | 모든 구성 요소가 spec 2.0.0의 요구사항에 이어진다. spec에 문구가 없는 불러오기 실패 안내만 spec 4장의 공통 틀을 따랐다([R-049](./research.md)) |
+| [P-005] 컨벤션은 권고가 아니라 게이트 | 지킴 | 실패는 [error_handling.md](../../conventions/error_handling.md)를 따른다. 불러오기 실패는 상태로, 저장 실패는 `DomainErrorEmitter`로 낸다. 스낵바는 셸만 그리고 화면은 자체 오버레이를 두지 않는다 |
 
 ## 구조
 
-```text
-core/navigation/src/main/java/team/mino/core/navigation/activity/launcher/
-├── RoomFormLauncher.kt                # interface RoomFormLauncher : ActivityLauncher
-└── ExtraTag.kt                        # EXTRA_ROOM_FORM_ROOM_ID·_ONBOARDING·_RESULT_OUTCOME·_RESULT_ROOM_ID,
-                                       # ROOM_FORM_OUTCOME_CREATED·_UPDATED·_SKIPPED
+`새로 씀`은 이 설계대로 다시 쓰는 파일, `추가`는 없던 파일, `수정`은 표면이나 동작이 바뀌는 파일, `삭제`는 없애는 파일이다. 표시가 없으면 그대로 쓴다.
 
-feature/roomform/
-├── build.gradle.kts                   # mino.android.feature + isReturnDefaultValues + coroutines-test
-└── src/
-    ├── main/
-    │   ├── AndroidManifest.xml        # RoomFormActivity
-    │   ├── java/team/mino/feature/roomform/
-    │   │   ├── RoomFormActivity.kt
-    │   │   ├── RoomFormShell.kt
-    │   │   ├── RoomFormNavHost.kt
-    │   │   ├── RoomFormDestinations.kt          # RoomForm(roomId: String?, isOnboarding: Boolean)
-    │   │   ├── di/
-    │   │   │   ├── RoomFormLauncherImpl.kt
-    │   │   │   └── RoomFormNavigationModule.kt
-    │   │   └── form/
-    │   │       ├── component/RoomPreviewCard.kt
-    │   │       ├── component/RoomColorPalette.kt
-    │   │       ├── component/RoomFormConfirmDialog.kt
-    │   │       ├── model/RoomFormMode.kt
-    │   │       ├── model/RoomFormDialog.kt
-    │   │       ├── model/RoomColorUiModel.kt    # RoomColor.chip
-    │   │       ├── screen/RoomFormRoute.kt
-    │   │       ├── screen/RoomFormScreen.kt
-    │   │       ├── screen/RoomFormScreenPreview.kt
-    │   │       └── vm/
-    │   │           ├── RoomFormIntent.kt
-    │   │           ├── RoomFormSideEffect.kt    # + RoomFormOutcome
-    │   │           ├── RoomFormUiState.kt       # + RoomFormValues
-    │   │           └── RoomFormViewModel.kt
-    │   └── res/values/strings.xml
-    └── test/java/team/mino/feature/roomform/
-        ├── fake/FakeRoomRepository.kt
-        └── form/vm/RoomFormViewModelTest.kt
+```text
+feature/roomform/src/
+├── main/
+│   ├── AndroidManifest.xml                     # RoomFormActivity, Theme.Mino.Transparent
+│   ├── java/team/mino/feature/roomform/
+│   │   ├── RoomFormActivity.kt                 # 새로 씀
+│   │   ├── RoomFormShell.kt                    # 새로 씀
+│   │   ├── RoomFormNavHost.kt                  # 새로 씀
+│   │   ├── RoomFormDestinations.kt             # RoomForm(roomId: String?, isOnboarding: Boolean)
+│   │   ├── di/                                 # RoomFormLauncherImpl, RoomFormNavigationModule
+│   │   ├── entry/
+│   │   │   ├── model/LoginNotice.kt            # 새로 씀
+│   │   │   └── vm/                             # 새로 씀. RoomFormEntryViewModel, UiState, Intent, SideEffect
+│   │   └── form/
+│   │       ├── component/RoomPreviewCard.kt    # 새로 씀
+│   │       ├── component/RoomColorPalette.kt   # 새로 씀
+│   │       ├── component/RoomFormConfirmDialog.kt  # 삭제. MinoConfirmDialog를 쓴다
+│   │       ├── model/RoomFormMode.kt           # 새로 씀
+│   │       ├── model/RoomFormDialog.kt         # 새로 씀
+│   │       ├── model/RoomColorUiModel.kt       # RoomColor.chip: MinoRoomColor?
+│   │       ├── screen/                         # 새로 씀. RoomFormRoute, RoomFormScreen, RoomFormScreenPreview
+│   │       └── vm/                             # 새로 씀. RoomFormViewModel, UiState, Intent, SideEffect
+│   └── res/values/strings.xml                  # 새로 씀
+└── test/java/team/mino/feature/roomform/
+    ├── fake/                                   # 새로 씀. FakeRoomRepository, FakeSessionRepository
+    ├── entry/vm/RoomFormEntryViewModelTest.kt  # 새로 씀
+    └── form/vm/RoomFormViewModelTest.kt        # 새로 씀
 
 core/domain/src/
 ├── main/kotlin/team/mino/core/domain/
-│   ├── model/Room.kt
-│   ├── model/RoomColor.kt             # 12색 + GRAY, selectable
-│   ├── model/RoomDraft.kt
-│   ├── model/RoomNameValidation.kt
-│   ├── repository/RoomRepository.kt   # 이 feature는 getRoom·createRoom·updateRoom만 쓴다
-│   ├── usecase/ValidateRoomNameUseCase.kt
-│   └── usecase/CreateRoomUseCase.kt
-└── test/kotlin/team/mino/core/domain/
-    ├── fake/FakeRoomRepository.kt
-    ├── usecase/ValidateRoomNameUseCaseTest.kt
-    └── usecase/CreateRoomUseCaseTest.kt
+│   ├── model/RoomColor.kt                      # 수정. DEFAULT
+│   ├── model/RoomDraft.kt                      # 수정. color가 nullable이 아니다
+│   ├── model/RoomNameValidation.kt             # 수정. Valid, Blank, Invalid
+│   ├── model/RoomDescriptionValidation.kt      # 추가
+│   ├── usecase/ValidateRoomNameUseCase.kt      # 수정. 길이도 판정
+│   ├── usecase/ValidateRoomDescriptionUseCase.kt   # 추가
+│   └── usecase/CreateRoomUseCase.kt            # 삭제
+└── test/kotlin/team/mino/core/domain/usecase/
+    ├── ValidateRoomNameUseCaseTest.kt          # 수정
+    ├── ValidateRoomDescriptionUseCaseTest.kt   # 추가
+    └── CreateRoomUseCaseTest.kt                # 삭제
 
-core/data/src/
-├── main/java/team/mino/core/data/
-│   ├── network/service/RoomApiService.kt         # room 리소스 엔드포인트의 단일 소유자
-│   ├── network/dto/request/RoomRequest.kt        # 생성·편집 공용
-│   ├── network/dto/response/RoomResponse.kt
-│   ├── network/dto/response/MinoResponse.kt      # 봉투 ADR 소유
-│   ├── datasource/RoomRemoteDataSource.kt(+Impl)
-│   ├── datasource/di/RoomDataSourceModule.kt
-│   ├── repository/RoomRepositoryImpl.kt
-│   ├── repository/di/RoomRepositoryModule.kt
-│   └── repository/mapper/RoomMapper.kt           # 색 식별자 13행 표
-└── test/java/team/mino/core/data/
-    ├── network/RoomApiServiceTest.kt
-    ├── network/dto/RoomRequestSerializationTest.kt
-    ├── datasource/FakeRoomRemoteDataSource.kt
-    ├── repository/RoomRepositoryImplTest.kt
-    └── repository/mapper/RoomMapperTest.kt
+core/common/kotlin/src/
+├── main/kotlin/team/mino/core/common/kotlin/util/GraphemeLength.kt      # 추가
+└── test/kotlin/team/mino/core/common/kotlin/util/GraphemeLengthTest.kt  # 추가
 
-core/design-system/src/main/java/team/mino/core/designsystem/
-├── component/topnavigation/           # MinoTopNavigation·Defaults·token
-├── component/roomcolorchip/           # MinoRoomColor(12종)·MinoRoomColorChip·Defaults·token
-├── component/textinput/               # MinoTextField·MinoTextArea·MaxGraphemeLengthTransformation
-├── component/actionarea/              # MinoActionArea
-└── util/text/GraphemeLength.kt
+core/design-system/
+├── build.gradle.kts                            # 수정. :core:common:kotlin 의존
+└── src/main/java/team/mino/core/designsystem/
+    ├── component/textinput/MinoTextArea.kt     # 수정. enforceMaxLength
+    ├── component/button/MinoButton.kt          # 수정. loading
+    ├── component/actionarea/MinoActionArea.kt  # 수정. ActionAreaAction.loading
+    └── util/text/GraphemeLength.kt             # 삭제. 위로 옮긴다
 
-core/common/ui/src/main/
-├── java/team/mino/core/common/ui/component/RoomThumbnailFallback.kt
-└── res/drawable-{mdpi,xhdpi,xxhdpi}/room_thumbnail_*.webp   # 12색 + gray
+core/common/ui/src/main/java/team/mino/core/common/ui/
+├── component/dialog/MinoConfirmDialog.kt       # 추가. DialogFrame 포함
+└── scaffold/
+    ├── MinoScaffold.kt                         # 수정
+    ├── MinoSnackbarVisuals.kt                  # 추가
+    └── SnackbarAnchor.kt                       # 추가
 
-settings.gradle.kts · app/build.gradle.kts   # :feature:roomform 등록
+feature/login/src/main/java/team/mino/feature/login/main/component/
+└── LoginDialog.kt                              # 수정. 옮긴 MinoConfirmDialog, DialogFrame을 쓴다
+
+feature/profile/src/main/java/team/mino/feature/profile/main/component/
+└── ProfileLeaveDialog.kt                       # 수정. 옮긴 MinoConfirmDialog를 쓴다
+
+core/data/src/test/.../mapper/RoomMapperTest.kt # 수정. nullable 색 초안을 쓰는 케이스
 ```
 
-**구조 결정**: 폼은 탭 셸에 들어가는 화면이 아니다. 온보딩·방 리스트·방 상세·장소 상세·홈이 Activity로 여는 독립 화면이고, 호출자에게 결과를 돌려줘야 한다(FR-011·FR-019). 그래서 **진입형 feature**로 두고 `RoomFormActivity`·`RoomFormShell`·`RoomFormNavHost`·`di/`(Launcher) 골격을 모두 갖는다([feature-module.md](../../architecture/feature-module.md), [R-001](./research.md)). 화면이 하나여도 NavHost를 둔다. 진입 인자 복원(`toRoute<RoomForm>`)과 화면 조회 로깅이 NavHost에 딸려 오기 때문이다. feature 사이의 전환은 [feature-navigation.md](../../architecture/feature-navigation.md)를 따른다. 데이터 계층은 리소스(`room`)를 단위로 묶는다. 방 엔드포인트는 기존 `RoomApiService` 하나가 맡고, DataSource도 `RoomRemoteDataSource` 하나다([R-031](./research.md), [R-032](./research.md), [core/data/README.md](../../../core/data/README.md)). UI 자산의 소속은 [component-asset-placement.md](../../conventions/component-asset-placement.md)가 정한다. 상단 내비게이션과 색 칩은 Figma 디자인 시스템 컴포넌트라 `:core:design-system`이 소유한다([R-007](./research.md), [ADR 2026-08-14](../../adr/2026-08-14-room-color-palette-in-design-system.md)). 확인 모달과 미리보기 카드는 컴포넌트셋이 아니라 이 feature가 갖는다([R-006](./research.md), [R-008](./research.md)). 방 썸네일 13장과 폴백 컴포넌트는 두 번째 사용처가 생겨 `:core:common:ui`로 올라가 있다([R-034](./research.md)).
+**구조 결정**: 폼은 여러 화면이 결과를 받으려고 여는 독립 화면이라 진입형 feature로 둔다([feature-module.md](../../architecture/feature-module.md)). 진입 판정과 폼을 `entry/`와 `form/`으로 나누는 것은 생애가 다르기 때문이다. 판정은 창이 투명한 동안 끝나고, 폼의 ViewModel은 폼이 열린 뒤에 만들어진다. `core/navigation`과 `core/data`의 본 코드는 바꾸지 않는다.
+
+기존 ADR과 달라지는 곳은 셋이며 구현하면서 ADR을 고치거나 새로 쓴다.
+
+- [방 색상 팔레트](../../adr/2026-08-14-room-color-palette-in-design-system.md): "고르지 않으면 회색"이 없어진다([R-039](./research.md)).
+- [글자 수 단위](../../adr/2026-08-25-grapheme-count-for-text-input.md): 세는 함수의 자리와 구현이 바뀌고 차단이 선택이 된다([R-043](./research.md)). 모듈 의존이 하나 늘므로 [modularization.md](../../architecture/modularization.md)의 그래프도 고친다.
+- [스낵바 호스트](../../adr/2026-08-24-snackbar-host-owned-by-mino-scaffold.md): 하단 40dp에 예외가 생긴다([R-048](./research.md)).
 
 ## 설계
 
@@ -129,91 +126,89 @@ settings.gradle.kts · app/build.gradle.kts   # :feature:roomform 등록
 
 | 구성 요소 | 위치 | 책임 | 관련 요구사항 |
 |---|---|---|---|
-| `RoomFormLauncher` · `EXTRA_ROOM_FORM_*` · `ROOM_FORM_OUTCOME_*` | `core/navigation/src/main/java/team/mino/core/navigation/activity/launcher/RoomFormLauncher.kt` · `ExtraTag.kt` | 다른 feature가 폼을 여는 유일한 계약이다. 진입 인자는 `EXTRA_ROOM_FORM_ROOM_ID`(있으면 편집)와 `EXTRA_ROOM_FORM_ONBOARDING` 둘이다. 진입점을 식별하는 인자는 없다. 결과는 `RESULT_OK` + `EXTRA_ROOM_FORM_RESULT_OUTCOME`(`created`·`updated`·`skipped`)·`EXTRA_ROOM_FORM_RESULT_ROOM_ID`, 또는 extra 없는 `RESULT_CANCELED`(이탈)다([launcher 계약](./contracts/room-form-launcher.md)) | FR-001, FR-011, FR-013, FR-015, FR-017, FR-018, FR-019, FR-022 |
-| `RoomFormLauncherImpl` · `RoomFormNavigationModule` | `feature/roomform/src/main/java/team/mino/feature/roomform/di/` | `RoomFormActivity`를 여는 Intent를 만든다. `ActivityRetainedComponent`에 `@Binds`로 바인딩한다([dependency-injection.md](../../conventions/dependency-injection.md)) | FR-001 |
-| `RoomFormActivity` | `feature/roomform/src/main/java/team/mino/feature/roomform/RoomFormActivity.kt` | extra를 해석하지 않고 시작 라우트 `RoomForm(roomId, isOnboarding)`에 두 인자를 모두 명시해 싣는다. `RoomFormOutcome`을 결과 코드와 extra로 옮기는 `finishWith`가 `setResult`의 유일한 호출처다 | FR-011, FR-015, FR-017, FR-018, FR-019 |
-| `RoomFormShell` · `RoomFormNavHost` · `RoomForm` | `feature/roomform/src/main/java/team/mino/feature/roomform/` | `MinoScaffold`를 열어 스낵바 호스트와 인셋을 맡고 `TrackScreenViews`로 화면 조회를 기록한다. 그래프는 `RoomForm` 화면 하나다. `RoomForm`의 두 인자는 테스트에서 ViewModel을 만들기 위해 기본값을 갖는다 | FR-001 |
-| `RoomFormMode` | `feature/roomform/src/main/java/team/mino/feature/roomform/form/model/RoomFormMode.kt` | `Create` / `Edit(roomId)`. 타이틀·CTA 라벨·저장 확인 모달의 유무·이탈 모달의 종류가 이 값으로 갈린다 | FR-009, FR-013, FR-020, FR-025 |
-| `RoomFormDialog` | `feature/roomform/src/main/java/team/mino/feature/roomform/form/model/RoomFormDialog.kt` | `Save`·`ExitCreate`·`ExitEdit` 세 값이 각자 제목과 확인 라벨 리소스를 든다. 상태에는 한 슬롯(`dialog: RoomFormDialog?`)으로만 들어가 둘이 동시에 뜰 수 없다([R-011](./research.md)) | FR-020, FR-021, FR-024, UX-008 |
-| `RoomFormUiState` · `RoomFormValues` | `feature/roomform/src/main/java/team/mino/feature/roomform/form/vm/RoomFormUiState.kt` | 필드는 `mode`·`isOnboarding`·`values`·`initial`·`nameValidation`·`isLoading`·`isSubmitting`·`loadError`·`dialog`다. `values.color == null`은 "고르지 않음"이다. 판정은 파생 값으로 둔다. `canSubmit = Valid && !isSubmitting`, `isBlankForm`, `isChanged = initial != null && initial != values`, `needsExitConfirm`(생성은 `!isBlankForm`, 편집은 `isChanged`)이다([R-013](./research.md), [data-model.md](./data-model.md) §4) | FR-007, FR-021, FR-024, UX-001 |
-| `RoomFormIntent` · `RoomFormSideEffect` · `RoomFormOutcome` | `feature/roomform/src/main/java/team/mino/feature/roomform/form/vm/` | 인텐트는 `NameChanged`·`DescriptionChanged`·`ColorSelected`·`SubmitClicked`·`SaveConfirmed`·`BackClicked`·`ExitConfirmed`·`DialogDismissed`·`SkipClicked`·`RetryLoad`다. 사이드 이펙트는 `Finish(outcome)` 하나이고, 결과는 `Created(roomId)`·`Updated(roomId)`·`Skipped`·`Cancelled`다. 스낵바와 화면 전환은 사이드 이펙트로 내지 않는다([screen 계약](./contracts/room-form-ui.md)) | FR-011, FR-017, FR-018, UX-009 |
-| `RoomFormViewModel` | `feature/roomform/src/main/java/team/mino/feature/roomform/form/vm/RoomFormViewModel.kt` | ① 라우트에서 모드와 온보딩 여부를 복원하고, 편집이면 `getRoom`으로 `values`와 `initial`을 같은 값으로 채우며 이름 판정도 함께 받는다. 이미 채운 폼은 다시 불러오지 않는다([R-005](./research.md)). ② 방 이름은 `take(NAME_MAX_LENGTH = 15)`로 자른 값으로 판정한다([R-009](./research.md)). 방 설명은 받은 값을 그대로 반영한다. ③ 색은 교체만 하고 해제하지 않는다. ④ CTA는 생성이면 `Save` 모달을 띄우고 편집이면 곧바로 `updateRoom`을 부른다. 생성은 `SaveConfirmed`에서 모달을 닫으며 `isSubmitting`을 켜고 `CreateRoomUseCase`를 부른다. 두 경로 모두 `canSubmit`이 재진입을 막는다([R-012](./research.md)). ⑤ 뒤로가기는 `needsExitConfirm`이 거짓이면 곧바로 `Cancelled`로 끝내고, 참이면 모드에 맞는 이탈 모달을 띄운다. ⑥ `toDraft`가 이름의 앞뒤 공백을 떼고, 미선택 색은 `null` 그대로 넘긴다. ⑦ 제출 실패는 `emitDomainError`로 보내고 `isSubmitting`만 되돌린다 | FR-002, FR-003, FR-004, FR-006, FR-007, FR-010, FR-013, FR-015, FR-017, FR-018, FR-020, FR-021, FR-024, UX-001, UX-003, UX-004 |
-| `RoomFormRoute` | `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormRoute.kt` | 상태를 구독하고 인텐트를 넘긴다. 방 설명의 `TextFieldState`를 소유하고 `snapshotFlow`로 변화를 지연 없이 `DescriptionChanged`에 옮긴다. 편집 조회값은 처음 한 번만 버퍼에 넣는다(`rememberSaveable` 표시)([R-019](./research.md)). `BackHandler`는 늘 켜 두고 모달이 있으면 `DialogDismissed`, 온보딩이면 삼키고, 그 밖이면 `BackClicked`로 보낸다. `Finish`를 받으면 `onFinish`를 부른다. 제출 실패는 `CollectDomainError`로 받아 셸의 스낵바에 띄운다 | FR-005, FR-013, FR-018, FR-022, UX-003, UX-007, UX-009 |
-| `RoomFormScreen` | `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormScreen.kt` | 상단 내비게이션 아래에 폼·로딩·로드 실패 중 하나를 그린다. 온보딩이면 `onBackClick = null`과 [건너뛰기] 액션을, 그 밖이면 뒤로가기만 준다. 폼은 위에서 아래로 미리보기 카드, 방 이름(`MinoTextField`, `required`, 카운터 없음, helper 한 줄), 방 설명(`MinoTextArea`, `maxLength = 30`), 색 섹션이다. 입력 영역만 스크롤하고 `MinoActionArea`(`sticky`)는 하단에 겹쳐 고정하며, 그 높이만큼 스크롤 하단 여백을 되먹인다. 이름 판정은 `InvalidCharacter`만 `Negative`로 옮긴다([R-015](./research.md), [R-016](./research.md)) | FR-001, FR-002, FR-003, FR-004, FR-005, FR-009, FR-013, FR-017, FR-022, FR-025, UX-002, UX-004, UX-005 |
-| `RoomPreviewCard` | `feature/roomform/src/main/java/team/mino/feature/roomform/form/component/RoomPreviewCard.kt` | 세 입력값만 받아 그린다. 판정 결과는 받지 않아 오류 상태의 이름도 그대로 보인다. 썸네일은 `RoomThumbnailFallback(color?.chip)`이고 `null`이면 회색 썸네일이다([R-008](./research.md), [R-017](./research.md)) | FR-008, FR-023, UX-007 |
-| `RoomColorPalette` · `RoomColor.chip` | `feature/roomform/src/main/java/team/mino/feature/roomform/form/component/RoomColorPalette.kt` · `form/model/RoomColorUiModel.kt` | 12색 칩을 3행 × 4열에 놓고 `selectableGroup`으로 단일 선택을 알린다. 이미 고른 칩을 다시 눌러도 같은 색을 올려보낸다. `RoomColor.chip`은 도메인 색과 `MinoRoomColor`를 전수 `when`으로 대응시키고 `GRAY`는 `null`이다 | FR-006, FR-023 |
-| `RoomFormConfirmDialog` | `feature/roomform/src/main/java/team/mino/feature/roomform/form/component/RoomFormConfirmDialog.kt` | 세 모달이 함께 쓰는 컴포저블이다. 제목 한 줄과 [취소]·확인 버튼 둘, 본문 없음. 자기 창에 딤을 깔아 뒤의 폼 입력을 막는다. 바깥 탭과 창 위의 뒤로가기는 `onDismiss`로 돌려준다([R-006](./research.md)) | FR-020, FR-021, FR-024, UX-008, UX-009 |
-| 문자열 리소스 | `feature/roomform/src/main/res/values/strings.xml` | 타이틀 2종, [건너뛰기], 라벨, 플레이스홀더(`방 이름을 입력해 주세요.`·`어떤 장소들을 모으는 방인가요?`), helper `한글·영문·숫자만 입력 가능해요. (공백 포함 15자 이내)`, CTA 2종, 모달 제목 3종과 버튼, 저장 실패·재시도 문구 | FR-002, FR-004, FR-005, FR-009, FR-017, FR-020, FR-021, FR-024, FR-025 |
-| `Room` · `RoomColor` · `RoomDraft` · `RoomNameValidation` | `core/domain/src/main/kotlin/team/mino/core/domain/model/` | 이 feature가 읽는 `Room` 필드는 `id`·`name`·`description`·`color`다. `RoomColor`는 12색과 `GRAY` 13항목이고 `selectable`은 `GRAY`를 뺀 12색이다. `RoomDraft(name, description, color: RoomColor?)`는 앞뒤 공백을 뗀 이름을 싣는다. `RoomNameValidation`은 `Valid`·`Blank`·`InvalidCharacter`이고 길이 초과는 없다([data-model.md](./data-model.md) §2) | FR-002, FR-004, FR-006, FR-010, FR-023 |
-| `ValidateRoomNameUseCase` | `core/domain/src/main/kotlin/team/mino/core/domain/usecase/ValidateRoomNameUseCase.kt` | `invoke(rawName): RoomNameValidation`. 앞뒤 공백을 뗀 값이 비었으면 `Blank`, `[가-힣ㄱ-ㅣa-zA-Z0-9 ]+`에 맞으면 `Valid`, 아니면 `InvalidCharacter`다. 자모 단독을 허용한다([R-021](./research.md)). 길이는 판정하지 않는다 | FR-002, FR-004, FR-007 |
-| `CreateRoomUseCase` | `core/domain/src/main/kotlin/team/mino/core/domain/usecase/CreateRoomUseCase.kt` | `invoke(draft): Room`. `draft.color`가 `null`이면 `GRAY`로 확정한 뒤 `createRoom`을 부른다. 실패는 잡지 않는다([R-010](./research.md), [repository 계약](./contracts/room-repository.md) §3) | FR-006, FR-010 |
-| `RoomRepository` | `core/domain/src/main/kotlin/team/mino/core/domain/repository/RoomRepository.kt` | 이 feature가 쓰는 표면은 `getRoom(roomId): Room`·`createRoom(draft): Room`·`updateRoom(roomId, draft): Room` 셋이다. 실패는 `MinoDomainException`으로 던진다. 나머지 함수는 다른 feature의 것이다([repository 계약](./contracts/room-repository.md) §1) | FR-010, FR-013, FR-015, FR-016 |
-| `RoomApiService` · `RoomRequest` · `RoomResponse` | `core/data/src/main/java/team/mino/core/data/network/service/RoomApiService.kt` · `network/dto/` | `getRoom`·`createRoom`·`updateRoom`이 각 엔드포인트를 부르고 `MinoResponse<RoomResponse>` 봉투를 여기서 벗긴다([R-025](./research.md)). `RoomRequest.description`은 기본값 없는 `String?`이라 빈 설명이 `null`로 본문에 실린다([R-027](./research.md)). 인증 헤더는 전역 플러그인이 싣는다([API 계약](./contracts/room-api.md)) | FR-010, FR-013, FR-015 |
-| `RoomRemoteDataSource`(+`Impl`) · `RoomDataSourceModule` | `core/data/src/main/java/team/mino/core/data/datasource/` | `RoomApiService`에 위임만 하고 DTO를 그대로 돌려준다. 방 리소스의 DataSource는 이것 하나다([R-032](./research.md)) | FR-010, FR-013, FR-015 |
-| `RoomMapper` | `core/data/src/main/java/team/mino/core/data/repository/mapper/RoomMapper.kt` | 색 식별자 13행 표(`GRAY ↔ "gray"`)를 행마다 적어 소유하고 이름에서 파생하지 않는다([R-018](./research.md), [R-030](./research.md)). 모르는 식별자는 `GRAY`로 읽는다. `RoomResponse → Room`에서 `description`의 `null`은 빈 문자열로, `RoomDraft → RoomRequest`에서 빈 설명은 `null`로 바꾼다 | FR-006, FR-010, FR-013 |
-| `RoomRepositoryImpl` · `RoomRepositoryModule` | `core/data/src/main/java/team/mino/core/data/repository/` | 원격이 유일한 원천이다. 로컬에 방을 남기지 않으므로 편집 결과를 다른 화면이 다시 조회하면 같은 값을 받는다. DTO는 이 클래스 밖으로 나가지 않는다 | FR-010, FR-013, FR-015, FR-016 |
-| `MinoTopNavigation`(기존, 소비만) | `core/design-system/src/main/java/team/mino/core/designsystem/component/topnavigation/` | `MinoTopNavigation(title, modifier, onBackClick: (() -> Unit)?, actionLabel: String?, onActionClick)`. `onBackClick == null`이면 뒤로가기를 그리지 않는다([design-system 계약](./contracts/design-system-additions.md) §1, [R-007](./research.md)) | FR-017, FR-022, FR-025 |
-| `MinoRoomColor` · `MinoRoomColorChip`(기존, 소비만) | `core/design-system/src/main/java/team/mino/core/designsystem/component/roomcolorchip/` | 팔레트 12색을 열거하고 칩 한 칸의 선택·미선택을 그린다. 도메인 규칙과 회색을 갖지 않는다([design-system 계약](./contracts/design-system-additions.md) §2) | FR-006 |
-| `MinoTextField` · `MinoTextArea` · `MinoActionArea`(기존, 소비만) | `core/design-system/src/main/java/team/mino/core/designsystem/component/textinput/` · `actionarea/` | 방 이름 필드는 라벨의 필수 표시, helper 자리, `Negative` 상태를 준다. 방 설명 필드는 `MaxGraphemeLengthTransformation`으로 상한을 걸고 카운터를 grapheme 단위 `n/30`으로 센다([R-022](./research.md), [ADR 2026-08-25](../../adr/2026-08-25-grapheme-count-for-text-input.md)). 액션 영역은 `enabled = false`인 버튼에서 클릭을 내지 않는다. 표면은 바꾸지 않는다([design-system 계약](./contracts/design-system-additions.md) §3) | FR-002, FR-003, FR-004, FR-005, UX-002, UX-004, UX-005, UX-007 |
-| `RoomThumbnailFallback` · `room_thumbnail_*.webp`(기존, 소비만) | `core/common/ui/src/main/java/team/mino/core/common/ui/component/RoomThumbnailFallback.kt` · `core/common/ui/src/main/res/drawable-{mdpi,xhdpi,xxhdpi}/` | `MinoRoomColor?`를 받아 색과 캐릭터가 합쳐진 썸네일을 그린다. `null`이면 회색(`my room`) 썸네일이다([R-034](./research.md)) | FR-008, FR-023 |
-| 진입점 feature의 결과 처리(다른 spec 소유, 전제) | `feature/onboarding/src/main/java/team/mino/feature/onboarding/OnboardingActivity.kt` · `feature/room/src/main/java/team/mino/feature/room/{main,detail,placedetail}/screen/` · `feature/main/src/main/java/team/mino/feature/main/MainActivity.kt` | 폼을 열고 결과 계약을 받아 도착점 이동, 완료 스낵바, [편집] 노출 제어, 바뀐 값의 재조회를 맡는다. 이 feature는 고치지 않는다. 각 진입점의 몫은 아래 목록이다 | FR-011, FR-012, FR-014, FR-015, FR-016, FR-017, FR-019, UX-006 |
+| `RoomFormLauncher`와 상수 | `core/navigation`의 `activity/launcher/` | 폼을 여는 인자와 결과. 바꾸지 않는다([계약](./contracts/room-form-launcher.md)) | FR-001, FR-011, FR-013, FR-029 |
+| `RoomFormActivity` | `feature/roomform` | 진입 판정이 끝날 때까지 그리지 않는다. 로그인 시트를 열고 결과를 `RoomFormEntryIntent`로 옮긴다. `RoomFormOutcome`을 결과로 옮겨 닫는 유일한 곳이고, `moveTaskToBack(true)`를 부른다 | FR-011, FR-018, FR-022, FR-026, FR-027 |
+| `RoomFormEntryViewModel` | `feature/roomform/entry/vm` | `SessionRepository.currentState()`로 폼, 로그인 시트, 건너뛰기 가운데 하나를 정한다. 시트와 폼을 연 사실을 `SavedStateHandle`에 남긴다([화면 계약](./contracts/room-form-ui.md) §1) | FR-026, FR-027 |
+| `RoomFormShell` · `RoomFormNavHost` | `feature/roomform` | `MinoScaffold`와 화면 조회 기록. 로그인 안내 스낵바를 한 번 띄운다. 그래프는 `RoomForm` 하나다 | FR-001, FR-027 |
+| `RoomFormMode` | `feature/roomform/form/model` | 만들기와 편집, 온보딩 여부. 제목, 버튼, 상단, 확인창이 이 값으로 갈린다([data-model.md](./data-model.md) §3의 표) | FR-009, FR-017, FR-020, FR-022, FR-025, FR-029 |
+| `RoomFormUiState` | `feature/roomform/form/vm` | 입력, 처음 값, 판정, 처리 중, 확인창. `isSubmitEnabled`와 `needsExitConfirm`은 파생 값이다 | FR-007, FR-021, FR-024, FR-028, FR-029, FR-030, UX-008 |
+| `RoomFormViewModel` | `feature/roomform/form/vm` | 이벤트를 처리한다([화면 계약](./contracts/room-form-ui.md) §2). 편집할 값을 불러와 `initial`과 `values`를 채우고 두 판정을 돌린다. `RoomRepository`를 직접 불러 만들거나 고친다. 요청과 함께 `isSubmitting`을, 1초 뒤 `isProgressVisible`을 켠다. 실패하면 둘을 내리고 확인창을 닫으며 입력을 남긴다 | FR-002, FR-003, FR-006, FR-007, FR-010, FR-013, FR-015, FR-018, FR-020~FR-022, FR-024, FR-028~FR-031, UX-001, UX-003, UX-004, UX-009, UX-010 |
+| `RoomFormRoute` | `feature/roomform/form/screen` | 상태를 구독하고 설명의 `TextFieldState`를 갖는다. `BackHandler`를 `BackClicked`로 보낸다. 실패의 문구를 골라 스낵바로 띄운다 | FR-005, FR-022, UX-003, UX-011 |
+| `RoomFormScreen` | `feature/roomform/form/screen` | 상단, 불러오는 중, 불러오기 실패, 폼, 하단 버튼, 확인창을 그린다. 입력 영역만 스크롤한다. 처리 중에는 화면 전체의 누르기를 막는다 | FR-001~FR-009, FR-017, FR-022, FR-025, FR-031, UX-002, UX-004, UX-005, UX-007, UX-008, UX-010 |
+| `RoomPreviewCard` | `feature/roomform/form/component` | 이름, 설명, 색을 받아 그대로 보인다. 판정은 모른다. 썸네일은 `RoomThumbnailFallback`이 그린다 | FR-008, FR-023, UX-007 |
+| `RoomColorPalette` · `RoomColor.chip` | `feature/roomform/form/component` · `form/model` | `RoomColor.selectable`을 4열 3행으로 놓는다. `chip`은 도메인 색을 `MinoRoomColor`로 옮기고 `GRAY`는 `null`이다 | FR-006, FR-023 |
+| `RoomColor` · `RoomDraft` · 판정 타입 둘 | `core/domain/model` | [data-model.md](./data-model.md) §1 | FR-003, FR-005, FR-006 |
+| `ValidateRoomNameUseCase` | `core/domain/usecase` | 앞뒤 공백을 뺀 이름의 글자와 길이를 판정한다([도메인 계약](./contracts/room-repository.md) §2) | FR-002, FR-003, FR-004 |
+| `ValidateRoomDescriptionUseCase` | `core/domain/usecase` | 설명이 30자를 넘는지 판정한다(같은 문서 §3) | FR-005 |
+| `RoomRepository`와 그 구현 | `core/domain/repository` · `core/data` | `getRoom`, `createRoom`, `updateRoom`. 바꾸지 않는다([API 계약](./contracts/room-api.md)) | FR-010, FR-013, FR-015, FR-016 |
+| `graphemeLength()` | `core/common/kotlin/util` | 사용자가 보는 글자 수. 카운터와 판정이 함께 쓴다([공용 모듈 계약](./contracts/common-modules.md) §3) | FR-005 |
+| `MinoTextArea.enforceMaxLength` · `MinoButton.loading` · `ActionAreaAction.loading` | `core/design-system` | 막지 않는 상한, 버튼의 스피너([디자인 시스템 계약](./contracts/design-system-additions.md)) | FR-005, UX-010 |
+| `MinoConfirmDialog` · `DialogFrame` | `core/common/ui/component/dialog` | 이 폼의 세 확인창. 로그인, 프로필, 스플래시, 온보딩, 메인의 확인창도 이것을 쓴다([공용 모듈 계약](./contracts/common-modules.md) §1) | FR-020, FR-021, FR-024, UX-008, UX-009, UX-010 |
+| `MinoSnackbarVisuals` · `snackbarAnchor()` | `core/common/ui/scaffold` | 두 줄 안내, 아이콘, 3초, 버튼 위 위치(같은 문서 §2) | UX-006, UX-011 |
+| 여는 화면의 결과 처리 (전제) | `feature/onboarding` · `feature/room` · `feature/home` · `feature/main` | 도착지, 완료 안내, 다시 불러오기, [방 편집]의 노출. 다른 spec이 맡으며 이 feature는 고치지 않는다([launcher 계약](./contracts/room-form-launcher.md) §3) | FR-011, FR-012, FR-014, FR-015, FR-016, FR-017, FR-019, FR-028, FR-029, UX-006 |
 
-이 설계는 진입점 feature가 결과 계약을 받아 다음 일을 한다는 것을 전제로 쓴다. 어느 쪽도 이 feature가 고치지 않는다. 각 화면은 다른 spec이 소유한다.
+전제 가운데 지금 코드가 채우지 못하는 것은 둘이다. 이 둘이 없어도 폼은 동작하지만 해당 시나리오는 끝까지 확인할 수 없다. 온보딩은 이 폼의 뒤로가기(FR-022)와 재편집(FR-029)을 쓰므로 이 feature가 `develop`에 들어간 뒤에 구현한다.
 
-- **온보딩**(`feature/onboarding/src/main/java/team/mino/feature/onboarding/OnboardingActivity.kt`, [onboarding-flow](../onboarding-flow/spec.md)): `EXTRA_ROOM_FORM_ONBOARDING = true`로 연다. `created`면 친구 초대 스텝, `skipped`면 공유 방법 튜토리얼 스텝으로 간다(FR-011·FR-017).
-- **방 리스트·방 상세·장소 상세**(`feature/room/src/main/java/team/mino/feature/room/main/screen/RoomListRoute.kt`, `detail/screen/RoomDetailRoute.kt`, `placedetail/screen/PlaceDetailRoute.kt`, [room-list](../room-list/spec.md)·[room-detail](../room-detail/spec.md)·[place-detail](../place-detail/spec.md)): 생성 결과의 `roomId`로 방 상세로 가거나 복제 시트의 두 번째 칸에 놓는다(FR-011·FR-019). 방 상세는 방장에게만 [편집]을 노출하고 `roomId`를 실어 연다. `updated`를 받으면 다시 조회해 반영한다(FR-014·FR-015·FR-016).
-- **홈**(`feature/main/src/main/java/team/mino/feature/main/MainActivity.kt`의 `onNavigateToRoomForm`, [home-deck-exploration](../home-deck-exploration/spec.md)): 홈 방 시트 [방 만들기]의 `created` + `roomId`로 보는 방을 바꾸고, 홈 빈 상태 CTA는 방 상세로 보낸다(FR-011, [R-036](./research.md)).
-- 도착 화면은 `방 생성 완료!`·`방 편집이 완료되었어요`를 화면 위에 얹어 띄운다(FR-012·FR-015·UX-006).
+- **온보딩**: `OnboardingActivity`가 `updated`를 받으면 폼을 다시 열고, 친구 초대에서 뒤로 갈 때 방의 ID를 실어 폼을 여는 길이 없다. [onboarding-flow](../onboarding-flow/blueprint.md)의 설계는 이 길을 정했고 구현이 남았다. FR-029와 TS-060은 그 뒤에 확인한다.
+- **홈**: `MainActivity`가 받은 결과를 임시 화면에만 넘겨 홈의 보는 방이 바뀌지 않는다. TS-027과 TS-033은 [home-deck-exploration](../home-deck-exploration/spec.md)의 개정이 필요하다.
 
 ### 주요 흐름
 
 **US1. 방 정보 입력**
 
-1. 진입점 feature가 `roomFormLauncher.launch(activity, resultLauncher = …)`로 폼을 연다. 생성이면 `EXTRA_ROOM_FORM_ROOM_ID`를 싣지 않는다.
-2. `RoomFormActivity`가 `RoomForm(roomId = null, isOnboarding)`를 시작 라우트로 `RoomFormShell` → `RoomFormNavHost` → `RoomFormRoute`를 띄운다. `RoomFormViewModel`은 `toRoute<RoomForm>()`로 `RoomFormMode.Create`를 복원한다.
-3. `RoomFormScreen`이 타이틀 `공동방 만들기`, 빈 미리보기 카드(회색 썸네일), 비활성 CTA `방 생성하기`를 그린다.
-4. 이름을 치면 `NameChanged`가 들어온다. `RoomFormViewModel`이 15자로 자르고 `ValidateRoomNameUseCase`로 판정해 `values.name`과 `nameValidation`을 같은 갱신에서 바꾼다. `RoomPreviewCard`와 `canSubmit`이 같은 프레임에 따라온다.
-5. 설명을 치면 `MinoTextArea`가 30자에서 막고, `RoomFormRoute`의 `snapshotFlow`가 그 값을 `DescriptionChanged`로 옮긴다. 카운터와 카드가 함께 바뀐다.
-6. 칩을 누르면 `ColorSelected`가 `values.color`를 교체하고, 카드의 썸네일이 `RoomColor.chip` → `RoomThumbnailFallback`으로 그 색의 캐릭터가 된다.
+1. `RoomFormViewModel`이 라우트에서 `Create`를 정하고 빈 이름, 빈 설명, `RoomColor.DEFAULT`로 `initial`과 `values`를 채운다.
+2. 글자를 넣으면 `NameChanged`나 `DescriptionChanged`가 값과 판정을 한 번에 바꾼다. 미리보기, 카운터, 버튼이 같은 상태를 읽는다.
+3. 색 칩을 누르면 `ColorSelected`가 색을 바꾸고 미리보기의 색과 캐릭터가 함께 바뀐다.
 
-**US2. 방 이름 입력 오류**
+**US2. 입력 오류 고치기**
 
-1. 허용 외 문자가 들어오면 `ValidateRoomNameUseCase`가 `InvalidCharacter`를 낸다.
-2. `RoomFormScreen`이 방 이름 필드를 `Negative` 상태로 바꿔 테두리와 helper 문구의 색만 전환한다. 배너나 토스트는 없다. 미리보기 카드는 오류 문자열까지 그대로 보여 준다.
-3. `canSubmit`이 거짓이라 `MinoActionArea`가 CTA를 `enabled = false`로 그린다. 눌러도 인텐트가 생기지 않는다.
-4. 문자를 지워 `Valid`가 되면 필드가 평상 상태로 돌아오고 CTA가 열린다. 이름을 모두 지운 `Blank`는 오류 표시 없이 CTA만 닫는다.
+1. 이름의 판정이 `Invalid`이면 이름 칸이, 설명의 판정이 `TooLong`이면 설명 칸이 오류 상태와 오류 문구로 바뀐다. 넘친 글자는 그대로 둔다.
+2. 둘 가운데 하나라도 `Valid`가 아니면 `isSubmitEnabled`가 거짓이라 버튼이 비활성이다. 고치면 같은 갱신에서 풀린다.
 
-**US3. 공동방 생성 완료와 진입점별 후속 이동**
+**US3. 공동방 만들기**
 
-1. CTA를 누르면 `SubmitClicked`가 오고, `RoomFormViewModel`이 `canSubmit`을 확인한 뒤 `dialog = Save`로 바꾼다. `RoomFormConfirmDialog`가 `공동방을 저장하시겠어요?`를 띄운다.
-2. [취소]·바깥 탭·뒤로가기는 `DialogDismissed`로 모달만 닫고 입력은 그대로 둔다.
-3. [저장하기]는 `SaveConfirmed`로 온다. `RoomFormViewModel`이 모달을 닫으며 `isSubmitting = true`로 바꾸고 `CreateRoomUseCase(draft)`를 부른다. UseCase가 미선택 색을 `GRAY`로 확정하고 `RoomRepository.createRoom`을 호출한다.
-4. `RoomRepositoryImpl` → `RoomRemoteDataSource` → `RoomApiService.createRoom`이 `POST /api/v1/rooms`를 보낸다. `RoomMapper`가 색을 식별자로, 빈 설명을 `null`로 바꾼다. 서버가 요청자를 방장으로 둔다.
-5. 성공하면 `Finish(Created(roomId))`가 나가고 `RoomFormActivity.finishWith`가 `RESULT_OK` + `created` + `roomId`로 닫는다. 진입점 feature가 결과를 받아 도착점으로 옮기고 `방 생성 완료!`를 띄운다.
-6. 실패하면 `emitDomainError` → `RoomFormRoute`의 `CollectDomainError`가 스낵바를 띄우고, `isSubmitting`만 거짓으로 돌아가 입력은 남는다. 요청 중의 재클릭은 `canSubmit`이 막는다.
+1. `SubmitClicked`가 `dialog = Save`로 바꾼다. 아직 요청하지 않는다.
+2. `SaveConfirmed`가 `isSubmitting`을 켜고 `createRoom(values.toDraft())`를 부른다. 1초가 지나면 [저장하기]에 스피너가 보인다. 그동안의 누름과 뒤로가기는 무시한다.
+3. 성공하면 `Finish(Created(roomId))`를 내고 `RoomFormActivity`가 결과를 실어 닫는다. 폼이 닫혔으므로 뒤로 가도 돌아오지 않는다. 연 화면이 도착지로 간다.
+4. 실패하면 확인창을 닫고 버튼 위에 실패 스낵바를 띄운다. 입력은 그대로이고 다시 누를 수 있다.
 
-**US4. 방장의 방 편집**
+**US4. 방 편집**
 
-1. 방 상세가 방장에게만 [편집]을 노출하고, 누르면 `EXTRA_ROOM_FORM_ROOM_ID`를 실어 폼을 연다.
-2. `RoomFormViewModel`이 `RoomFormMode.Edit(roomId)`를 복원하고 `isLoading = true`로 `RoomRepository.getRoom`(`GET /api/v1/rooms/{roomId}`)을 부른다. 화면은 로딩 표시만 그린다.
-3. 성공하면 `values`와 `initial`을 같은 값으로, `nameValidation`을 그 이름의 판정으로 채운다. `RoomFormRoute`가 조회한 설명을 버퍼에 한 번 넣는다. 타이틀은 `방 편집`, CTA는 `방 편집 완료`다. 실패하면 `loadError`가 채워져 화면 전체가 재시도 화면이 되고, `RetryLoad`가 다시 조회한다.
-4. 입력 규칙은 US1·US2와 같다. CTA를 누르면 모달 없이 `isSubmitting = true`로 `RoomRepository.updateRoom`(`PATCH /api/v1/rooms/{roomId}`)을 부른다. 지운 설명은 `null`로 실려 서버에서 지워진다.
-5. 성공하면 `Finish(Updated(roomId))` → `RESULT_OK` + `updated`로 닫힌다. 방 상세가 다시 조회해 바뀐 값을 그리고 `방 편집이 완료되었어요`를 띄운다. 실패는 US3의 6단계와 같다.
+1. 방 상세가 방의 ID를 실어 연다. 진입 판정은 편집이므로 바로 폼을 연다.
+2. `getRoom`이 끝날 때까지 불러오는 중을, 실패하면 안내와 [다시 시도]를 보인다. 폼은 값이 있을 때만 그린다. 예전 규칙의 1자 이름은 열자마자 오류로 보인다(EC-028).
+3. 고친 것이 없으면 버튼이 비활성이다. 고쳐서 누르면 확인창 없이 `updateRoom`을 부르고, 1초가 지나면 폼의 버튼에 스피너가 보인다.
+4. 성공하면 `Finish(Updated(roomId))`를 낸다. 방 상세가 다시 불러오고 완료를 안내한다. 실패는 US3과 같고 문구만 다르다.
+5. 친구 초대에서 뒤로 온 경우는 제목과 버튼이 같고 상단에 [건너뛰기]가 있다. 고친 것이 없어도 버튼이 활성이며, 누르면 요청 없이 `Finish(Updated(roomId))`를 낸다.
 
-**US5. 폼에서 빠져나가기 (건너뛰기·뒤로가기)**
+**US5. 나가기**
 
-1. 온보딩이 아닌 진입에서 상단 뒤로가기나 OS 뒤로 제스처가 오면 `BackClicked`가 들어온다. 모달이 떠 있으면 `RoomFormRoute`의 `BackHandler`가 먼저 `DialogDismissed`로 바꾼다.
-2. `needsExitConfirm`이 거짓이면(생성은 세 입력이 모두 비었고, 편집은 진입 시점과 같다) `RoomFormViewModel`이 곧바로 `Finish(Cancelled)`를 낸다. `RoomFormActivity`가 `RESULT_CANCELED`로 닫고 입력은 버려진다.
-3. 참이면 모드에 맞춰 `ExitCreate`(`공동방 만들기 화면에서 나가시겠어요?`) 또는 `ExitEdit`(`공동방 편집 화면에서 나가시겠어요?`)를 띄운다. [나가기]는 `ExitConfirmed`로 2단계와 같이 끝나고, [취소]·바깥 탭·뒤로가기는 모달만 닫는다. 고쳤다가 되돌린 편집 폼은 `initial == values`라 모달 없이 나간다.
-4. 온보딩 진입에서는 `RoomFormScreen`이 뒤로가기를 그리지 않고 [건너뛰기]를 그린다. `BackHandler`는 OS 뒤로 제스처를 삼킨다. [건너뛰기]는 `SkipClicked` → `Finish(Skipped)` → `RESULT_OK` + `skipped`로 닫히고, 온보딩이 튜토리얼 스텝으로 넘어간다.
+1. `BackClicked`가 확인창 닫기, 온보딩의 백그라운드 전환, 이탈 확인창, 바로 닫기를 이 순서로 판정한다([R-047](./research.md)).
+2. [나가기]와 바로 닫기는 `Finish(Cancelled)`다. 입력은 ViewModel과 함께 사라진다.
+3. 온보딩에서 앱을 백그라운드로 보내도 Activity는 남아 있어 돌아오면 폼이 그대로다. 앱을 껐다 켜면 남긴 값이 없으므로 처음 상태로 열린다.
+4. [건너뛰기]는 확인창 없이 `Finish(Skipped)`다.
+
+**US6. 비회원의 만들기**
+
+1. `RoomFormEntryViewModel`이 비회원임을 확인하고 `OpenLogin`을 낸다. 폼은 그리지 않아 연 화면 위에 시트만 보인다.
+2. 로그인하면 `LoggedIn`으로 폼을 열고 로그인 안내를 띄운다. 이미 공동방이 있는 계정이어도 폼을 연다(EC-030).
+3. 닫으면 `RESULT_CANCELED`로 끝난다. 연 화면은 처음부터 같은 Activity이므로 만든 뒤의 도착지도 회원일 때와 같다(TS-057).
 
 ## 인터페이스 계약
 
 | 출처 | 조회 시점 | 문서 | 쓴 오퍼레이션 |
 |---|---|---|---|
-| gguk (`https://api.gguk.org/api-docs-json`) | 2026-11-22T09:05:48.650Z(목록) · 2026-11-22T09:05:53.364Z(펼침) | 꾹(GGUK) API 1.0.0 | `POST /api/v1/rooms` RH_createRoom · `PATCH /api/v1/rooms/{roomId}` RH_updateRoom · `GET /api/v1/rooms/{roomId}` RH_getRoomDetail |
+| gguk (`https://api.gguk.org/api-docs-json`) | 2026-12-30T08:21:34.998Z | 꾹(GGUK) API 1.0.0 | `POST /api/v1/rooms` W4_createRoom · `GET /api/v1/rooms/{roomId}` W4_getRoomDetail · `PATCH /api/v1/rooms/{roomId}` W4_updateRoom |
 
-계약의 본문은 `contracts/`에 있다. 서버 엔드포인트는 [room-api.md](./contracts/room-api.md), 도메인 표면은 [room-repository.md](./contracts/room-repository.md), 화면 전환은 [room-form-launcher.md](./contracts/room-form-launcher.md), 화면의 상태와 이벤트는 [room-form-ui.md](./contracts/room-form-ui.md), 디자인 시스템 표면은 [design-system-additions.md](./contracts/design-system-additions.md)가 다룬다.
+spec과 어긋나는 API는 없다. 서버가 검사하지 않는 길이 상한은 [room-api.md](./contracts/room-api.md) §2에 적었다.
+
+| 계약 | 다루는 것 |
+|---|---|
+| [room-form-launcher.md](./contracts/room-form-launcher.md) | 폼을 여는 인자, 결과, 여는 쪽이 할 일 |
+| [room-form-ui.md](./contracts/room-form-ui.md) | 진입 판정, 폼의 이벤트와 부수 효과, 화면 구성, 스낵바 |
+| [room-repository.md](./contracts/room-repository.md) | 저장소와 두 판정 UseCase |
+| [room-api.md](./contracts/room-api.md) | 서버 엔드포인트와 색 식별자 |
+| [design-system-additions.md](./contracts/design-system-additions.md) | 디자인 시스템에 더하는 파라미터 |
+| [common-modules.md](./contracts/common-modules.md) | 확인창, 스낵바, 글자 수 |
 
 ## 부속 산출물
 
