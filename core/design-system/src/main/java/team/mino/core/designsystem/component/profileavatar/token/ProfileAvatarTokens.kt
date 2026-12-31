@@ -23,4 +23,8 @@ internal object ProfileAvatarTokens {
     val BorderColor = ColorAccessKeyToken.LineNormalAlternative
     val GridBorderWidth = 1.25.dp
     val ThumbnailBorderWidth = 5.dp
+
+    /** 고른 아바타의 바깥을 두르는 선택 테두리. [BorderColor] 테두리를 대신하지 않고 함께 그린다. */
+    val SelectedBorderColor = ColorAccessKeyToken.StaticBlack
+    val SelectedBorderWidth = 3.dp
 }
