@@ -66,7 +66,7 @@ sealed interface InvitationAcceptance {
 | 부르는 쪽 | `Joined` | `Unavailable` |
 |---|---|---|
 | 스플래시 | `markCompleted()` → `forget()` → 그 방 상세 | `markCompleted()` → 초대 코드를 실어 홈. 초대는 메인이 안내할 때 지운다 |
-| 온보딩 | `setInvitedRoomId()` → `forget()` → 튜토리얼. 완료는 튜토리얼을 마칠 때 적는다 | `onboarding-flow`의 계약이 정한다 |
+| 온보딩 | [`onboarding-flow`의 계약](../../onboarding-flow/contracts/onboarding-flow-ui.md) §2가 정한다 | 같다 |
 
 ## 3. 온보딩 기록에 더하는 것
 
@@ -80,4 +80,4 @@ sealed interface InvitationAcceptance {
 - 프로필 설정에서 로그인해 세션이 바뀌었고 그 계정에 프로필이 없다고 확인되면 `setCurrentStep(PROFILE)`을 다시 부른다. 확인하기 전에 적으면 프로필이 있는 계정에 온보딩이 다시 열릴 수 있다.
 - 프로필을 저장한 직후, 참여나 다음 화면보다 먼저 다음 단계를 기록한다.
 - 열렸을 때 기록이 `PROFILE`인데 프로필이 이미 있으면 다음 단계로 넘긴다.
-- 열렸을 때 프로필이 있는 회원에게 기억한 초대가 있으면 먼저 참여하고 튜토리얼로 이어 간다.
+- 열렸을 때 프로필이 있는 회원에게 기억한 초대가 있으면 먼저 참여하고 튜토리얼로 이어 간다. 스플래시가 초대 링크로 열었다고 알렸고 참여에 성공했을 때만 튜토리얼 없이 그 방 상세를 연다([R-036](../research.md)).
