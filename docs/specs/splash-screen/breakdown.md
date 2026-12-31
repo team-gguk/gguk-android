@@ -1,8 +1,8 @@
 ---
-version: 2.4.0
+version: 2.5.0
 status: created
 based_on:
-  blueprint: { version: 3.0.1 }
+  blueprint: { version: 3.1.0 }
 created: 2026-11-22
 updated: 2026-12-31
 ---
@@ -52,9 +52,10 @@ updated: 2026-12-31
 - [ ] T057 [P] [until:T059] `PendingInvitationRepositoryImplTest`를 쓴다. 마지막 것만 기억하고, `forget`은 같은 코드일 때만 지운다(TS-032). 계약은 [invitation-acceptance.md](contracts/invitation-acceptance.md) §1 `core/data/src/test/java/team/mino/core/data/repository/PendingInvitationRepositoryImplTest.kt`
 - [ ] T058 [P] `PendingInvitationRepository` 인터페이스를 만든다. 계약은 [invitation-acceptance.md](contracts/invitation-acceptance.md) §1 `core/domain/src/main/kotlin/team/mino/core/domain/repository/PendingInvitationRepository.kt`
 - [ ] T059 `PendingInvitationRepository`의 구현과 바인딩을 만든다(T058에 의존). 키는 [data-model.md](data-model.md) §4 `core/data/src/main/java/team/mino/core/data/datasource/PendingInvitationLocalDataSource.kt` `core/data/src/main/java/team/mino/core/data/datasource/PendingInvitationLocalDataSourceImpl.kt` `core/data/src/main/java/team/mino/core/data/datasource/di/PendingInvitationDataSourceModule.kt` `core/data/src/main/java/team/mino/core/data/repository/PendingInvitationRepositoryImpl.kt` `core/data/src/main/java/team/mino/core/data/repository/di/PendingInvitationRepositoryModule.kt`
-- [ ] T060 [P] [until:T062] `AcceptInvitationUseCaseTest`를 쓴다. 상태 코드별 결과와 일시적 실패를 그대로 던지는 것을 본다(TS-028·TS-029·TS-036·EC-009). 분류는 [invitation-acceptance.md](contracts/invitation-acceptance.md) §2 `core/domain/src/test/kotlin/team/mino/core/domain/usecase/AcceptInvitationUseCaseTest.kt`
+- [ ] T073 `:core:domain`에 `:core:error-handling` 의존을 `implementation`으로 더한다. T060과 T062, US1의 T042가 쓴다. 이유는 [R-040](research.md) `core/domain/build.gradle.kts`
+- [ ] T060 [until:T062] `AcceptInvitationUseCaseTest`를 쓴다. 상태 코드별 결과와 일시적 실패를 그대로 던지는 것을 본다(TS-028·TS-029·TS-036·EC-009). T073에 의존한다. 분류는 [invitation-acceptance.md](contracts/invitation-acceptance.md) §2 `core/domain/src/test/kotlin/team/mino/core/domain/usecase/AcceptInvitationUseCaseTest.kt`
 - [ ] T061 [P] `InvitationAcceptance`를 만든다. 정의는 [invitation-acceptance.md](contracts/invitation-acceptance.md) §2 `core/domain/src/main/kotlin/team/mino/core/domain/model/InvitationAcceptance.kt`
-- [ ] T062 `AcceptInvitationUseCase`를 만든다(T061에 의존). 있는 `JoinRoomByInviteCodeUseCase`를 쓴다. 온보딩 기록과 기억한 초대는 바꾸지 않는다. 규칙은 [invitation-acceptance.md](contracts/invitation-acceptance.md) §2(FR-018·FR-019·FR-020) `core/domain/src/main/kotlin/team/mino/core/domain/usecase/AcceptInvitationUseCase.kt`
+- [ ] T062 `AcceptInvitationUseCase`를 만든다(T061·T073에 의존). 있는 `JoinRoomByInviteCodeUseCase`를 쓴다. 온보딩 기록과 기억한 초대는 바꾸지 않는다. 규칙은 [invitation-acceptance.md](contracts/invitation-acceptance.md) §2(FR-018·FR-019·FR-020) `core/domain/src/main/kotlin/team/mino/core/domain/usecase/AcceptInvitationUseCase.kt`
 
 ---
 
@@ -75,7 +76,7 @@ updated: 2026-12-31
 - [ ] T048 [US1] 메인이 받은 탭에서 시작하고, 탭이 바뀔 때마다 저장한다(T046·T047에 의존). 시작 탭의 우선순위는 [main-entry.md](contracts/main-entry.md)(FR-004·EC-001) `feature/main/src/main/java/team/mino/feature/main/MainActivity.kt` `feature/main/src/main/java/team/mino/feature/main/MainShell.kt`
 - [ ] T036 [US1] `SplashEntry`를 `Login(hasInvite)`, `Onboarding(fromInviteLink)`, `Main`으로 다시 정의하고 `InvitedRoom`을 없앤다. US1의 T042와 US3의 T064가 쓴다. 뜻은 [data-model.md](data-model.md) §1 `core/domain/src/main/kotlin/team/mino/core/domain/model/SplashEntry.kt`
 - [ ] T040 [P] [US1] [until:T042] `ResolveSplashEntryUseCaseTest`를 [splash-entry-decision.md](contracts/splash-entry-decision.md) §1의 1·3·4·6번 줄, §2의 순서, §3의 실패에 맞춰 다시 쓴다. 멈춘 온보딩은 지금 세션의 `PROFILE` 기록과 `sessionId`가 없는 `PROFILE` 기록을 나눠 본다. 세션을 만드는 함수를 부르지 않는 것도 본다(TS-017·TS-002·TS-003-1·TS-003-2·TS-019·TS-020·TS-021) `core/domain/src/test/kotlin/team/mino/core/domain/usecase/ResolveSplashEntryUseCaseTest.kt`
-- [ ] T042 [US1] `ResolveSplashEntryUseCase`를 다시 만든다(T036·T037에 의존). 세션 상태, 이어받기, 프로필, 온보딩 기록으로 정한다. 초대에 걸린 줄은 T064다. 멈춘 온보딩의 조건은 [data-model.md](data-model.md) §2, 규칙은 [splash-entry-decision.md](contracts/splash-entry-decision.md)(FR-003·FR-004·FR-010·FR-012~FR-015) `core/domain/src/main/kotlin/team/mino/core/domain/usecase/ResolveSplashEntryUseCase.kt`
+- [ ] T042 [US1] `ResolveSplashEntryUseCase`를 다시 만든다(T036·T037·T073에 의존). 세션 상태, 이어받기, 프로필, 온보딩 기록으로 정한다. 초대에 걸린 줄은 T064다. 멈춘 온보딩의 조건은 [data-model.md](data-model.md) §2, 규칙은 [splash-entry-decision.md](contracts/splash-entry-decision.md)(FR-003·FR-004·FR-010·FR-012~FR-015) `core/domain/src/main/kotlin/team/mino/core/domain/usecase/ResolveSplashEntryUseCase.kt`
 - [ ] T049 [US1] [until:T050] `SplashViewModelTest`를 다시 쓴다. 13초 임계와 자동 참여의 테스트를 없애고, 3초 전에는 전환하지 않음, 3초 안에 정해지면 스피너가 없음, 3초에 답이 없으면 마친 기록으로 메인, 로그인에서 돌아오면 다시 판정하고 홈으로, 마지막 탭 전달을 본다(TS-001·TS-003·TS-006·TS-016·TS-018) `feature/splash/src/test/java/team/mino/feature/splash/main/vm/SplashViewModelTest.kt`
 - [ ] T050 [US1] 스플래시의 정상 경로를 새 판정으로 바꾼다(T042·T043·T046·T047에 의존). 상태, 인텐트, 사이드 이펙트는 [data-model.md](data-model.md) §3에서 초대를 뺀 부분이고 전환은 [splash-ui.md](contracts/splash-ui.md) §4다. 13초 임계와 실패를 삼키던 자동 참여를 없앤다. 사이드 이펙트가 바뀌어 Route부터 Activity까지 함께 고쳐야 빌드된다. 푸시와 `SessionGuard`의 표면은 그대로 둔다. 로그인 화면이나 온보딩으로 보낼 때 푸시 도착지를 버리고 `MainEntryGate`를 닫는 동작은 PR #373에 있다. 이미 들어와 있으면 남기고, 아니면 합칠 때 넣는다([R-038](research.md))([blueprint.md](blueprint.md))(FR-001~FR-004·FR-011~FR-013·UX-002) `feature/splash/src/main/java/team/mino/feature/splash/main/vm/` `feature/splash/src/main/java/team/mino/feature/splash/main/screen/SplashRoute.kt` `feature/splash/src/main/java/team/mino/feature/splash/SplashNavHost.kt` `feature/splash/src/main/java/team/mino/feature/splash/SplashShell.kt` `feature/splash/src/main/java/team/mino/feature/splash/SplashActivity.kt`
 - [ ] T051 [US1] 진입 판정표를 바꾸는 ADR을 쓰고 ADR 2026-08-29와의 관계, 인덱스를 함께 고친다. 소유권과 `isRegistered()`를 먼저 부르는 순서는 유지하되, 순서의 근거에서 없어진 등록·수정 분기를 빼고 프로필 캐시를 비우는 것만 남긴다. 판정표와 두 기록의 정의를 두는 문서도 하나로 정한다. 근거는 [R-023, R-032](research.md) `docs/adr/`

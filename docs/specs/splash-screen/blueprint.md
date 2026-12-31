@@ -1,5 +1,5 @@
 ---
-version: 3.0.1
+version: 3.1.0
 status: created
 based_on:
   spec: { version: 2.1.0 }
@@ -33,7 +33,7 @@ updated: 2026-12-31
 | 원칙 | 판정 | 근거 |
 |---|---|---|
 | [P-001] 단일 출처 문서화(SSOT) | 지킴 | 세션, 로그인, 온보딩, 푸시의 규칙은 각 문서를 링크로 가리킨다. 도착지의 표는 [splash-entry-decision.md](./contracts/splash-entry-decision.md)에만 둔다 |
-| [P-002] 레이어 경계와 의존 방향 | 지킴 | `:feature:splash`는 다른 feature를 의존하지 않고 `:core:navigation`의 계약으로 연다. 새 인터페이스는 `:core:domain`, 구현과 바인딩은 `:core:data`에 둔다. 탭 이름의 뜻은 `:feature:main` 밖으로 나오지 않는다 |
+| [P-002] 레이어 경계와 의존 방향 | 지킴 | `:feature:splash`는 다른 feature를 의존하지 않고 `:core:navigation`의 계약으로 연다. 새 인터페이스는 `:core:domain`, 구현과 바인딩은 `:core:data`에 둔다. 탭 이름의 뜻은 `:feature:main` 밖으로 나오지 않는다. `:core:domain`이 `:core:error-handling`에 의존하게 되지만 둘 다 Kotlin JVM이고 역방향 의존이 생기지 않는다([R-040](./research.md)) |
 | [P-003] 결정과 실패는 기록으로 남는다 | 지킴 | 뒤집힌 결정은 [research.md](./research.md)에 취소선으로 남겼다. [ADR 2026-08-29](../../adr/2026-08-29-onboarding-entry-decision-owned-by-onboarding.md)의 판정표를 바꾸는 새 ADR은 구현과 같은 변경에 넣는다([R-023](./research.md)) |
 | [P-004] 명세가 구현에 선행한다 | 지킴 | 구성 요소마다 spec의 요구사항이 붙어 있다. 서버 계약은 OpenAPI 조회로 확인했다 |
 | [P-005] 컨벤션은 권고가 아니라 게이트 | 지킴 | 예상한 실패는 `MinoDomainException`으로 소비하고 `errorCode`를 도메인으로 올리지 않는다. 화면이 자체 토스트를 그리던 [ADR 2026-08-24](../../adr/2026-08-24-snackbar-host-owned-by-mino-scaffold.md) 위반을 없앤다([R-027](./research.md), [R-037](./research.md)) |
@@ -41,6 +41,8 @@ updated: 2026-12-31
 ## 구조
 
 ```text
+core/domain/build.gradle.kts                        # :core:error-handling 의존 추가
+
 core/domain/src/main/kotlin/team/mino/core/domain/
 ├── model/SplashEntry.kt                            # 다시 정의
 ├── model/InvitationAcceptance.kt                   # 신규
@@ -73,7 +75,7 @@ feature/splash/src/main/java/team/mino/feature/splash/
 feature/main/src/main/java/team/mino/feature/main/MainActivity.kt · MainShell.kt
 ```
 
-**구조 결정**: 스플래시는 앱의 LAUNCHER이자 초대 링크를 받는 진입형 feature다([R-001](./research.md), [feature-module.md](../../architecture/feature-module.md)). 도착지의 규칙은 Android 없이 테스트할 수 있게 `:core:domain`에 둔다. `:feature:main`은 시작 탭과 확인창만 고친다. `:core:common:ui`는 고치지 않는다.
+**구조 결정**: 스플래시는 앱의 LAUNCHER이자 초대 링크를 받는 진입형 feature다([R-001](./research.md), [feature-module.md](../../architecture/feature-module.md)). 도착지의 규칙은 Android 없이 테스트할 수 있게 `:core:domain`에 둔다. 도착지 판정과 초대 참여가 실패의 종류를 갈라야 하므로 `:core:domain`이 `:core:error-handling`에 의존한다([R-040](./research.md)). 온보딩 기록에 세션 ID를 적으려고 `OnboardingProgressRepositoryImpl`이 `SessionRepository`를 주입받는다([R-041](./research.md)). `:feature:main`은 시작 탭과 확인창만 고친다. `:core:common:ui`는 고치지 않는다.
 
 ## 설계
 

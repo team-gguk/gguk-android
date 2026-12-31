@@ -575,3 +575,19 @@ while (true) {
 - **검토한 대안**:
   - **이 feature를 한 번에 넣는다**: `onboarding-flow`가 스플래시 전체를 기다린다 — 기각.
 - **결정한 날**: 2026-12-31
+
+## R-040 `:core:domain`이 `:core:error-handling`에 의존한다
+
+- **결정**: `AcceptInvitationUseCase`와 `ResolveSplashEntryUseCase`가 `MinoDomainException`을 골라 잡을 수 있게 `:core:domain`에 의존을 더한다. 근거와 2026-12-29 ADR의 판단이 달라진 이유는 [ADR 2026-12-31](../../adr/2026-12-31-domain-depends-on-error-handling.md)이 갖는다.
+- **근거**: 두 계약이 실패의 종류에 따라 결과를 다르게 정한다. 기반을 구현하다가 이 의존이 설계에서 빠진 것이 드러났다.
+- **검토한 대안**: 위 ADR의 「고려한 대안」에 있다.
+- **결정한 날**: 2026-12-31
+
+## R-041 온보딩 기록의 세션 ID는 `SessionRepository`에서 읽는다
+
+- **결정**: `OnboardingProgressRepositoryImpl`이 `SessionRepository`를 주입받아 `currentState()`를 읽는다. `RepositoryImpl`은 DataSource만 주입받는다는 규칙의 예외로 [core/data README](../../../core/data/README.md) §6에 적는다.
+- **근거**: 세션 ID는 `OnboardingProgressRepository`의 시그니처를 바꾸지 않고 적어야 한다. 부르는 쪽마다 넘기게 하면 하나만 빠뜨려도 기록이 로그인 도입 전의 것으로 읽힌다. `SessionRepository`는 토큰을 드러내지 않는 표면이다.
+- **검토한 대안**:
+  - **`SessionManager`를 주입받는다**: 토큰을 다루는 표면까지 온보딩 기록에 열린다 — 기각.
+  - **부르는 쪽이 세션 ID를 넘긴다**: 인터페이스가 바뀌고 온보딩과 로그인의 호출부를 모두 고쳐야 한다 — 기각.
+- **결정한 날**: 2026-12-31
