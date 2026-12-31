@@ -8,6 +8,8 @@ android {
 }
 
 dependencies {
+    implementation(project(":core:common:kotlin"))
+
     implementation(libs.coil.compose)
     implementation(libs.kotlinx.collections.immutable)
 
