@@ -136,6 +136,7 @@ flowchart TD
     ui[":core:common:ui"]
     android[":core:common:android"]
     kotlin[":core:common:kotlin"]
+    error[":core:error-handling"]
 
     app --> x
     app --> main
@@ -161,6 +162,10 @@ flowchart TD
     ui --> design
     ui --> android
     domain --> kotlin
+    domain --> error
+    data --> error
+    android --> error
+    ui --> error
     android --> kotlin
 ```
 

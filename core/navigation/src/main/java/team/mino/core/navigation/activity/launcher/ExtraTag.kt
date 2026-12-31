@@ -40,8 +40,20 @@ const val EXTRA_ROOM_FORM_RESULT_ROOM_ID = "room_form_result_room_id"
 /** 초대 딥링크(SYS-010)로 참여까지 끝난 방으로 바로 들어가야 할 때. */
 const val EXTRA_MAIN_ROOM_ID = "main_room_id"
 
+/** 앱을 끄기 전에 보던 탭(`String`). 없거나 모르는 값이면 홈에서 시작한다. */
+const val EXTRA_MAIN_START_TAB = "main_start_tab"
+
+/**
+ * 참여할 수 없는 초대의 코드(`String`). 실려 있으면 홈 위에 참여할 수 없다는 안내를 띄우고 그 초대를 지운다.
+ * 지울 코드가 없으면 빈 문자열을 싣고, 그때는 안내만 띄운다.
+ */
+const val EXTRA_MAIN_UNAVAILABLE_INVITE_CODE = "main_unavailable_invite_code"
+
 /** 온보딩의 프로필 저장이 끝나는 시점에 이 코드로 자동 참여해야 할 때. */
 const val EXTRA_ONBOARDING_INVITE_CODE = "onboarding_invite_code"
+
+/** 온보딩을 멈춘 회원이 초대 링크로 들어왔는지(`Boolean`, 기본 `false`). */
+const val EXTRA_ONBOARDING_FROM_INVITE_LINK = "onboarding_from_invite_link"
 
 // EXTRA_ROOM_FORM_RESULT_OUTCOME에 실리는 값. 폼과 호출자가 같은 문자열을 보도록 계약 자리에서 공유한다.
 const val ROOM_FORM_OUTCOME_CREATED = "created"

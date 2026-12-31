@@ -1,79 +1,60 @@
-# 계약: 앱 진입 판정 (`ResolveSplashEntryUseCase`)
+# 계약: 도착지 판정
 
-**소유 모듈**: `:core:domain` (`usecase/`)
-
-**대응 요구사항**: FR-002, FR-003, FR-004, SC-002
-
-**판정 기준의 소유자**: 이 문서가 **아니다.** `docs/specs/onboarding-flow`(FR-021·FR-022)가 조건을 정하고 이 계약은 그것을 실행 가능한 형태로 옮긴다 — 소유권 규칙은 [ADR 2026-08-29 앱 진입 화면 판정](../../../adr/2026-08-29-onboarding-entry-decision-owned-by-onboarding.md)이 갖는다.
-
-> **plan 4.0.0에서 신설된 문서다.** 3.0.2까지 이 판정은 근거가 하나뿐이라 [data-model.md §1.2](../data-model.md)의 표 한 줄로 충분했다. 근거가 둘로 늘고 **호출 순서 제약**과 **교차 스펙 소유권**이 붙으면서 계약으로 세운다.
-
----
-
-## 1. 인터페이스
+`:core:domain`이 갖는다. 어떤 경우에 온보딩을 여는지는 `onboarding-flow` spec이 정하고, 여기서는 그 기준을 판정표로 옮긴다([ADR 2026-08-29](../../../adr/2026-08-29-onboarding-entry-decision-owned-by-onboarding.md)). 타입의 필드는 [data-model.md](../data-model.md) §1이 정한다. 판정표는 이 문서에만 두고, `onboarding-flow`의 계약은 이 문서를 링크로 가리킨다.
 
 ```kotlin
-class ResolveSplashEntryUseCase @Inject constructor(
-    private val profileRegistrationRepository: ProfileRegistrationRepository,
-    private val onboardingProgressRepository: OnboardingProgressRepository,
-) {
-    suspend operator fun invoke(): SplashEntry
+class ResolveSplashEntryUseCase {
+    suspend operator fun invoke(isInviteLinkEntry: Boolean): SplashEntry
+}
+
+class ResolveLocalSplashEntryUseCase {
+    suspend operator fun invoke(isInviteLinkEntry: Boolean): SplashEntry.Main?
 }
 ```
 
-| 주입 | 계약 소유 | 조회 성격 |
-|---|---|---|
-| `ProfileRegistrationRepository` | **이 스펙** — [profile-registration.md](profile-registration.md) | 서버 (`GET /api/v1/users/me`) |
-| `OnboardingProgressRepository` | `docs/specs/onboarding-flow` — [contracts/onboarding-progress.md](../../onboarding-flow/contracts/onboarding-progress.md) | 이 설치의 로컬 저장소 |
+`isInviteLinkEntry`는 이번 실행이 초대 링크로 시작됐고 아직 로그인 화면을 거치지 않았을 때만 `true`다.
 
-- **세션을 확보하지 않는다.** 순서는 호출자(`SplashViewModel`)가 보장한다 — [research.md R-012](../research.md).
-- **`:feature:onboarding`을 의존하지 않는다.** 읽는 것은 `:core:domain`의 인터페이스이며 모듈 경계가 그대로다(헌법 원칙 II).
+## 1. 판정표
 
-## 2. 판정 규칙
+위에서부터 처음 맞는 줄을 쓴다. "멈춘 온보딩"과 "마친 기록"의 뜻은 [data-model.md](../data-model.md) §2가 정한다.
 
-| # | `isRegistered()` | `getProgress().isCompleted` | 반환 | 대응 |
+| # | 조건 | 결과 | 함께 하는 일 | 근거 |
 |---|---|---|---|---|
-| 1 | `false` | — | `SplashEntry.Onboarding` | FR-003 / TS-002 |
-| 2 | `true` | `false` | `SplashEntry.Onboarding` | **FR-003 / TS-003-1** |
-| 3 | `true` | `true` | `SplashEntry.Main` | FR-004 / TS-003 |
+| 1 | 세션이 `None` | `Login(hasInvite = 기억한 초대가 있다)` | | FR-012 · FR-014 · FR-016 |
+| 2 | 비회원, 초대 링크로 들어옴 | `Login(hasInvite = true)` | | FR-016 |
+| 3 | 프로필이 없다 | `Onboarding(fromInviteLink = false)` | 온보딩 기록을 `reset()`한다. 기억한 초대는 둔다 | FR-003 · FR-017 |
+| 4 | 멈춘 온보딩이 있다 | `Onboarding(fromInviteLink = 회원이고 초대 링크로 들어옴)` | | FR-013 · FR-022 · EC-010 · EC-011 |
+| 5 | 회원, 기억한 초대가 있다 | `JoinInvitation(code)` | | FR-018 · FR-021 |
+| 6 | 그 밖 | `Main` | `markCompleted()`. 비회원이면 기억한 초대를 지운다 | FR-004 · EC-013 |
 
-**둘 중 하나라도 없으면 온보딩이다.** 프로필 저장은 온보딩 네 스텝 중 첫 스텝일 뿐이므로, 그것만으로 완료를 판정하면 중단한 사용자가 메인 탭으로 밀려나 남은 스텝을 영영 보지 못한다(SC-002).
+초대 링크는 판정하기 전에 저장하므로 링크로 들어온 회원도 5번에 걸린다. 4번에서는 스플래시가 참여하지 않고 온보딩이 참여한다. 참여하지 못했을 때 튜토리얼로 이어 가야 하기 때문이다([R-036](../research.md)).
 
-**어느 스텝부터 여는지는 이 계약이 정하지 않는다.** 재개 지점 판정은 온보딩의 몫이며(그 spec FR-023), 그래서 `SplashEntry.Onboarding`을 더 가르지 않는다 — [research.md R-018](../research.md).
+6번의 두 가지 일은 `onboarding-flow` spec FR-024(홈에 도착하면 마친 것으로 기록)와 FR-030(비회원으로 홈에 도착하면 초대를 지움)에서 온다.
 
-## 3. 호출 순서 — 계약의 일부다
+## 2. 순서
 
-**`isRegistered()`를 먼저 호출한다.**
+1. `SessionRepository.currentState()`를 읽는다. `LegacyPending`이면 `resumeLegacySession()`을 부르고 다시 읽는다. 이어받기가 끝나기 전에는 아래로 가지 않는다(FR-015).
+2. 1번과 2번 줄은 서버에 묻지 않고 정한다.
+3. `ProfileRegistrationRepository.isRegistered()`를 온보딩 기록에 따른 분기보다 먼저 부른다. 이유는 위 ADR §결정 3항이 갖는다.
+4. 3번 줄부터 판정한다.
 
-그 판정이 미등록일 때 **프로필 로컬 캐시를 비우는 부수 효과**를 갖고(→ [`ProfileRegistrationRepository`](../../../../core/domain/src/main/kotlin/team/mino/core/domain/repository/ProfileRegistrationRepository.kt) 문서 주석), `:feature:profile`의 등록/수정 분기가 그 보장에 기댄다(`ProfileEntryPoint.needsRefresh`).
-
-**이 제약은 타입에 드러나지 않는다.** `isRegistered(): Boolean`은 순수 조회로 읽히므로, 완료 표시를 먼저 읽고 단축 평가로 이 호출을 건너뛰는 최적화가 **컴파일도 이 UseCase의 테스트도 통과한다.** 깨지는 것은 프로필 화면의 저장 경로이고, 증상은 저장이 `PATCH`로 나가 서버가 거절하는 것으로 나타난다. 근거와 구속력은 [ADR 2026-08-29](../../../adr/2026-08-29-onboarding-entry-decision-owned-by-onboarding.md) §결정 3항이 소유한다.
-
-**규칙 #1에서는 온보딩 진행 상태를 지운다(`reset()`).** 프로필을 저장해야 다음 스텝으로 넘어가므로, 프로필이 없는데 남아 있는 진행 상태는 이 기기를 쓰던 다른 계정의 것이다. 지우지 않으면 온보딩이 이전 계정의 스텝에서 이어져 프로필 설정을 건너뛴다. 완료 표시는 읽지 않는다.
-
-## 4. 실패
+## 3. 실패
 
 | 상황 | 동작 | 근거 |
 |---|---|---|
-| `isRegistered()`가 `MinoDomainException`을 던짐 | 그대로 전파한다. `Onboarding`으로 뭉개지 않는다 | EC-004 · SC-002 |
-| `getProgress()`가 예외를 던짐 | 그대로 전파한다 | 〃 |
+| 이어받기나 프로필 조회가 도메인 예외로 실패했다 | 세션 상태를 다시 읽는다. `None`이면 `Login`이다 | FR-014 · TS-020 |
+| 프로필 조회가 실패했고 세션은 남아 있으며 마친 기록이 있다 | 프로필이 있는 것으로 보고 4번 줄부터 판정한다 | FR-011 · TS-029 |
+| 그 밖 | 받은 예외를 그대로 던진다. 프로필이 없는 것으로 바꾸지 않는다 | FR-010 · EC-004 |
 
-- **어느 근거의 실패도 `SplashEntry`를 만들지 않는다.** 실패는 반환값이 아니라 예외이며, 소비는 `SplashViewModel`의 `runCatchingDomain`이 한다([research.md R-016](../research.md)).
-- **이 성질이 오프라인 재실행을 막는다.** `isRegistered()`가 서버 조회라 오프라인에서는 반드시 실패하고, 실패가 `SplashEntry`를 만들지 않으므로 화면이 재시도 루프에 머문다. spec 5.0.0 `§5 TBD-5`가 이 결과를 승인했다 — **실패를 `Main`으로 뭉개는 폴백을 넣지 않는다**([research.md R-020](../research.md)).
-- 로컬 저장 읽기 실패는 `MinoDomainException`으로 매핑되지 않는 **버그**이므로 CEH로 간다 — 온보딩 계약이 그렇게 정했다([contracts/onboarding-progress.md §1](../../onboarding-flow/contracts/onboarding-progress.md)). 재시도 루프가 그 실패에도 끊기지 않아야 한다는 요구는 [research.md R-013](../research.md)이 이미 든다.
+- 세션을 만드는 함수를 부르지 않는다(SC-007).
+- 몇 번을 다시 불러도 안전하다. 초대에 참여하지 않는다.
 
-## 5. 이 계약의 구현 소유
+## 4. 서버의 답 없이 정하는 도착지
 
-**설계는 이 계획이, 코드 변경은 온보딩 작업이 갖는다** — [research.md R-019](../research.md).
+`ResolveLocalSplashEntryUseCase`는 로컬 값만 읽는다. 아래가 모두 맞으면 `Main`, 아니면 `null`이다. 최소 노출이 끝났는데 §1의 판정이 끝나지 않았을 때만 쓴다.
 
-`OnboardingProgressRepository`가 온보딩 작업에서 처음 생기므로, 두 변경을 나누면 이 파일이 존재하지 않는 타입을 참조해 빌드가 깨진다. `docs/specs/onboarding-flow` plan 2.0.1이 이 변경을 자기 범위에 올려 두었다.
+- 세션이 `Active`이고 마친 기록이 있다.
+- 초대 링크로 들어온 실행이 아니다.
+- 회원이면 기억한 초대가 없다.
 
-## 6. 이 계약이 지켜지는지 보는 법
-
-| 확인 | 방법 |
-|---|---|
-| 판정이 두 근거를 본다 | `ResolveSplashEntryUseCase`가 Repository 둘을 주입받는다 |
-| 순서가 지켜진다 | 함수 본문에서 `isRegistered()` 호출이 `getProgress()`보다 앞선다 |
-| 스텝 판정이 새어 들어오지 않았다 | `SplashEntry`의 리프가 둘이고 `OnboardingStep`을 참조하지 않는다 |
-| 모듈 경계가 그대로다 | `feature/splash/build.gradle.kts`에 `:feature:onboarding`이 없다 |
-| 실패가 뭉개지지 않는다 | 함수 본문에 `try`·`catch`·`runCatching`이 없다 |
+비회원이면 §1의 6번과 같이 기억한 초대를 지운다. 이 정리는 `Main`을 실제로 쓸 때 일어나야 하므로 이 함수가 아니라 호출자가 한다.
