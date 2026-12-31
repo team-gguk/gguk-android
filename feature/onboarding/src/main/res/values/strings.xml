@@ -12,7 +12,11 @@
     <string name="onboarding_tutorial_action_start">꾹 시작하기</string>
     <string name="onboarding_tutorial_step_1_guide">인스타그램 공유 버튼\n찾아서 눌러주기</string>
     <string name="onboarding_tutorial_step_2_guide">공유 대상 버튼\n찾아서 눌러주기</string>
-    <string name="onboarding_tutorial_step_3_guide">앱 목록을 쓸어넘겨\n더보기 버튼 눌러주기</string>
-    <string name="onboarding_tutorial_step_4_guide">앱 목록을 쓸어내려\n꾹 앱 눌러주기</string>
+    <string name="onboarding_tutorial_step_3_guide">앱 목록을 옆으로 넘겨\n더보기 버튼 눌러주기</string>
+    <string name="onboarding_tutorial_step_4_guide">앱 목록을 옆으로 넘겨\n꾹 앱을 눌러주기</string>
     <string name="onboarding_tutorial_step_5_guide">꾹에 공유하기만 하면\n지도에 추가 완료</string>
+    <string name="onboarding_tutorial_step_1_tooltip">공유 버튼을 눌러보세요</string>
+    <string name="onboarding_tutorial_step_2_tooltip">공유 대상 버튼을 눌러주세요</string>
+    <string name="onboarding_tutorial_step_3_tooltip">더보기 버튼을 눌러주세요</string>
+    <string name="onboarding_tutorial_step_4_tooltip">꾹 앱을 찾아 눌러주세요</string>
 </resources>
