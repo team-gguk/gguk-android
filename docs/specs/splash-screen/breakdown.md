@@ -1,8 +1,8 @@
 ---
-version: 2.1.0
+version: 2.2.0
 status: created
 based_on:
-  blueprint: { version: 2.1.0 }
+  blueprint: { version: 2.2.0 }
 created: 2026-11-22
 updated: 2026-12-31
 ---
@@ -71,8 +71,8 @@ updated: 2026-12-31
 - [ ] T047 [P] [US1] `EXTRA_MAIN_START_TAB`을 더한다. 뜻은 [main-entry.md](contracts/main-entry.md) `core/navigation/src/main/java/team/mino/core/navigation/activity/launcher/ExtraTag.kt`
 - [ ] T048 [US1] 메인이 받은 탭에서 시작하고, 탭이 바뀔 때마다 저장한다(T046·T047에 의존). 시작 탭의 우선순위는 [main-entry.md](contracts/main-entry.md)(FR-004·EC-001) `feature/main/src/main/java/team/mino/feature/main/MainActivity.kt` `feature/main/src/main/java/team/mino/feature/main/MainShell.kt`
 - [ ] T049 [US1] [until:T050] `SplashViewModelTest`를 다시 쓴다. 13초 임계와 자동 참여의 테스트를 없애고, 3초 전에는 전환하지 않음, 3초 안에 정해지면 스피너가 없음, 3초에 답이 없으면 마친 기록으로 메인, 로그인에서 돌아오면 다시 판정하고 홈으로, 마지막 탭 전달을 본다(TS-001·TS-003·TS-006·TS-016·TS-018) `feature/splash/src/test/java/team/mino/feature/splash/main/vm/SplashViewModelTest.kt`
-- [ ] T050 [US1] 스플래시의 정상 경로를 새 판정으로 바꾼다(T042·T043·T046·T047에 의존). 상태, 인텐트, 사이드 이펙트는 [data-model.md](data-model.md) §3에서 초대를 뺀 부분이고 전환은 [splash-ui.md](contracts/splash-ui.md) §4다. 13초 임계와 실패를 삼키던 자동 참여를 없앤다. 사이드 이펙트가 바뀌어 Route부터 Activity까지 함께 고쳐야 빌드된다. 푸시와 `SessionGuard`의 표면은 그대로 둔다([blueprint.md](blueprint.md))(FR-001~FR-004·FR-011~FR-013·UX-002) `feature/splash/src/main/java/team/mino/feature/splash/main/vm/` `feature/splash/src/main/java/team/mino/feature/splash/main/screen/SplashRoute.kt` `feature/splash/src/main/java/team/mino/feature/splash/SplashNavHost.kt` `feature/splash/src/main/java/team/mino/feature/splash/SplashShell.kt` `feature/splash/src/main/java/team/mino/feature/splash/SplashActivity.kt`
-- [ ] T051 [US1] 진입 판정표를 바꾸는 ADR을 쓰고 ADR 2026-08-29와의 관계, 인덱스를 함께 고친다. 소유권과 `isRegistered()`를 먼저 부르는 순서는 유지한다. 판정표와 두 기록의 정의를 두는 문서도 하나로 정한다. 근거는 [R-023, R-032](research.md) `docs/adr/`
+- [ ] T050 [US1] 스플래시의 정상 경로를 새 판정으로 바꾼다(T042·T043·T046·T047에 의존). 상태, 인텐트, 사이드 이펙트는 [data-model.md](data-model.md) §3에서 초대를 뺀 부분이고 전환은 [splash-ui.md](contracts/splash-ui.md) §4다. 13초 임계와 실패를 삼키던 자동 참여를 없앤다. 사이드 이펙트가 바뀌어 Route부터 Activity까지 함께 고쳐야 빌드된다. 푸시와 `SessionGuard`의 표면은 그대로 둔다. 로그인 화면이나 온보딩으로 보낼 때 푸시 도착지를 버리고 `MainEntryGate`를 닫는 동작도 남긴다([blueprint.md](blueprint.md))(FR-001~FR-004·FR-011~FR-013·UX-002) `feature/splash/src/main/java/team/mino/feature/splash/main/vm/` `feature/splash/src/main/java/team/mino/feature/splash/main/screen/SplashRoute.kt` `feature/splash/src/main/java/team/mino/feature/splash/SplashNavHost.kt` `feature/splash/src/main/java/team/mino/feature/splash/SplashShell.kt` `feature/splash/src/main/java/team/mino/feature/splash/SplashActivity.kt`
+- [ ] T051 [US1] 진입 판정표를 바꾸는 ADR을 쓰고 ADR 2026-08-29와의 관계, 인덱스를 함께 고친다. 소유권과 `isRegistered()`를 먼저 부르는 순서는 유지하되, 순서의 근거에서 없어진 등록·수정 분기를 빼고 프로필 캐시를 비우는 것만 남긴다. 판정표와 두 기록의 정의를 두는 문서도 하나로 정한다. 근거는 [R-023, R-032](research.md) `docs/adr/`
 
 ---
 
@@ -107,12 +107,12 @@ updated: 2026-12-31
 - [ ] T062 [US3] `AcceptInvitationUseCase`를 만든다(T061에 의존). 있는 `JoinRoomByInviteCodeUseCase`를 쓴다. 온보딩 기록과 기억한 초대는 바꾸지 않는다. 규칙은 [invitation-acceptance.md](contracts/invitation-acceptance.md) §2(FR-018·FR-019·FR-020) `core/domain/src/main/kotlin/team/mino/core/domain/usecase/AcceptInvitationUseCase.kt`
 - [ ] T063 [US3] [until:T064] 두 판정 테스트에 초대를 더한다. [splash-entry-decision.md](contracts/splash-entry-decision.md) §1의 1번 줄의 `hasInvite`와 2·4·6번 줄, 줄의 우선순위, 7번 줄에서 비회원의 초대를 지우는 것, §4의 초대 조건을 본다(TS-023~TS-026·TS-030·TS-031·EC-010·EC-011·EC-013) `core/domain/src/test/kotlin/team/mino/core/domain/usecase/ResolveSplashEntryUseCaseTest.kt` `core/domain/src/test/kotlin/team/mino/core/domain/usecase/ResolveLocalSplashEntryUseCaseTest.kt`
 - [ ] T064 [US3] `SplashEntry.JoinInvitation`을 더하고 두 판정에 초대를 넣는다(T042·T043·T058에 의존). `isInviteLinkEntry` 인자가 생긴다. 규칙은 [splash-entry-decision.md](contracts/splash-entry-decision.md)(FR-016·FR-017·FR-018·FR-021) `core/domain/src/main/kotlin/team/mino/core/domain/model/SplashEntry.kt` `core/domain/src/main/kotlin/team/mino/core/domain/usecase/ResolveSplashEntryUseCase.kt` `core/domain/src/main/kotlin/team/mino/core/domain/usecase/ResolveLocalSplashEntryUseCase.kt`
-- [ ] T065 [P] [US3] 로그인의 확인창을 `MinoConfirmDialog`로 옮기고 로그인이 그것을 쓰게 한다. 버튼은 하나나 둘이고 프리뷰를 둔다. 로그인의 모양은 바뀌지 않는다. 근거는 [R-028](research.md) `core/common/ui/src/main/java/team/mino/core/common/ui/component/dialog/` `feature/login/src/main/java/team/mino/feature/login/main/component/LoginDialog.kt`
+- [ ] T065 [P] [US3] 로그인의 확인창을 `MinoConfirmDialog`로 옮기고 로그인과 프로필의 취소 확인창이 그것을 쓰게 한다. 버튼은 하나나 둘이고 프리뷰를 둔다. 두 화면의 모양은 바뀌지 않는다. 근거는 [R-028, R-034](research.md) `core/common/ui/src/main/java/team/mino/core/common/ui/component/dialog/` `feature/login/src/main/java/team/mino/feature/login/main/component/LoginDialog.kt` `feature/profile/src/main/java/team/mino/feature/profile/main/component/ProfileLeaveDialog.kt`
 - [ ] T066 [US3] `EXTRA_MAIN_UNAVAILABLE_INVITE_CODE`을 더하고, 메인이 홈 위에 참여할 수 없다는 확인창을 띄우며 그 초대를 지운다(T048·T059·T065에 의존). 규칙은 [main-entry.md](contracts/main-entry.md), 문구는 spec UX-009(FR-019) [참여할 수 없는 초대](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-299152) `core/navigation/src/main/java/team/mino/core/navigation/activity/launcher/ExtraTag.kt` `feature/main/src/main/java/team/mino/feature/main/MainActivity.kt` `feature/main/src/main/java/team/mino/feature/main/MainShell.kt` `feature/main/src/main/res/values/strings.xml`
 - [ ] T067 [US3] [until:T068] `SplashViewModelTest`에 초대를 더한다. 판정보다 먼저 저장, 로그인 뒤 참여, 결과별 전환, 참여한 뒤 완료 기록과 초대 삭제의 순서, 참여할 수 없으면 초대를 남긴 채 코드를 메인에 넘김, 일시적 실패에서 초대가 남음, 3초 전 실패는 3초에 확인창, 확인창 동안 스피너 숨김, 다시 시도, 나중에 하기, 세션이 끝난 실패는 로그인, 매핑되지 않은 실패에도 확인창(TS-027·TS-029·TS-033~TS-036·EC-014·EC-015·EC-016) `feature/splash/src/test/java/team/mino/feature/splash/main/vm/SplashViewModelTest.kt`
 - [ ] T068 [US3] `SplashViewModel`에 초대의 저장과 참여, 결과를 받은 뒤의 기록과 초대 삭제, 확인창 상태를 더하고 전환을 배선한다(T059·T062·T064·T066에 의존). 온보딩에 초대 코드를 싣지 않는다. 기록과 삭제의 순서는 [invitation-acceptance.md](contracts/invitation-acceptance.md) §2다. 상태와 전이는 [data-model.md](data-model.md) §3, 시간은 [splash-ui.md](contracts/splash-ui.md) §3이다. 사이드 이펙트가 늘어 Route부터 Activity까지 함께 고친다(FR-006·FR-018~FR-021) `feature/splash/src/main/java/team/mino/feature/splash/main/vm/` `feature/splash/src/main/java/team/mino/feature/splash/main/screen/SplashRoute.kt` `feature/splash/src/main/java/team/mino/feature/splash/SplashNavHost.kt` `feature/splash/src/main/java/team/mino/feature/splash/SplashShell.kt` `feature/splash/src/main/java/team/mino/feature/splash/SplashActivity.kt`
 - [ ] T069 [US3] 스플래시에 참여하지 못했다는 확인창을 얹는다(T065·T068에 의존). 시안이 없어 참여할 수 없는 초대의 모양을 따른다. 요소와 문구는 [splash-ui.md](contracts/splash-ui.md) §2(UX-001·UX-010) [참여할 수 없는 초대](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-299152) `feature/splash/src/main/java/team/mino/feature/splash/main/screen/` `feature/splash/src/main/res/values/strings.xml`
-- [ ] T070 [US3] 초대 링크로 들어온 진입을 다룬다(T068에 의존). 앱이 켜져 있었으면 태스크를 비우고 다시 열고, 최근 앱에서 되살아난 링크는 쓰지 않으며, 화면이 다시 만들어져도 링크를 한 번만 쓴다. 규칙은 [splash-ui.md](contracts/splash-ui.md) §1, 근거는 [R-029](research.md)(FR-016·FR-018) `feature/splash/src/main/java/team/mino/feature/splash/SplashActivity.kt` `feature/splash/src/main/java/team/mino/feature/splash/main/vm/SplashViewModel.kt`
+- [ ] T070 [US3] 초대 링크로 들어온 진입을 다룬다(T068에 의존). 앱이 켜져 있었으면 태스크를 비우고 다시 열고, 최근 앱에서 되살아난 링크는 쓰지 않으며, 화면이 다시 만들어져도 링크를 한 번만 쓴다. 푸시 도착지가 있는 인텐트는 새 링크로 다루지 않는다. 규칙은 [splash-ui.md](contracts/splash-ui.md) §1, 근거는 [R-029, R-035](research.md)(FR-016·FR-018) `feature/splash/src/main/java/team/mino/feature/splash/SplashActivity.kt` `feature/splash/src/main/java/team/mino/feature/splash/main/vm/SplashViewModel.kt`
 
 ---
 
@@ -188,6 +188,7 @@ updated: 2026-12-31
 
 - **기반 → US1 → US2 → US3 → 마무리**의 순서다. 세 스토리가 `SplashViewModel`과 `SplashRoute`를 함께 고치므로 스토리를 동시에 진행하지 않는다.
 - **앱 전체가 빌드되지 않는 구간이 두 번 있다.** T036부터 T050 전까지와 T064부터 T068 전까지다. `SplashEntry`가 먼저 바뀌고 `:feature:splash`가 나중에 따라오기 때문이다. 바꾸는 모듈 자신은 작업마다 빌드된다.
+- **T048부터는 푸시 PR #373이 머지된 뒤에 한다.** `SplashActivity`, `MainActivity`, `MainShell`을 함께 고치기 때문이다([R-035](research.md)).
 - **US1과 US2**만으로 초대 없는 실행이 완성된다. 다만 T050이 옛 자동 참여를 없애므로 US3을 마치기 전에는 배포하지 않는다.
 - **US3**의 T065는 다른 작업을 기다리지 않는다. 메인의 확인창(T066)과 스플래시의 확인창(T069)이 이것을 쓴다.
 - **`onboarding-flow`와 함께 배포한다.** T068 뒤로는 온보딩에 초대 코드를 싣지 않는다. 온보딩이 저장소에서 읽도록 바뀌기 전에는 프로필이 없는 회원의 초대가 처리되지 않는다. 구현은 이 feature가 먼저이고, 둘 다 `develop`에 들어간 뒤에 배포한다([blueprint.md](blueprint.md)의 「다른 feature와 맞출 것」).
