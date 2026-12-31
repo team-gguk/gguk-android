@@ -239,7 +239,7 @@ internal class XxxRepositoryImpl @Inject constructor(
 | 항목 | 규칙 |
 |---|---|
 | **가시성** | `internal` 필수 |
-| **의존** | DataSource 인터페이스만 주입. `DataSourceImpl` 직접 의존 금지. SDK 원천을 쓰는 경우만 예외로 원천 접근자 인터페이스를 주입한다([§5 SDK 원천](#5-datasource-작성-규칙)) |
+| **의존** | DataSource 인터페이스만 주입. `DataSourceImpl` 직접 의존 금지. SDK 원천을 쓰는 경우만 예외로 원천 접근자 인터페이스를 주입한다([§5 SDK 원천](#5-datasource-작성-규칙)). 저장하는 값에 지금 세션의 ID를 함께 적어야 하면 `SessionRepository`를 주입한다 — 읽기 전용이며, 세션을 바꾸는 함수는 부르지 않는다 |
 | **Mapper** | `RepositoryImpl` 안에서 DTO → 도메인 모델 변환 완료. UseCase·ViewModel에 DTO 노출 금지 |
 | **에러 처리** | 예외를 잡지 않는다 — 매핑은 그 원천의 지점이 전역 수행하며(지점은 [`docs/conventions/error_handling.md`](../../docs/conventions/error_handling.md) §3), 실패는 `MinoDomainException` throw로 전파 |
 
