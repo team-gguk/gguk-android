@@ -18,9 +18,8 @@ import team.mino.core.domain.model.ProfileAvatar
  * 컴파일도 되고 테스트도 도는 채로 서버에 틀린 색이 나간다(`docs/specs/profile/research.md` R-044).
  * 그래서 13줄을 손으로 적는다. 도메인 이름이 바뀌었을 때 서버 계약이 따라 바뀌어서도 안 된다.
  *
- * **`gray`도 이 표의 한 행이다.** 아바타를 고르지 않고 저장한 프로필이 이 값으로 나가며, 방에서 `gray`가
- * "색을 고르지 않은 방"의 값인 것과 같은 뜻이다 — `RoomMapper`가 미선택 방을 `gray`로 확정해 보내는 것과
- * 같은 규칙이다(spec FR-015 · EC-002). 서버 `enum`의 13개 값이 전부 쓰인다.
+ * **`gray`도 이 표의 한 행이다.** 아바타를 고르지 않고 저장한 프로필이 이 값으로 나간다(spec FR-015 · EC-002).
+ * 서버 `enum`의 13개 값이 전부 쓰인다.
  */
 private val AVATAR_COLORS: Map<ProfileAvatar, String> =
     mapOf(

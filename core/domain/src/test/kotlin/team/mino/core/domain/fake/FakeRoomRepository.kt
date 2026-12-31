@@ -14,9 +14,6 @@ import team.mino.core.domain.repository.RoomRepository
  * 반환값으로 판정한다(`contracts/room-list-api.md` §4).
  *
  * 조회와 무관한 세 함수는 호출되면 실패한다. 목록 조회 경로가 다른 함수를 건드리지 않는다는 것도 계약이기 때문이다.
- *
- * `CreateRoomUseCaseTest`가 파일 안에 사사로이 둔 더블과 별개다. 그쪽은 `createRoom`에 도달한 초안을 보는
- * 물건이라 목록 조회와 공유할 지점이 없다.
  */
 class FakeRoomRepository : RoomRepository {
     /** [getRooms]가 돌려줄 목록. 서버가 준 순서를 그대로 담는다. */
