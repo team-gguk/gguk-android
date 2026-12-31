@@ -1,5 +1,5 @@
 ---
-version: 3.0.0
+version: 3.0.1
 status: created
 based_on:
   spec: { version: 2.1.0 }
@@ -103,7 +103,7 @@ feature/main/src/main/java/team/mino/feature/main/MainActivity.kt · MainShell.k
 
 고치지 않고 그대로 동작하게 둔다.
 
-- **푸시**: 도착지 extra의 전달, `MainEntryGate`, `SplashDeepLinkIntentFactory`, 세션이 생긴 뒤의 토큰 등록. [`push-notification`](../push-notification/blueprint.md)이 소유한다. 토큰 등록은 이어받기나 로그인이 끝나 `Active`가 된 뒤 한 번 띄우고 판정을 기다리게 하지 않는다. 로그인 화면이나 온보딩으로 보낼 때 도착지를 버리고 게이트를 닫는 규칙은 PR #373이 더하며, 스플래시를 고치는 작업은 그 뒤에 한다. 알림으로 온 인텐트를 새 초대 링크로 다루지 않는다([R-035](./research.md)).
+- **푸시**: 도착지 extra의 전달, `MainEntryGate`, `SplashDeepLinkIntentFactory`, 세션이 생긴 뒤의 토큰 등록. [`push-notification`](../push-notification/blueprint.md)이 소유한다. 토큰 등록은 이어받기나 로그인이 끝나 `Active`가 된 뒤 한 번 띄우고 판정을 기다리게 하지 않는다. 로그인 화면이나 온보딩으로 보낼 때 도착지를 버리고 게이트를 닫는 규칙은 PR #373이 더한다. 그 PR을 기다리지 않고, 나중에 머지하는 쪽이 맞춘다([R-038](./research.md)). 알림으로 온 인텐트를 새 초대 링크로 다루지 않는다([R-035](./research.md)).
 - **세션이 끝났을 때의 이동**: `SessionGuard`와 최소 노출을 생략하는 extra. [`anonymous-auth-session`](../anonymous-auth-session/blueprint.md)이 소유한다. 로그인으로 갈 때만 생략한다.
 
 ### 주요 흐름
@@ -145,7 +145,7 @@ feature/main/src/main/java/team/mino/feature/main/MainActivity.kt · MainShell.k
 - 초대 링크로 열렸다는 값을 읽어 참여에 성공하면 튜토리얼 없이 방 상세를 연다([R-036](./research.md)).
 - 회원이 로그아웃하거나 탈퇴하면 `SessionManager`에서 기억한 초대를 지운다. `anonymous-auth-session`의 문서도 함께 고친다. 없으면 다른 계정으로 로그인했을 때 앞 사용자의 초대로 참여한다.
 
-확인창과 스낵바는 `group-room-form`(#344)이 먼저 별도의 PR로 `develop`에 넣는다([R-037](./research.md)). 그 뒤 이 feature와 `group-room-form`의 나머지는 나란히 진행할 수 있고, `onboarding-flow`(#341)는 둘 다 기다린다. 이 feature만 먼저 배포하지 않고 `onboarding-flow`가 `develop`에 들어간 뒤에 배포한다.
+확인창과 스낵바는 `group-room-form`(#344)이 먼저 별도의 PR로 `develop`에 넣는다([R-037](./research.md)). 이 feature는 저장소, 참여, 상수를 담은 기반을 먼저 `develop`에 넣고, `onboarding-flow`(#341)는 그 기반과 공용 UI가 들어오면 구현을 시작할 수 있다([R-039](./research.md)). 메인의 안내와 스플래시에서 이어지는 흐름은 이 feature가 모두 들어온 뒤에 확인한다. 이 feature만 먼저 배포하지 않고 `onboarding-flow`가 `develop`에 들어간 뒤에 배포한다.
 
 ## 인터페이스 계약
 
