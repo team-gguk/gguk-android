@@ -74,8 +74,7 @@ internal fun OnboardingShell(
 
     // 온보딩이 소유한 지점의 시스템 뒤로가기는 앱을 백그라운드로 보낸다. 앞 스텝으로 돌아가지도,
     // 온보딩을 끝낸 것으로 보지도 않는다 — 완료 표시를 기록하지 않고 스텝도 바꾸지 않는다
-    // (contracts/onboarding-flow-ui.md §2.5). 튜토리얼 스텝 2~5는 자기 화면의 BackHandler가
-    // 먼저 가로채므로 여기까지 오지 않는다.
+    // (contracts/onboarding-flow-ui.md §3). 튜토리얼도 단계와 관계없이 여기서 받는다.
     BackHandler(onBack = onBackToBackground)
 
     MinoScaffold(modifier = modifier) { innerPadding ->
