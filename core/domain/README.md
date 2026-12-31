@@ -162,7 +162,8 @@ dependencies {
 
 | 항목 | 규칙 |
 |---|---|
-| **의존** | `:core:common:kotlin`만 허용. Android SDK·`:core:data` 의존 금지 |
+| **의존** | `:core:common:kotlin`·`:core:error-handling`만 허용. Android SDK·`:core:data` 의존 금지 |
+| **실패 분류** | 실패의 종류에 따라 결과가 달라지는 UseCase만 `MinoDomainException`의 필요한 리프를 잡고, 나머지는 그대로 던진다. 화면에 알리는 `DomainErrorEmitter`·`UncaughtErrorHandler`는 쓰지 않는다. 배경은 [ADR](../../docs/adr/2026-12-31-domain-depends-on-error-handling.md) |
 | **Repository 반환 타입** | 도메인 모델(`core:domain/model/`)만 반환. DTO·Room Entity 반환 금지 |
 | **Mapper 위치** | `core:data`에만 위치. `fun XxxResponse.toDomain()` 확장 함수로 작성 |
 | **비즈니스 규칙** | ViewModel에 두지 않는다. UseCase(`core:domain/usecase/`)로 분리 |
