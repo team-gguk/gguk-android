@@ -80,6 +80,16 @@ private fun TextAreaPreview() {
                 },
             )
         }
+        // Figma 속성이 아니라 이 컴포넌트가 더한 축이다. False면 상한을 넘겨도 입력이 남고 카운터가 넘은 수를 보인다
+        PreviewProperty(name = "enforceMaxLength", values = "False") {
+            TextAreaPreviewItem(
+                initialText = "우리 동네에서 같이 가 보고 싶은 맛집을 모으는 방이에요",
+                helperText = "30자까지 입력할 수 있어요.",
+                status = MinoTextAreaStatus.Negative,
+                maxLength = 30,
+                enforceMaxLength = false,
+            )
+        }
         // Figma 원본이 `Button/Text` 인스턴스임을 실측으로 확인해 MinoTextButton을 그대로 넣는다
         PreviewProperty(name = "trailingContent", values = "False · True") {
             TextAreaPreviewItem()
@@ -108,6 +118,8 @@ private fun TextAreaPreviewItem(
     helperText: String? = null,
     status: MinoTextAreaStatus = MinoTextAreaStatus.Normal,
     enabled: Boolean = true,
+    maxLength: Int = MinoTextInputDefaults.MaxLength,
+    enforceMaxLength: Boolean = true,
     resize: MinoTextAreaResize = MinoTextAreaResize.Normal,
     showBottom: Boolean = true,
     showCounter: Boolean = true,
@@ -123,6 +135,8 @@ private fun TextAreaPreviewItem(
         helperText = helperText,
         status = status,
         enabled = enabled,
+        maxLength = maxLength,
+        enforceMaxLength = enforceMaxLength,
         resize = resize,
         showBottom = showBottom,
         showCounter = showCounter,
