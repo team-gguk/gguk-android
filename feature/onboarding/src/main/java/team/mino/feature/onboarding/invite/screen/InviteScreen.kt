@@ -2,7 +2,9 @@ package team.mino.feature.onboarding.invite.screen
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -14,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import team.mino.core.common.ui.scaffold.snackbarAnchor
 import team.mino.core.designsystem.component.actionarea.ActionAreaAction
 import team.mino.core.designsystem.component.actionarea.MinoActionArea
 import team.mino.core.designsystem.component.topnavigation.MinoTopNavigation
@@ -114,20 +117,29 @@ private fun InviteActions(
     onIntent: (InviteIntent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    MinoActionArea(
-        modifier = modifier,
-        mainAction = ActionAreaAction(
-            text = stringResource(R.string.onboarding_invite_action_share),
-            onClick = { onIntent(InviteIntent.ShareLink) },
-        ),
-        alternativeAction = ActionAreaAction(
-            text = stringResource(R.string.onboarding_invite_action_copy),
-            onClick = { onIntent(InviteIntent.CopyLink) },
-            leadingIcon = {
-                Icon(imageVector = MinoIcons.Link, contentDescription = null)
-            },
-        ),
-    )
+    Box(modifier = modifier) {
+        // 스낵바의 간격은 액션 영역이 아니라 버튼에서 잰다. 액션 영역에 바로 붙이면 그 바깥 여백만큼
+        // 스낵바가 더 올라가 본문을 덮으므로, 위 끝이 버튼의 위 끝과 같은 빈 요소에 붙인다.
+        Spacer(
+            modifier = Modifier
+                .matchParentSize()
+                .padding(top = ActionAreaTopPadding)
+                .snackbarAnchor(),
+        )
+        MinoActionArea(
+            mainAction = ActionAreaAction(
+                text = stringResource(R.string.onboarding_invite_action_share),
+                onClick = { onIntent(InviteIntent.ShareLink) },
+            ),
+            alternativeAction = ActionAreaAction(
+                text = stringResource(R.string.onboarding_invite_action_copy),
+                onClick = { onIntent(InviteIntent.CopyLink) },
+                leadingIcon = {
+                    Icon(imageVector = MinoIcons.Link, contentDescription = null)
+                },
+            ),
+        )
+    }
 }
 
 /**
@@ -147,4 +159,7 @@ private val ContentPadding = 20.dp
 
 private val IllustrationGroupVerticalPadding = 24.dp
 
-private val IllustrationDescriptionSpacing = 40.dp
+private val IllustrationDescriptionSpacing = 32.dp
+
+// MinoActionArea의 위쪽 여백과 같은 값. 그 토큰이 디자인 시스템 안에 닫혀 있어 여기에 따로 둔다.
+private val ActionAreaTopPadding = 20.dp
