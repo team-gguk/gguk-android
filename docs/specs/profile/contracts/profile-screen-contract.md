@@ -81,7 +81,7 @@ internal sealed interface ProfileSideEffect : SideEffect {
 
 1. `observeProfile()`을 구독한다. 값이 오면 `savedProfile`을 그 값으로 바꾼다.
 2. 바뀌기 전의 기준과 입력이 같았으면 입력도 새 값으로 바꾼다. 사용자가 고친 뒤면 입력은 두고 기준만 바꾼다.
-3. 첫 값이 `null`이면 `refreshProfile()`을 한 번 부른다. 성공하면 구독이 값을 흘린다. 실패하면 `저장`이 비활성인 채로 남고 뒤로 나갈 수 있다.
+3. 첫 값이 `null`이면 `refreshProfile()`을 한 번 부른다. 성공하면 구독이 값을 흘린다. 실패하면 `저장`이 비활성인 채로 남고 뒤로 나갈 수 있다. 이 실패는 안내하지 않는다. 이 화면의 오류 안내는 저장 실패의 문구 하나라서(§4), 알리면 누르지 않은 저장이 실패한 것으로 보인다. 결과는 빈 `onDomainFailure`로 소비한다.
 4. 그 뒤의 `null`은 무시한다. 세션이 끝나며 비워진 것이고 이동은 `SessionGuard`가 맡는다.
 
 ## 6. 화면 구성
@@ -97,7 +97,7 @@ internal sealed interface ProfileSideEffect : SideEffect {
 | 아바타 목록 | `ProfileAvatarGrid` | 제목 `프로필 이미지를 꾸며보세요.`, 4열 3행. 고른 칸에 선택 테두리 |
 | 로그인 | `MinoTextButton` | `이미 계정이 있어요? 로그인`. 온보딩의 비회원에게만 |
 | 하단 | `MinoActionArea(Neutral)` | `지우기`, `저장`. 비활성이면 `enabled = false`, 진행 표시는 `loading` |
-| 확인창 | `MinoDialog` | UX-010의 문구. [취소]는 `LeaveDismissed`, [나가기]는 `LeaveConfirmed` |
+| 확인창 | `ProfileLeaveDialog`(이 feature의 컴포넌트) | UX-010의 문구. 모양은 [취소 확인창 시안](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-495934)을 따른다. [취소]는 `LeaveDismissed`, [나가기]는 `LeaveConfirmed` |
 
 저장 중이라는 이유로 버튼의 모양을 비활성으로 바꾸지 않는다. 입력을 무시하는 것은 ViewModel이 맡고, 1초가 지나면 진행 표시가 보인다.
 

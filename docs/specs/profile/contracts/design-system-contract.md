@@ -40,4 +40,4 @@ data class ActionAreaAction(/* 기존 인자 */, val loading: Boolean = false)
 
 ## 4. 바꾸지 않고 쓰는 것
 
-`MinoTextField`(라벨, 필수 표시, 안내, 아래 문구, `Negative` 상태), `MinoDialog`(취소 확인창), `MinoTextButton`(로그인 버튼).
+`MinoTextField`(라벨, 필수 표시, 안내, 아래 문구, `Negative` 상태), `MinoTextButton`(로그인 버튼).
