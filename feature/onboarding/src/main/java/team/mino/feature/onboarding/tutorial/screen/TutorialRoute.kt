@@ -1,11 +1,7 @@
 package team.mino.feature.onboarding.tutorial.screen
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import kotlinx.coroutines.launch
@@ -31,17 +27,6 @@ internal fun TutorialRoute(
 ) {
     val pagerState = rememberPagerState(pageCount = { TutorialStep.entries.size })
     val scope = rememberCoroutineScope()
-
-    // 첫 장에서만 이 핸들러를 비활성으로 둔다. 그러면 제스처가 셸의 핸들러로 내려가 앱이
-    // 백그라운드로 물러난다(TS-035·EC-015).
-    //
-    // 되짚을 자리는 pager가 지금 든 위치 하나에서 나오고 거쳐 온 장을 따로 기억하지 않는다.
-    // dot을 눌러 첫 장으로 옮겨 온 뒤의 뒤로가기가 앞서 보던 장으로 되살아나지 않는 것이
-    // 그 결과다(EC-016).
-    val canGoBack by remember(pagerState) { derivedStateOf { pagerState.currentPage > 0 } }
-    BackHandler(enabled = canGoBack) {
-        scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) }
-    }
 
     TutorialScreen(
         pagerState = pagerState,
