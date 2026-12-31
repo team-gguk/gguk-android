@@ -1,7 +1,7 @@
 ---
 status: pass
 based_on:
-  spec: { version: 2.1.0 }
+  spec: { version: 2.3.0 }
 ---
 # spec 품질 체크리스트
 
