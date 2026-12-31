@@ -41,9 +41,6 @@ interface RoomRepository {
 
     /**
      * 방을 만들고 만들어진 방을 돌려준다. 반환값은 서버가 부여한 식별자와 소유자를 담는다.
-     *
-     * [draft]의 `color`가 `null`인 채로 이 함수에 도달하지 않는다 — 미선택을 [team.mino.core.domain.model.RoomColor.GRAY]로
-     * 확정하는 것은 `CreateRoomUseCase`의 책임이다.
      */
     suspend fun createRoom(draft: RoomDraft): Room
 
