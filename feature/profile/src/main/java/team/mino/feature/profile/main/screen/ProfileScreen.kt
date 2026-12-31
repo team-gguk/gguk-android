@@ -27,6 +27,8 @@ import team.mino.core.designsystem.component.topnavigation.MinoTopNavigation
 import team.mino.core.designsystem.theme.MinoAndroidTheme
 import team.mino.feature.profile.R
 import team.mino.feature.profile.main.component.ProfileAvatarGrid
+import team.mino.feature.profile.main.component.ProfileLeaveDialog
+import team.mino.feature.profile.main.model.image
 import team.mino.feature.profile.main.vm.ProfileIntent
 import team.mino.feature.profile.main.vm.ProfileUiState
 
@@ -37,23 +39,22 @@ import team.mino.feature.profile.main.vm.ProfileUiState
  * 상단 바와 하단 액션은 제자리에 고정되고 그 사이 본문만 세로로 스크롤한다. 스크롤은 그 하나뿐이라
  * 아바타 그리드는 고정 높이로 놓이고 스크롤이 중첩되지 않는다. `Scaffold`는 셸이 열고 이 화면은
  * 열지 않는다.
- *
- * @param onBackClick 상단 바의 뒤로가기. 뒤로가기를 노출할지는 상태가 정한다.
- * @param onLoginClick 비회원의 로그인 버튼. 노출할지는 상태가 정한다.
  */
 @Composable
 internal fun ProfileScreen(
     state: ProfileUiState,
     onIntent: (ProfileIntent) -> Unit,
-    onBackClick: () -> Unit,
-    onLoginClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxSize()) {
         MinoTopNavigation(
             title = stringResource(R.string.profile_title),
             // 뒤로 갈 수 없는 진입점에서는 버튼 자리를 비운다. 비활성 버튼을 보여 주지 않는다.
-            onBackClick = if (state.isBackEnabled) onBackClick else null,
+            onBackClick = if (state.isBackEnabled) {
+                { onIntent(ProfileIntent.BackClicked) }
+            } else {
+                null
+            },
         )
 
         Column(
@@ -62,47 +63,50 @@ internal fun ProfileScreen(
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(ContentPadding),
-            verticalArrangement = Arrangement.spacedBy(ContentSpacing),
+            // verticalScroll은 최소 높이를 그대로 넘기므로, 내용이 짧으면 로그인 버튼이 본문 맨 아래에
+            // 붙고 넘치면 폼 바로 뒤에 이어져 함께 스크롤된다.
+            verticalArrangement = Arrangement.SpaceBetween,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(
-                text = stringResource(R.string.profile_guide),
-                style = MinoAndroidTheme.typography.title3Bold,
-                color = MinoAndroidTheme.colors.primaryNormal,
-            )
-
-            // 고르지 않은 상태를 그대로 넘긴다. 무엇으로 채울지는 컴포넌트가 정한다.
-            MinoProfileAvatarImage(
-                avatar = state.selectedAvatar,
-                size = MinoProfileAvatarSize.Thumbnail,
-                contentDescription = stringResource(R.string.profile_avatar_thumbnail_description),
-            )
-
-            MinoTextField(
-                value = state.nickname,
-                onValueChange = { onIntent(ProfileIntent.NicknameChanged(it)) },
-                modifier = Modifier.fillMaxWidth(),
-                label = stringResource(R.string.profile_nickname_label),
-                required = true,
-                placeholder = stringResource(R.string.profile_nickname_placeholder),
-                // 안내 문구는 자리를 지킨 채 글자만 갈린다 — 오류가 떠도 아래 요소가 밀리지 않는다.
-                helperText = if (state.isNicknameErrorVisible) {
-                    stringResource(R.string.profile_nickname_error)
-                } else {
-                    stringResource(R.string.profile_nickname_helper)
-                },
-                status = if (state.isNicknameErrorVisible) {
-                    MinoTextFieldStatus.Negative
-                } else {
-                    MinoTextFieldStatus.Normal
-                },
-            )
-
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(LoginButtonSpacing),
+                verticalArrangement = Arrangement.spacedBy(
+                    if (state.isLoginVisible) ContentSpacingWithLogin else ContentSpacing,
+                ),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
+                Text(
+                    text = stringResource(R.string.profile_guide),
+                    style = MinoAndroidTheme.typography.title3Bold,
+                    color = MinoAndroidTheme.colors.primaryNormal,
+                )
+
+                MinoProfileAvatarImage(
+                    avatar = state.avatar.image,
+                    size = MinoProfileAvatarSize.Thumbnail,
+                    contentDescription = stringResource(R.string.profile_avatar_thumbnail_description),
+                )
+
+                MinoTextField(
+                    value = state.nickname,
+                    onValueChange = { onIntent(ProfileIntent.NicknameChanged(it)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = stringResource(R.string.profile_nickname_label),
+                    required = true,
+                    placeholder = stringResource(R.string.profile_nickname_placeholder),
+                    // 안내 문구는 자리를 지킨 채 글자만 갈린다 — 오류가 떠도 아래 요소가 밀리지 않는다.
+                    helperText = if (state.isNicknameErrorVisible) {
+                        stringResource(R.string.profile_nickname_error)
+                    } else {
+                        stringResource(R.string.profile_nickname_helper)
+                    },
+                    status = if (state.isNicknameErrorVisible) {
+                        MinoTextFieldStatus.Negative
+                    } else {
+                        MinoTextFieldStatus.Normal
+                    },
+                )
+
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(AvatarSectionSpacing),
@@ -114,20 +118,19 @@ internal fun ProfileScreen(
                         color = MinoAndroidTheme.colors.labelNeutral,
                     )
                     ProfileAvatarGrid(
-                        selectedAvatar = state.selectedAvatar,
+                        selectedAvatar = state.avatar,
                         onAvatarSelect = { avatar -> onIntent(ProfileIntent.AvatarSelected(avatar)) },
                     )
                 }
+            }
 
-                if (state.isLoginVisible) {
-                    // 저장 왕복 중에 계정이 바뀌면 프로필이 엇갈려 저장되므로 잠근다.
-                    MinoTextButton(
-                        text = stringResource(R.string.profile_action_login),
-                        onClick = onLoginClick,
-                        enabled = !state.isSaving,
-                        style = TextButtonStyle.Assistive,
-                    )
-                }
+            if (state.isLoginVisible) {
+                MinoTextButton(
+                    text = stringResource(R.string.profile_action_login),
+                    onClick = { onIntent(ProfileIntent.LoginClicked) },
+                    modifier = Modifier.padding(LoginButtonMargin),
+                    style = TextButtonStyle.Assistive,
+                )
             }
         }
 
@@ -136,6 +139,7 @@ internal fun ProfileScreen(
                 text = stringResource(R.string.profile_action_save),
                 onClick = { onIntent(ProfileIntent.SaveClicked) },
                 enabled = state.isSaveEnabled,
+                loading = state.isSaveProgressVisible,
             ),
             variant = ActionAreaVariant.Neutral,
             alternativeAction = ActionAreaAction(
@@ -145,6 +149,13 @@ internal fun ProfileScreen(
             ),
         )
     }
+
+    if (state.isLeaveDialogVisible) {
+        ProfileLeaveDialog(
+            onConfirm = { onIntent(ProfileIntent.LeaveConfirmed) },
+            onDismiss = { onIntent(ProfileIntent.LeaveDismissed) },
+        )
+    }
 }
 
 // 액션 영역이 자기 위쪽 여백을 이미 갖고 있어 본문 아래쪽은 비운다.
@@ -152,7 +163,9 @@ private val ContentPadding = PaddingValues(start = 20.dp, top = 20.dp, end = 20.
 
 private val ContentSpacing = 24.dp
 
+private val ContentSpacingWithLogin = 17.dp
+
 private val AvatarSectionSpacing = 16.dp
 
-// 버튼이 글자 위로 4dp의 터치 여백을 가져, 그리드와 글자 사이는 18dp가 된다.
-private val LoginButtonSpacing = 14.dp
+// 버튼이 글자 위아래로 4dp의 터치 여백을 가져, 글자 기준으로는 그리드와 최소 18dp, 본문 아래 끝과 8dp가 된다.
+private val LoginButtonMargin = PaddingValues(top = 14.dp, bottom = 4.dp)

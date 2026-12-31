@@ -13,7 +13,8 @@ internal interface UserRemoteDataSource {
     /** 내 프로필. 미등록(`401` + `USER_NOT_REGISTERED`)이면 `null`이다. */
     suspend fun getMe(): ProfileResponse?
 
-    suspend fun register(request: ProfileRequest): ProfileResponse
+    /** 프로필을 처음 만든다. 이미 있으면(`409`) `null`이고, 그 밖의 실패는 그대로 던진다. */
+    suspend fun register(request: ProfileRequest): ProfileResponse?
 
     suspend fun updateMe(request: ProfileRequest): ProfileResponse
 
