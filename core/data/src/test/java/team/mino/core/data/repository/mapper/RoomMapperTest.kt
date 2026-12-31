@@ -34,7 +34,7 @@ class RoomMapperTest {
             )
     }
 
-    private fun draft(color: RoomColor?) = RoomDraft(name = "맛집 탐방", description = "동네 맛집", color = color)
+    private fun draft(color: RoomColor) = RoomDraft(name = "맛집 탐방", description = "동네 맛집", color = color)
 
     private fun response(
         color: String,
@@ -65,11 +65,6 @@ class RoomMapperTest {
         val identifiers = SERVER_ENUM.map { it.second }
 
         assertEquals(identifiers.size, identifiers.toSet().size)
-    }
-
-    @Test
-    fun `색을 고르지 않으면 gray로 확정해 보낸다`() {
-        assertEquals("gray", draft(color = null).toRequest().color)
     }
 
     @Test

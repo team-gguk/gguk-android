@@ -72,22 +72,17 @@ internal fun RoomDraft.toRequest(): RoomRequest =
 /** 설명이 없는 방은 빈 문자열이 아니라 `null`을 보낸다. */
 private fun String.toRequestDescription(): String? = takeIf { it.isNotEmpty() }
 
-/**
- * 고르지 않은 색은 여기서 [RoomColor.GRAY]로 확정된다. 요청에 "색 없음"이 없기 때문이다 —
- * 미선택을 유지하는 것은 폼까지의 책임이고, 저장 경로를 넘어가면 방은 이미 색을 가진다.
- */
-internal fun RoomColor?.toIdentifier(): String = COLOR_IDENTIFIERS.getValue(this ?: RoomColor.GRAY)
+internal fun RoomColor.toIdentifier(): String = COLOR_IDENTIFIERS.getValue(this)
 
 /**
- * 아는 식별자가 아니면 [RoomColor.GRAY]로 읽는다. 서버가 팔레트를 넓혔다는 이유로 방 조회가 실패하면 안 되고,
- * 색을 갖지 않은 방이 이미 [RoomColor.GRAY]로 보이므로 표현이 어긋나지 않는다.
+ * 아는 식별자가 아니면 [RoomColor.GRAY]로 읽는다. 서버가 팔레트를 넓혔다는 이유로 방 조회가 실패하면 안 된다.
  */
 internal fun String.toRoomColor(): RoomColor = COLORS_BY_IDENTIFIER[this] ?: RoomColor.GRAY
 
 /**
  * 사용자 아바타의 색을 읽는다. **아바타가 없거나 표에 없는 색이면 `null`** — 받는 쪽이 기본 아바타로 그린다.
  *
- * 방의 색([toRoomColor])과 달리 [RoomColor.GRAY]로 메우지 않는다. 방은 색을 고르지 않아도 회색 방으로 보이지만,
+ * 방의 색([toRoomColor])과 달리 [RoomColor.GRAY]로 메우지 않는다. 방은 모르는 색이어도 회색 방으로 보이면 되지만,
  * 아바타는 「색을 모른다」와 「회색을 골랐다」가 다른 그림이기 때문이다. `gray`는 표에 있으므로 여기서도
  * `null`이 아니라 [RoomColor.GRAY]로 읽힌다 — `null`은 아바타가 없거나 팔레트 밖 값일 때만이다.
  *
