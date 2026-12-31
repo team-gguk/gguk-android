@@ -161,6 +161,7 @@ flowchart TD
     notification --> nav
     ui --> design
     ui --> android
+    design --> kotlin
     domain --> kotlin
     domain --> error
     data --> error
