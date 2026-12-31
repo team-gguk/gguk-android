@@ -32,7 +32,7 @@ import team.mino.core.designsystem.util.modifier.clickable.rippleSingleClickable
  * 글자보다 좌우로 넓다(Medium 7dp / Small 6dp). 그만큼 컴포넌트 폭도 글자보다 넓으므로,
  * 글자 기준으로 정렬을 맞춰야 하는 자리에서는 호출부가 [contentPadding]으로 조정한다.
  *
- * 로딩(`Loading`) 속성은 [MinoButton]과 같은 이유로 아직 파라미터를 두지 않았다.
+ * 로딩(Figma `Loading` 속성) 파라미터는 [MinoButton]에만 있다. 이 버튼에는 쓰는 화면이 없어 두지 않았다.
  *
  * @param enabled `false`면 클릭이 막히고 글자가 비활성 색으로 바뀐다(Figma `Disable` 속성).
  *   비활성 색은 두 [style]이 같다.

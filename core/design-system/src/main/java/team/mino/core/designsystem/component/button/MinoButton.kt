@@ -5,18 +5,27 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.progressSemantics
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import team.mino.core.designsystem.component.button.token.ButtonTokens
 import team.mino.core.designsystem.component.button.token.contentPadding
 import team.mino.core.designsystem.component.button.token.font
 import team.mino.core.designsystem.component.button.token.iconSize
 import team.mino.core.designsystem.component.button.token.iconTextSpacing
+import team.mino.core.designsystem.component.button.token.loadingIndicatorSize
+import team.mino.core.designsystem.component.button.token.loadingIndicatorStrokeWidth
 import team.mino.core.designsystem.component.button.token.shape
 import team.mino.core.designsystem.foundation.typography.token.value
 import team.mino.core.designsystem.util.modifier.clickable.rippleSingleClickable
@@ -26,9 +35,7 @@ import team.mino.core.designsystem.util.modifier.surface.surface
  * 하나의 행동을 실행하는 버튼(Figma `Button/Button`). 이 컴포넌트는 버튼 하나만 그리고,
  * 여러 버튼의 배치·배경은 `MinoActionArea` 같은 상위 컴포넌트가 조합해 만든다.
  *
- * 아이콘만 있는 형태(Figma `Icon Only=True`)는 [MinoIconButton]이 그린다. 로딩(`Loading`) 속성은
- * 아직 쓰는 화면이 없어 파라미터를 두지 않았다. 필요해지면 디폴트 값을 가진 파라미터로 더해
- * 기존 호출부를 깨지 않고 확장한다.
+ * 아이콘만 있는 형태(Figma `Icon Only=True`)는 [MinoIconButton]이 그린다.
  *
  * @param enabled `false`면 클릭이 막히고 [style]의 비활성 색으로 바뀐다(Figma `Disable` 속성).
  *   Solid 계열은 배경·글자가 모두 다른 토큰으로 바뀌고, Outlined 계열은 테두리를 유지한 채 글자만 바뀐다.
@@ -41,6 +48,9 @@ import team.mino.core.designsystem.util.modifier.surface.surface
  * @param contentPadding 콘텐츠 좌우·상하 패딩. 기본값은 [size]의 표준 패딩([ButtonTokens]
  *   `ContentPaddingBySize`)이다. Figma 인스턴스가 컴포넌트 기본값을 덮어쓴 경우(예: Chip Room의
  *   정렬 버튼은 Medium 기본 20dp 대신 16dp 수평 패딩) 호출부가 실측값으로 넘긴다.
+ * @param loading `true`면 글자·아이콘 자리에 진행 표시를 그리고 클릭을 막는다(Figma `Loading` 속성).
+ *   버튼의 크기와 배경·테두리 색은 그대로다. 보조 수단에는 [text]와 진행 중임을 함께 알린다.
+ *   언제 보일지(예: 일정 시간이 지난 뒤)는 호출부가 정한다.
  */
 @Composable
 fun MinoButton(
@@ -51,41 +61,77 @@ fun MinoButton(
     size: ButtonSize = ButtonSize.Large,
     style: ButtonStyle = ButtonStyle.SolidPrimary,
     contentPadding: PaddingValues = size.contentPadding(),
+    loading: Boolean = false,
     leadingIcon: (@Composable () -> Unit)? = null,
     trailingIcon: (@Composable () -> Unit)? = null,
 ) {
     val colors = MinoButtonDefaults.colors(style)
     val contentColor = MinoButtonDefaults.contentColor(colors, enabled)
 
-    Row(
+    Box(
         modifier = modifier
             .surface(
                 shape = size.shape(),
                 containerColor = MinoButtonDefaults.containerColor(colors, enabled),
                 borderColor = colors.borderColor,
                 borderWidth = ButtonTokens.BorderWidth,
-            ).rippleSingleClickable(enabled = enabled, onClick = onClick)
+            ).then(if (loading) Modifier.progressSemantics() else Modifier)
+            .rippleSingleClickable(enabled = enabled && !loading, onClick = onClick)
             .padding(contentPadding),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(
-            space = size.iconTextSpacing,
-            alignment = Alignment.CenterHorizontally,
-        ),
+        contentAlignment = Alignment.Center,
     ) {
-        CompositionLocalProvider(LocalContentColor provides contentColor) {
-            if (leadingIcon != null) {
-                Box(modifier = Modifier.size(size.iconSize), contentAlignment = Alignment.Center) {
-                    leadingIcon()
+        Row(
+            // 콘텐츠를 빼지 않고 그리기만 건너뛴다. 자리가 남아 버튼 크기가 유지되고, alpha 0과 달리
+            // 시맨틱에서도 투명한 요소로 취급되지 않아 보조 수단이 글자를 계속 읽는다.
+            modifier = Modifier.drawWithContent { if (!loading) drawContent() },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(
+                space = size.iconTextSpacing,
+                alignment = Alignment.CenterHorizontally,
+            ),
+        ) {
+            CompositionLocalProvider(LocalContentColor provides contentColor) {
+                if (leadingIcon != null) {
+                    Box(modifier = Modifier.size(size.iconSize), contentAlignment = Alignment.Center) {
+                        leadingIcon()
+                    }
                 }
-            }
-            Text(text = text, color = contentColor, style = style.font(size).value)
-            if (trailingIcon != null) {
-                Box(modifier = Modifier.size(size.iconSize), contentAlignment = Alignment.Center) {
-                    trailingIcon()
+                Text(text = text, color = contentColor, style = style.font(size).value)
+                if (trailingIcon != null) {
+                    Box(modifier = Modifier.size(size.iconSize), contentAlignment = Alignment.Center) {
+                        trailingIcon()
+                    }
                 }
             }
         }
+        if (loading) {
+            // matchParentSize라 글자가 진행 표시보다 짧아도 버튼이 커지지 않는다.
+            Box(modifier = Modifier.matchParentSize(), contentAlignment = Alignment.Center) {
+                ButtonLoadingIndicator(
+                    size = size,
+                    color = MinoButtonDefaults.loadingIndicatorColor(colors, enabled),
+                )
+            }
+        }
     }
+}
+
+@Composable
+private fun ButtonLoadingIndicator(
+    size: ButtonSize,
+    color: Color,
+    modifier: Modifier = Modifier,
+) {
+    CircularProgressIndicator(
+        modifier = modifier
+            .requiredSize(size.loadingIndicatorSize)
+            // 진행 중임은 버튼이 글자와 함께 알린다. 여기서 또 알리면 초점이 둘로 갈린다.
+            .clearAndSetSemantics {},
+        color = color,
+        strokeWidth = size.loadingIndicatorStrokeWidth,
+        trackColor = Color.Transparent,
+        strokeCap = StrokeCap.Round,
+    )
 }
 
 /**

@@ -199,6 +199,7 @@ private fun ActionButton(
         onClick = action.onClick,
         enabled = action.enabled,
         style = style,
+        loading = action.loading,
         leadingIcon = action.leadingIcon,
         trailingIcon = action.trailingIcon,
     )
@@ -246,6 +247,8 @@ enum class ActionAreaVariant {
  * @param leadingIcon 글자 앞 아이콘(Figma `Leading Icon`). 색은 [MinoButton]이 스타일에 맞춰
  *   `LocalContentColor`로 깔아주므로 `tint`를 따로 넘기지 않아도 된다.
  * @param trailingIcon 글자 뒤 아이콘(Figma `Trailing Icon`). 동작은 [leadingIcon]과 같다.
+ * @param loading `true`면 [MinoButton]이 글자 자리에 진행 표시를 그리고 누름을 막는다(Figma `Loading`).
+ *   세로 계열의 보조 액션은 [MinoTextButton]이 그려 이 값이 반영되지 않는다.
  */
 @Immutable
 data class ActionAreaAction(
@@ -254,4 +257,5 @@ data class ActionAreaAction(
     val enabled: Boolean = true,
     val leadingIcon: (@Composable () -> Unit)? = null,
     val trailingIcon: (@Composable () -> Unit)? = null,
+    val loading: Boolean = false,
 )
