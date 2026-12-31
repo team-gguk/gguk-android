@@ -1,183 +1,82 @@
 # 검증 가이드: 스플래시 화면
 
-**대상 스펙 경로**: `docs/specs/splash-screen`
+규칙은 [contracts/](./contracts/)와 [data-model.md](./data-model.md)에 있다. 여기서는 확인하는 순서만 적는다.
 
-**설계**: [blueprint.md](./blueprint.md)
-
-이 문서는 스플래시가 엔드투엔드로 동작함을 증명하는 **검증 절차**다. 구현 방법은 [contracts/](./contracts/)와 [data-model.md](./data-model.md)가 소유한다.
-
----
-
-## 선행 조건
-
-| 선행 의존 | 상태 |
-|---|---|
-| `EnsureAnonymousSessionUseCase` · `MinoDomainException.Auth` (anonymous-auth-session) | `develop`에 있음 |
-| `ProfileLauncher` · `ProfileActivity` (profile) | `develop`에 있음 |
-| **`OnboardingProgressRepository` (onboarding-flow)** | **없음** — plan 4.0.0이 요구하는 판정에 필요하다 |
-
-**세 번째가 이 문서의 §2를 막는다.** 진입 판정의 세 갈래(§2)와 그것을 눈으로 보는 시나리오(§3-H)는 온보딩 작업이 그 계약을 `:core:domain`에 넣은 뒤에 돌아간다([blueprint.md](./blueprint.md) · [research.md R-019](./research.md)). **§3의 나머지 시나리오는 지금도 전부 돌아간다** — 브랜드 노출·스피너·토스트·재시도는 판정 근거와 무관하다.
-
-서버 대조 기준: [Team MINO API 1.0.0](https://api.gguk.org/api-docs-json), 2026-08-29T01:44:57+09:00 조회.
-
-## 빌드
-
-```sh
-./gradlew :app:assembleQaDebug
-```
-
-헌법 §품질 게이트가 정한 빌드 확인의 최소선이다. 로컬 `lintDebug`는 JBR JIT 이슈로 데몬이 죽을 수 있으며, 죽었다고 해서 검증이 수행된 것은 아니다.
-
-## 1. 진입점 확인
+## 준비
 
 ```sh
 ./gradlew :app:assembleQaDebug
 adb install -r app/build/outputs/apk/qa/debug/app-qa-debug.apk
-adb shell cmd package resolve-activity -c android.intent.category.LAUNCHER com.mino.gguk.qa
+PKG=com.mino.gguk.qa
 ```
 
-**기대**: `SplashActivity`가 유일한 LAUNCHER로 나온다. `MainActivity`가 함께 나오면 §2 매니페스트 동반 변경이 누락된 것이다.
-
-## 2. 분기 규칙 — JVM 단위 테스트
-
-`ResolveSplashEntryUseCase`는 `:core:domain`(Kotlin JVM)에 있어 Android 없이 돌아간다. **세션 확보는 이 UseCase의 책임이 아니다**(→ [research.md R-012](./research.md)) — 세션 계약의 검증은 `anonymous-auth-session` 스펙의 quickstart가 소유한다.
-
-**Fake 둘이 필요하다** — `ProfileRegistrationRepository`와 `OnboardingProgressRepository`. 후자는 `docs/specs/onboarding-flow`가 소유한 계약이므로, 그 작업이 들어오기 전에는 이 표의 여섯 줄을 돌릴 수 없다([blueprint.md](./blueprint.md)). 계약은 [splash-entry-decision.md](./contracts/splash-entry-decision.md)가 소유한다.
-
-```sh
-./gradlew :core:domain:test
-```
-
-| 검증 | Given | 기대 | 대응 |
-|---|---|---|---|
-| 프로필 없음 | `isRegistered()`가 `false` | `SplashEntry.Onboarding` | FR-003 / TS-002 |
-| **프로필 있음 + 온보딩 미완료** | `isRegistered()`가 `true`, `isCompleted`가 `false` | `SplashEntry.Onboarding` | **FR-003 / TS-003-1** |
-| 온보딩 완료 | `isRegistered()`가 `true`, `isCompleted`가 `true` | `SplashEntry.Main` | FR-004 / TS-003 |
-| **호출 순서** | 두 Fake의 호출 기록을 본다 | `isRegistered()`가 `getProgress()`보다 먼저 불린다 | [ADR 2026-08-29](../../adr/2026-08-29-onboarding-entry-decision-owned-by-onboarding.md) |
-| 네트워크 실패 분리 | `isRegistered()`가 `Network` 던짐 | 전파되고 `Onboarding`으로 오판하지 않는다 | EC-004 |
-| 인증 실패 분리 | `isRegistered()`가 `Http(401)` 던짐 | 전파되고 `Onboarding`으로 오판하지 않는다 | FR-009 |
-| 로컬 조회 실패 분리 | `getProgress()`가 던짐 | 전파되고 `Main`으로 오판하지 않는다 | SC-002 |
-
-`:core:data` 쪽은 `errorCode` 분기를 따로 검증한다 — `401`+`USER_NOT_REGISTERED`는 `false`, `401`+`UNAUTHORIZED`·`TOKEN_EXPIRED`·모르는 `errorCode`는 `MinoDomainException.Http(401)` 그대로여야 한다(SC-002). `Auth`로 재매핑하지 않는다 — 그 리프는 인증 제공자 실패 전용이고, HTTP 원천의 매핑 지점은 Ktor validator 하나다([research.md R-016](./research.md)).
-
-## 3. 화면 동작 — 수동 시나리오
-
-각 시나리오는 **콜드 스타트**로 시작한다. 백그라운드 복귀는 스플래시를 노출하지 않는다(spec §4 가정).
-
-```sh
-adb shell am force-stop com.mino.gguk.qa
-adb shell am start -n com.mino.gguk.qa/team.mino.feature.splash.SplashActivity
-```
-
-### A. 정상 경로 (TS-001·TS-002·TS-003·TS-006)
-
-1. 앱을 실행한다
-2. **기대**: 워드마크·태그라인·마스코트가 즉시 노출된다
-3. **기대**: 로딩 스피너가 **한 번도** 보이지 않는다
-4. **기대**: 3초(±0.5초) 뒤 이 설치의 온보딩 진행 상태에 맞는 화면으로 전환된다
-5. 뒤로가기를 누른다 → **기대**: 스플래시로 돌아오지 않는다(`withFinish`)
-
-### B. 터치 무시 (TS-005)
-
-1. 스플래시 노출 중 화면을 연타·스와이프한다
-2. **기대**: 전환 시점이 앞당겨지거나 늦춰지지 않는다
-
-### C. 지연 → 스피너 → 일시적 오류 (TS-007·TS-008)
-
-세션 확보를 인위적으로 지연시킨다(네트워크 쓰로틀 또는 가짜 구현).
-
-1. 3초까지 → **기대**: 스피너 없음
-2. 3초 경과 → **기대**: 브랜드 화면 위에 스피너가 나타나고 **전환하지 않는다**
-3. 13초 경과(스피너 후 10초) → **기대**: 스피너가 사라지고 `일시적인 오류가 발생했어요` 토스트
-
-> 13초는 **앱 실행 기준**이다. 스피너 노출부터 10초를 더 세는 값이며, 총 10초가 아니다(spec §5 TBD-1).
-
-### D. 네트워크 에러 (TS-009·TS-011)
-
-```sh
-adb shell svc wifi disable && adb shell svc data disable
-```
-
-1. 앱 데이터를 지워 최초 실행 상태로 만든 뒤 실행한다
-2. **기대**: `네트워크 연결을 확인해주세요` 토스트
-3. **기대**: 토스트가 화면 하단에서 **40dp** 띄운 위치에 뜬다
-4. **기대**: 어느 화면으로도 넘어가지 않고 스플래시에 머무른다 (TS-012)
-5. **기대**: 재시도 버튼이 **없다** (TS-013)
-
-### E. 자동 재시도 복구 (TS-014)
-
-D 상태를 유지한 채로:
-
-```sh
-adb shell svc wifi enable && adb shell svc data enable
-```
-
-**기대**: 앱을 다시 실행하지 않아도 스스로 다음 화면으로 전환된다.
-
-### F. 토스트 반복 간격 (TS-015)
-
-D 상태를 60초간 유지한다.
-
-**기대**: 토스트가 연달아 쌓이지 않고, 직전 표출로부터 최소 10초 간격으로만 다시 뜬다.
-
-### G. 온라인 재실행은 지연 경로 미진입 (TS-016-1)
-
-1. A를 한 번 완료하고 **온보딩까지 끝내** 세션과 완료 표시를 저장한다
-2. 네트워크가 정상인 상태로 앱을 콜드 스타트한다
-3. **기대**: 스피너·토스트 없이 3초 뒤 메인 탭으로 전환된다
-
-> 이 시나리오가 실패하면 세션 복원이 네트워크를 타고 있다는 뜻이다(FR-011 위반).
->
-> 1번에서 온보딩을 끝내지 않으면 **정상적으로 온보딩이 열린다** — 실패가 아니다(FR-003).
-
-### G-1. 오프라인 재실행은 판정에서 막힌다 (TS-016·EC-002·EC-006)
-
-**이 시나리오의 기대값은 "진입 실패"다.** 결함을 확인하는 것이 아니라 spec 5.0.0이 승인한 동작을 확인한다([research.md R-020](./research.md)).
-
-1. G를 한 번 완료해 세션과 완료 표시를 저장한다
-2. 기기를 오프라인으로 만든다
-3. 앱을 콜드 스타트한다
-4. **기대**:
-   - 세션 복원 구간에서는 기다림이 없다 (FR-011의 보장이 여기까지다)
-   - 3초에 로딩 스피너가 뜬다 (FR-006)
-   - 13초에 스피너가 사라지고 `네트워크 연결을 확인해주세요` 토스트가 뜬다 (FR-007·FR-008)
-   - **메인 탭으로 전환되지 않고 스플래시에 머문다.** 10초 간격으로 토스트가 반복된다 (FR-010·UX-006·EC-006)
-5. 네트워크를 되살린다 → **앱을 다시 실행하지 않아도 메인 탭으로 전환된다** (FR-010·SC-005)
-
-> **여기서 메인 탭이 열리면 그것이 회귀다.** 판정을 건너뛰거나 실패를 `Main`으로 뭉갠 것이며, [contracts/splash-entry-decision.md §4](./contracts/splash-entry-decision.md)를 어긴다.
->
-> 이 동작을 바꾸려면 spec `§5 TBD-5`를 다시 열어야 한다. 대체안 둘과 각각의 대가는 [research.md R-020](./research.md)이 든다.
-
-### H. 온보딩 중단자의 재진입 (TS-003-1) *(온보딩 작업 이후)*
-
-1. 앱을 초기화한다 — `adb shell pm clear team.mino.qa`
-2. 앱을 실행해 **프로필만 저장하고** 다음 스텝에서 앱을 강제 종료한다
-3. 앱을 콜드 스타트한다
-4. **기대**: 메인 탭이 아니라 **온보딩**이 열린다
-
-> **이것이 spec 4.0.0 개정의 이유다.** 3.0.2 구현에서는 이 시나리오가 메인 탭으로 떨어진다.
->
-> 어느 스텝이 열리는지는 이 문서가 판정하지 않는다 — 온보딩의 재개 규칙이며 그 spec의 quickstart가 소유한다.
-
-## 4. 디자인 대조
-
-[figma-design-fidelity.md](../../conventions/figma-design-fidelity.md)의 절차로 아래 노드와 대조한다.
-
-| 상태 | Figma 노드 |
+| 하려는 것 | 명령 |
 |---|---|
-| 기본 | [2314-134659](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=2314-134659) |
-| 로딩 중 | [3798-166720](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=3798-166720) |
-| 네트워크 에러 | [3798-166743](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=3798-166743) |
-| 일시적 오류 | [3798-166766](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=3798-166766) |
+| 앱을 끄고 아이콘으로 켜기 | `adb shell am force-stop $PKG; adb shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n $PKG/team.mino.feature.splash.SplashActivity` |
+| 초대 링크로 켜기 | `adb shell am start -a android.intent.action.VIEW -d "https://gguk.org/r/<코드>" $PKG` |
+| 최초 실행으로 되돌리기 | `adb shell pm clear $PKG` |
+| 인터넷 끊기 / 되살리기 | `adb shell svc wifi disable; adb shell svc data disable` / `enable` |
 
-이미지 에셋은 WebP·밀도별 배치 여부를 함께 확인한다([component-asset-placement.md §1.1](../../conventions/component-asset-placement.md)).
+필요한 계정과 방: 프로필이 있는 회원, 처음 쓰는 소셜 계정, 다른 사람이 만든 공동방의 초대 코드 둘, 삭제한 방의 초대 코드 하나.
 
-## 5. 호출자 계약 회귀 (C-5)
+## 1. JVM 테스트
 
-`anonymous-auth-session`의 호출자 계약 C-5는 코드 리뷰로만 잡히는 조건이라 별도로 확인한다.
+```sh
+./gradlew :core:domain:test :core:data:testQaDebugUnitTest :feature:splash:testDebugUnitTest
+```
 
-1. `EnsureAnonymousSessionUseCase`가 `MinoDomainException`으로 매핑되지 않는 예외(예: `IllegalStateException`)를 던지도록 Fake를 구성한다
-2. 앱을 콜드 스타트한다
-3. **기대**: 화면이 안내도 재시도도 없이 멈춘 채 남지 않는다 — 재시도 루프가 계속 돌고, 13초 경과 시 일시적 오류 토스트가 뜬다
+| 테스트 | 확인하는 것 |
+|---|---|
+| `ResolveSplashEntryUseCaseTest` | 판정표의 일곱 줄, 줄의 순서, 이어받기, 실패 세 갈래. 세션을 만드는 함수를 부르지 않는다 |
+| `ResolveLocalSplashEntryUseCaseTest` | 다른 세션의 기록과 `sessionId`가 없는 기록으로는 `null` |
+| `AcceptInvitationUseCaseTest` | 상태 코드별 결과, 일시적 실패를 그대로 던지는 것 |
+| `SplashViewModelTest` | 참여한 뒤 완료 기록과 초대 삭제의 순서, 참여할 수 없으면 초대를 남긴 채 코드를 메인에 넘기는 것 |
+| `SplashViewModelTest` | 3초 전에는 아무것도 보이지 않음, 스피너 유지, 스낵바 간격, 3초에 메인으로, 확인창의 두 버튼 |
 
-> 이 시나리오가 실패하면 재시도 루프가 `runCatchingDomain`의 실패 콜백에만 걸려 있다는 뜻이다(→ [research.md R-013](./research.md)).
+## 2. 자동 전환 (US1)
+
+| # | 준비 | 기대 | 대응 |
+|---|---|---|---|
+| 1 | 최초 실행 | 3초 뒤 로그인 화면. 껐다 켜도 같다 | TS-001 · TS-017 · TS-018 |
+| 2 | 둘러보기를 고르고 프로필 설정에서 끔 | 프로필 설정 | TS-002 |
+| 3 | 프로필을 저장하고 다음 단계에서 끔 | 멈춘 온보딩 단계 | TS-003-1 |
+| 4 | 온보딩을 마치고 저장 탭에서 끔 | 스피너 없이 3초 뒤 저장 탭. 뒤로가기로 스플래시에 돌아오지 않는다 | TS-003 · TS-006 · TS-016-1 |
+| 5 | 온보딩을 마친 뒤 로그아웃하고 처음 쓰는 계정으로 로그인, 프로필 설정에서 끔 | 메인이 아니라 프로필 설정 | TS-003-2 |
+| 6 | 앱 데이터를 지우고 프로필이 있는 계정으로 로그인 | 온보딩 없이 홈. 껐다 켜면 메인 탭 | TS-019 |
+| 7 | 스플래시에서 화면을 연타하고 민다 | 전환 시점이 그대로다 | TS-005 |
+
+세션의 최종 거부(TS-020)와 예전 세션의 이어받기(TS-021, TS-022)는 [`anonymous-auth-session` 검증 가이드](../anonymous-auth-session/quickstart.md)의 준비를 따라 확인한다.
+
+## 3. 기다림과 실패 (US2)
+
+| # | 준비 | 기대 | 대응 |
+|---|---|---|---|
+| 1 | §2-3의 상태에서 인터넷을 끊고 켬 | 3초에 스피너와 "인터넷 연결을 확인해 주세요". 스낵바는 3초 뒤 사라지고 스피너는 남는다. 버튼이 없다 | TS-009 · TS-011 · TS-013 |
+| 2 | 1에서 30초를 기다림 | 스낵바가 뜬 때부터 10초 안에는 다시 뜨지 않는다. 다른 화면으로 넘어가지 않는다 | TS-012 · TS-015 · EC-006 |
+| 3 | 2에서 인터넷을 되살림 | 누르지 않아도, 스낵바가 떠 있어도 바로 멈춘 온보딩 단계로 간다 | TS-014 · EC-005 |
+| 4 | §2-3의 상태에서 서버가 5xx로 답함(프록시) | "시작하지 못했어요 / 다시 시도하고 있어요". 로그인 화면으로 가지 않는다 | TS-010 · EC-007 |
+| 5 | 4와 같으나 응답만 6초 늦음 | 3초부터 스피너만 보인다 | TS-007 · EC-003 |
+| 6 | §2-4의 상태에서 인터넷을 끊고 켬 | 스피너와 스낵바 없이 3초 뒤 저장 탭 | TS-016 |
+
+## 4. 초대 링크 (US3)
+
+| # | 준비 | 기대 | 대응 |
+|---|---|---|---|
+| 1 | 세션 없음, 링크 → 프로필이 있는 계정으로 로그인 | 로그인 화면 → 그 방 상세 | TS-023 · TS-027 |
+| 2 | 온보딩을 마친 비회원, 링크 → 로그인하지 않고 끔 → 아이콘 | 로그인 화면 → 다음에는 메인 탭 | TS-024 · EC-013 |
+| 3 | 프로필이 없는 회원, 링크 | 프로필 설정. 방의 멤버가 늘지 않는다 | TS-025 |
+| 4 | 프로필이 있는 회원, 링크. 같은 링크를 한 번 더 | 두 번 모두 그 방 상세 | TS-026 · EC-009 |
+| 5 | 멈춘 온보딩이 있는 회원, 링크 | 그 방 상세 | EC-010 |
+| 6 | 회원, 삭제한 방의 링크 | 홈 위에 확인창. [확인] 뒤 홈. 껐다 켜도 다시 뜨지 않는다 | TS-028 |
+| 7 | 회원, 인터넷을 끊고 링크 | 3초 뒤 "방에 참여하지 못했어요 / 인터넷 연결을 확인해 주세요". 스피너가 숨는다 | TS-029 |
+| 8 | 7에서 인터넷을 되살리고 [다시 시도] | 그 방 상세 | TS-033 |
+| 9 | 7에서 [나중에 하기] → 끄고 아이콘 → 다시 [나중에 하기] → 인터넷을 되살리고 아이콘 | 홈 → 같은 확인창 → 홈 → 그 방 상세. 뒤로가기로 닫아도 같다 | TS-030 · TS-034 · TS-035 · EC-014 · EC-015 |
+| 10 | 9의 홈에서 끄고 다른 방의 링크 | 나중에 누른 방만 열린다 | TS-032 |
+| 11 | 앱이 켜진 채 메인, 온보딩, 로그인 화면에서 각각 링크 | 위와 같은 도착지. 뒤로가기로 옛 화면이 나오지 않는다 | spec 4장 |
+| 12 | 회원, 서버가 참여에 5xx로 6초 늦게 답함(프록시), 링크 | 3초부터 스피너만 보이다가 확인창. 둘째 줄이 "잠시 후 다시 시도해 주세요" | TS-036 · EC-016 |
+| 13 | 세션 없음, 링크 → 계속 둘러보기 → 프로필 설정에서 끄고 아이콘 | 로그인 화면이 아니라 프로필 설정 | TS-031 |
+| 14 | 4를 마치고 최근 앱에서 다시 엶 | 참여를 다시 처리하지 않는다 | [R-029](./research.md) |
+
+## 5. 디자인 대조
+
+[figma-design-fidelity.md](../../conventions/figma-design-fidelity.md)의 절차를 따른다. 노드는 spec의 US1~US3에 있다. UX-010의 확인창은 시안이 없어 참여할 수 없는 초대의 모양을 따른다.
