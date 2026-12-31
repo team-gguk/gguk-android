@@ -11,6 +11,7 @@
 
 - 시작 탭의 우선순위는 `EXTRA_MAIN_ROOM_ID`, 푸시 도착지, `EXTRA_MAIN_START_TAB`, 홈 순이다. 푸시 extra는 [push-deeplink-contract.md](../../push-notification/contracts/push-deeplink-contract.md)가 정한다.
 - 확인창은 [확인]이나 뒤로가기로 닫는다. 닫으면 extra를 지워 화면이 다시 만들어져도 뜨지 않는다. 닫기 전에 다시 만들어지면 그대로 보인다.
+- 안내를 띄울지는 `EXTRA_MAIN_UNAVAILABLE_INVITE_CODE`가 있는지로 정한다. 값이 빈 문자열이면 안내만 띄우고 초대를 지우지 않는다. 온보딩에서 이미 참여한 방이 튜토리얼 사이에 없어져 실을 코드가 없는 경우다(`onboarding-flow` spec EC-025).
 - 메인이 뜨기 전에 앱이 꺼지면 초대가 남아 다음 실행에서 다시 안내한다. 안내하지 않은 채 초대만 사라지지 않는다.
 
 ## 마지막 탭
