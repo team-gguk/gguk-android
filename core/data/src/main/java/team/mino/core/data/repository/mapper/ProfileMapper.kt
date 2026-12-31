@@ -15,7 +15,7 @@ import team.mino.core.domain.model.ProfileAvatar
  *
  * **선언 순서에서 파생하지 않는다.** 위 대응은 [ProfileAvatar]·`RoomColor`의 선언 순서와 어긋나므로
  * (`Person4`·`Person5`·`Person6`이 `green`·`purple`·`lime`), `ordinal`이나 `entries.zip(...)`으로 이으면
- * 컴파일도 되고 테스트도 도는 채로 서버에 틀린 색이 나간다(`docs/specs/profile/research.md` D44).
+ * 컴파일도 되고 테스트도 도는 채로 서버에 틀린 색이 나간다(`docs/specs/profile/research.md` R-044).
  * 그래서 13줄을 손으로 적는다. 도메인 이름이 바뀌었을 때 서버 계약이 따라 바뀌어서도 안 된다.
  *
  * **`gray`도 이 표의 한 행이다.** 아바타를 고르지 않고 저장한 프로필이 이 값으로 나가며, 방에서 `gray`가
@@ -47,7 +47,7 @@ private val AVATARS_BY_NAME: Map<String, ProfileAvatar> = ProfileAvatar.entries.
 
 /**
  * `avatar`가 `null`이거나 표에 없는 색이면 기본 아바타로 읽는다. 서버가 색을 넓혔다거나 아바타를 비워
- * 보냈다는 이유로 프로필 조회가 실패하면 안 된다(`docs/specs/profile/research.md` D37 · API 계약 §2 협의 항목 ⑥).
+ * 보냈다는 이유로 프로필 조회가 실패하면 안 된다(`docs/specs/profile/research.md` R-037 · API 계약 §2「아바타 값 표」).
  *
  * `id`·`createdAt`은 도메인에 오르지 않는다 — 어느 요구사항도 쓰지 않는다.
  */
@@ -76,7 +76,7 @@ internal fun Profile.toRequest(): ProfileRequest =
 
 /**
  * 로컬 캐시는 서버 색 문자열이 아니라 [ProfileAvatar]의 **이름**을 든다. 캐시가 서버 표현을 들면 서버가
- * 표현을 바꿀 때 고칠 곳이 이 파일 밖으로 하나 더 생긴다(`docs/specs/profile/data-model.md` §3 · D42).
+ * 표현을 바꿀 때 고칠 곳이 이 파일 밖으로 하나 더 생긴다(`docs/specs/profile/data-model.md` §3 · research.md R-042).
  * 그래서 위 색 표를 여기서 쓰지 않는다.
  *
  * 이름이 열거에 없으면(항목 이름이 바뀐 뒤 남은 캐시 등) 기본 아바타로 읽는다.

@@ -9,11 +9,12 @@ import kotlinx.serialization.Serializable
  * 함께 보낸다** — 화면이 닉네임과 아바타를 한 폼으로 다루고, 부분 전송은 "아바타를 안 골랐다"와
  * "아바타를 건드리지 않았다"를 구분하지 못한다. 두 요청이 갈라지면 그때 타입을 나눈다.
  *
- * [nickname]은 클라이언트 검증(`ValidateNicknameUseCase`)을 통과하고 화면이 15자로 자른 값이라 서버 스키마의
- * 길이·문자 제약을 넘지 않는다(FR-002 · FR-014). 서버 거절은 금칙어처럼 클라이언트가 판정하지 않는 사유로만
- * 생기며 저장 실패로 보인다(`docs/specs/profile/spec.md` EC-014).
+ * [nickname]은 도메인이 정규화하고 문자와 길이(2~15자)까지 판정한 값이다(`docs/specs/profile/research.md` R-060).
+ * 그래도 서버가 거절할 수 있다. 도메인은 한글 자모·숫자·내부 공백도 받는데(FR-002) 서버 스키마는 아직 완성형
+ * 한글과 영문만 받기 때문이다. 그때는 `400`이 오고 저장 실패로 다룬다(`docs/specs/profile/spec.md` EC-014).
  *
- * 계약은 `docs/specs/profile/contracts/profile-api-contract.md` §1이 소유한다.
+ * 계약은 `docs/specs/profile/contracts/profile-api-contract.md` §1이, 서버와 닉네임 규칙이 어긋나는 지점은
+ * 같은 문서 §2가 소유한다.
  */
 @Serializable
 internal data class ProfileRequest(

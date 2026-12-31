@@ -38,6 +38,11 @@ internal object ButtonTokens {
 
     /** Outlined 계열 비활성. 배경·테두리는 그대로 두고 글자만 바뀐다. */
     val OutlinedDisabledContentColor = ColorAccessKeyToken.LabelDisable
+
+    /** 진행 표시. Primary는 글자와 같은 색이고, Assistive는 글자보다 옅다. */
+    val SolidPrimaryLoadingIndicatorColor = SolidPrimaryContentColor
+    val OutlinedPrimaryLoadingIndicatorColor = OutlinedPrimaryContentColor
+    val AssistiveLoadingIndicatorColor = ColorAccessKeyToken.LabelAssistive
 }
 
 // 사이즈당 한 번만 만들어 재사용한다. when으로 매 호출마다 새로 만들지 않는다.
@@ -93,6 +98,21 @@ internal val ButtonSize.iconTextSpacing: Dp
             ButtonSize.Medium -> 5.dp
             ButtonSize.Small -> 4.dp
         }
+
+/** Figma `Loading` 속성이 켜졌을 때 글자 자리에 놓이는 진행 표시의 지름. */
+internal val ButtonSize.loadingIndicatorSize: Dp
+    get() =
+        when (this) {
+            ButtonSize.Large -> 18.dp
+            ButtonSize.Medium -> 16.dp
+            ButtonSize.Small -> 14.dp
+        }
+
+/** 진행 표시의 선 두께. Figma는 도형을 통째로 늘리고 줄여, 지름과 같은 비율로 바뀐다. */
+internal val ButtonSize.loadingIndicatorStrokeWidth: Dp
+    get() = loadingIndicatorSize * LOADING_INDICATOR_STROKE_RATIO
+
+private const val LOADING_INDICATOR_STROKE_RATIO = 3f / 28f
 
 /**
  * 글자 스타일. 크기가 본문 단계(Body1/Body2/Label2)를, 색이 굵기(Bold/Medium)를 가른다.

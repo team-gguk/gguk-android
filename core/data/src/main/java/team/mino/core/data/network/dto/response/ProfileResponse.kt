@@ -10,7 +10,7 @@ import kotlinx.serialization.Serializable
  * (ADR `docs/adr/2026-08-27-response-envelope-unwrapped-in-apiservice.md`).
  *
  * [avatar]가 nullable인 것은 서버 스키마가 `nullable: true`이기 때문이다. **언제 `null`이 되는지는 문서에 없고**
- * (API 계약 §2 협의 항목 ⑥), 받는 쪽은 `null`과 모르는 색을 똑같이 기본 아바타로 읽는다.
+ * (API 계약 §2의 3번), 받는 쪽은 `null`과 모르는 색을 똑같이 기본 아바타로 읽는다.
  *
  * [createdAt]은 ISO-8601 문자열이다. 화면이 쓰지 않으므로 도메인 모델에는 오르지 않는다.
  *

@@ -49,6 +49,9 @@ internal object TextInputTokens {
     /** 포커스 테두리는 Primary/Normal을 43%로 깔아 쓴다(Figma `Inner Border`의 레이어 불투명도). */
     val FocusedBorderOpacity = AtomicOpacityToken.Opacity43
 
+    /** 오류 테두리는 Status/Negative를 28%로 깔아 쓴다(Figma `Inner Border`의 레이어 불투명도). */
+    val ErrorBorderOpacity = AtomicOpacityToken.Opacity28
+
     /** 글자수 카운터는 Label/Alternative 위에 74% 불투명도가 한 번 더 얹힌다. */
     val CounterOpacity = AtomicOpacityToken.Opacity74
 

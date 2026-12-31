@@ -28,19 +28,14 @@ internal data object MyPageWithdraw : Route, ImmersiveRoute
 /**
  * 마이페이지 탭 그래프를 셸의 [NavGraphBuilder]에 등록한다. 이 모듈의 화면 표면은 이 함수 하나다.
  *
- * 프로필 편집은 이 모듈 안에서 끝나지 않는다 — `:feature:profile`이 소유한 별도 Activity라
- * `ProfileLauncher`로 여는 것이 셸(Activity)의 책임이다(`docs/specs/profile/contracts/profile-launcher-contract.md`
- * §호출 방법 — 마이페이지 진입). 이 함수는 그 실행을 셸에서 받은 콜백으로만 위임받는다.
+ * 프로필 편집은 `:feature:profile`이 소유한 별도 Activity다. 저장했다는 결과를 받아 안내해야 하므로
+ * [MyPageRoute]가 직접 연다(`docs/specs/profile/contracts/profile-launcher-contract.md`).
  * 계정 정보·회원 탈퇴 안내는 이 모듈 안의 화면이라 [navController]로 직접 옮긴다.
  */
-fun NavGraphBuilder.mypageGraph(
-    navController: NavHostController,
-    onNavigateToProfileEdit: () -> Unit,
-) {
+fun NavGraphBuilder.mypageGraph(navController: NavHostController) {
     graph<MyPageGraph>(startDestination = MyPageMain) {
         screen<MyPageMain> {
             MyPageRoute(
-                onNavigateToProfileSetup = onNavigateToProfileEdit,
                 onNavigateToAccount = { navController.navigate(MyPageAccount) { launchSingleTop = true } },
             )
         }

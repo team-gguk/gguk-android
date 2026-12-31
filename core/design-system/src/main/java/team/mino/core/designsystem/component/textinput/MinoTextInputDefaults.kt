@@ -134,7 +134,8 @@ object MinoTextInputDefaults {
                     // Figma는 색 토큰 위에 레이어 불투명도를 한 번 더 곱한다.
                     focusedBorderColor = fromToken(TextInputTokens.FocusedBorderColor)
                         .scaleAlpha(TextInputTokens.FocusedBorderOpacity),
-                    errorBorderColor = fromToken(TextInputTokens.ErrorBorderColor),
+                    errorBorderColor = fromToken(TextInputTokens.ErrorBorderColor)
+                        .scaleAlpha(TextInputTokens.ErrorBorderOpacity),
                     helperColor = fromToken(TextInputTokens.HelperColor),
                     errorHelperColor = fromToken(TextInputTokens.ErrorHelperColor),
                     counterColor = fromToken(TextInputTokens.CounterColor)

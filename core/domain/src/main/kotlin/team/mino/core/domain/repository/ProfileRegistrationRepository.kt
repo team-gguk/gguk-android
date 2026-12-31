@@ -6,7 +6,8 @@ interface ProfileRegistrationRepository {
      * [ProfileRepository]가 소유한다.
      *
      * 다만 **미등록으로 판정하면 캐시된 프로필을 비운다.** 서버가 모르는 세션의 캐시는 정의상 맞지 않는 값이라
-     * 이 판정이 그것을 무효로 만든다. 온보딩 화면이 "캐시는 비어 있다"에 기대는 근거가 이것이다.
+     * 이 판정이 그것을 무효로 만든다. 남겨 두면 [ProfileRepository.observeProfile]을 구독하는 화면이 서버에 없는
+     * 프로필을 보여 준다.
      *
      * 세션이 확보된 뒤에만 호출된다. 순서는 호출자가 보장한다.
      * 등록되지 않은 세션은 `false`이며 실패가 아니다. 실패는 `MinoDomainException`으로 던지고 취소는 그대로 전파한다 —

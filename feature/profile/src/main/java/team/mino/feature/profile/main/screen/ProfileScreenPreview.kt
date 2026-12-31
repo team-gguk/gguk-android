@@ -5,10 +5,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import team.mino.core.designsystem.component.profileavatar.MinoProfileAvatar
 import team.mino.core.designsystem.theme.MinoAndroidAppTheme
 import team.mino.core.designsystem.theme.MinoAndroidTheme
 import team.mino.core.designsystem.util.preview.UiModePreviews
+import team.mino.core.domain.model.Profile
+import team.mino.core.domain.model.ProfileAvatar
 import team.mino.feature.profile.main.model.ProfileEntryPoint
 import team.mino.feature.profile.main.vm.ProfileUiState
 
@@ -19,112 +20,10 @@ import team.mino.feature.profile.main.vm.ProfileUiState
  * ProfileUiState가, 고르지 않은 아바타의 그림은 MinoProfileAvatarImage가 정하므로 여기서는 그
  * 계산을 흉내 내지 않고 입력 필드만 조합한다.
  *
- * 앞의 네 장은 진입점을 온보딩으로 고정한 채 화면 상태만 바꾼다. 뒤의 두 장은 반대로 상태를
- * 고정하고 진입점만 바꿔, 상단 바 뒤로가기의 유무만 차이로 남긴다.
- *
- * 진입 직후와 입력 오류 두 장은 나란히 놓고 보는 것이 목적이다 — 기본 아바타가 그리드 12칸과
- * 다른 그림인지(FR-015), 안내 문구가 평상시와 오류에서 갈리는지(FR-011)를 그 둘로 본다.
+ * 취소 확인창은 별도 창이라 ProfileLeaveDialog의 프리뷰가 맡는다.
  */
 
-/**
- * 아무것도 입력하지 않은 진입 직후. 두 버튼이 비활성이고 평상시 안내 문구가 놓인다.
- *
- * 아바타를 고르지 않았으므로 상단 썸네일이 기본 아바타로 그려진다 — 아래 그리드 12칸 어느 것과도
- * 같은 그림이면 안 된다.
- */
-@UiModePreviews
-@Composable
-private fun ProfileScreenInitialPreview() {
-    ProfileScreenPreviewContainer {
-        ProfileScreen(
-            state = ProfileUiState(entryPoint = ProfileEntryPoint.Onboarding),
-            onIntent = {},
-            onBackClick = {},
-            onLoginClick = {},
-        )
-    }
-}
-
-/** 닉네임과 아바타를 모두 채운 상태. `저장`·`지우기`가 함께 활성이다. */
-@UiModePreviews
-@Composable
-private fun ProfileScreenFilledPreview() {
-    ProfileScreenPreviewContainer {
-        ProfileScreen(
-            state = filledState(entryPoint = ProfileEntryPoint.Onboarding),
-            onIntent = {},
-            onBackClick = {},
-            onLoginClick = {},
-        )
-    }
-}
-
-/**
- * 유효하지 않은 닉네임을 입력한 뒤. 필드가 오류 상태가 되고 `저장`이 잠긴다.
- *
- * 필드 아래 문구가 평상시와 다른 글자로 갈린다 — 자리는 그대로이고 두 문구가 함께 보이지 않는다.
- */
-@UiModePreviews
-@Composable
-private fun ProfileScreenNicknameErrorPreview() {
-    ProfileScreenPreviewContainer {
-        ProfileScreen(
-            state = ProfileUiState(
-                entryPoint = ProfileEntryPoint.Onboarding,
-                nickname = INVALID_NICKNAME,
-                isNicknameValid = false,
-                isNicknameTouched = true,
-            ),
-            onIntent = {},
-            onBackClick = {},
-            onLoginClick = {},
-        )
-    }
-}
-
-/** 저장이 진행 중인 상태. 값은 그대로 남고 두 버튼만 잠겨 중복 저장을 막는다. */
-@UiModePreviews
-@Composable
-private fun ProfileScreenSavingPreview() {
-    ProfileScreenPreviewContainer {
-        ProfileScreen(
-            state = filledState(entryPoint = ProfileEntryPoint.Onboarding).copy(isSaving = true),
-            onIntent = {},
-            onBackClick = {},
-            onLoginClick = {},
-        )
-    }
-}
-
-/** 마이페이지에서 들어온 화면. 상단 바에 뒤로가기가 놓인다. */
-@UiModePreviews
-@Composable
-private fun ProfileScreenMyPageEntryPreview() {
-    ProfileScreenPreviewContainer {
-        ProfileScreen(
-            state = entryPointComparisonState(entryPoint = ProfileEntryPoint.MyPage),
-            onIntent = {},
-            onBackClick = {},
-            onLoginClick = {},
-        )
-    }
-}
-
-/** 온보딩에서 들어온 화면. 같은 값인데 뒤로가기 자리가 비어 있다 — 위 장과 견줘 볼 차이다. */
-@UiModePreviews
-@Composable
-private fun ProfileScreenOnboardingEntryPreview() {
-    ProfileScreenPreviewContainer {
-        ProfileScreen(
-            state = entryPointComparisonState(entryPoint = ProfileEntryPoint.Onboarding),
-            onIntent = {},
-            onBackClick = {},
-            onLoginClick = {},
-        )
-    }
-}
-
-/** 둘러보기로 온보딩 중인 비회원. 아바타 그리드 아래에 로그인 버튼이 놓인다. */
+/** 둘러보기로 온보딩에 막 들어온 비회원. 본문 맨 아래에 로그인 버튼이 놓인다. */
 @UiModePreviews
 @Composable
 private fun ProfileScreenOnboardingGuestPreview() {
@@ -132,29 +31,84 @@ private fun ProfileScreenOnboardingGuestPreview() {
         ProfileScreen(
             state = ProfileUiState(entryPoint = ProfileEntryPoint.Onboarding, isGuest = true),
             onIntent = {},
-            onBackClick = {},
-            onLoginClick = {},
         )
     }
 }
 
-private fun filledState(entryPoint: ProfileEntryPoint) =
-    ProfileUiState(
-        entryPoint = entryPoint,
-        nickname = VALID_NICKNAME,
-        selectedAvatar = SELECTED_AVATAR,
-        isNicknameValid = true,
-        isNicknameTouched = true,
-    )
+/** 온보딩에 막 들어온 회원. 로그인 버튼이 없고 구성요소 사이가 비회원보다 넓다. */
+@UiModePreviews
+@Composable
+private fun ProfileScreenOnboardingMemberPreview() {
+    ProfileScreenPreviewContainer {
+        ProfileScreen(
+            state = ProfileUiState(entryPoint = ProfileEntryPoint.Onboarding),
+            onIntent = {},
+        )
+    }
+}
 
-// 진입점 두 장은 앞의 네 장과 다른 값을 써서, 같은 그림이 두 번 나오지 않게 한다.
-private fun entryPointComparisonState(entryPoint: ProfileEntryPoint) =
+/** 닉네임과 아바타를 모두 채운 비회원. `저장`·`지우기`가 함께 활성이다. */
+@UiModePreviews
+@Composable
+private fun ProfileScreenFilledPreview() {
+    ProfileScreenPreviewContainer {
+        ProfileScreen(
+            state = filledState(),
+            onIntent = {},
+        )
+    }
+}
+
+/** 상한을 한 글자 넘긴 닉네임. 넘친 글자도 잘리지 않고, `저장`만 비활성이 된다. */
+@UiModePreviews
+@Composable
+private fun ProfileScreenNicknameErrorPreview() {
+    ProfileScreenPreviewContainer {
+        ProfileScreen(
+            state = filledState().copy(nickname = TOO_LONG_NICKNAME, isNicknameValid = false),
+            onIntent = {},
+        )
+    }
+}
+
+/** 저장이 길어져 `저장`에 진행 표시가 뜬 상태. 두 버튼 모두 비활성 모양으로 바뀌지 않는다. */
+@UiModePreviews
+@Composable
+private fun ProfileScreenSavingPreview() {
+    ProfileScreenPreviewContainer {
+        ProfileScreen(
+            state = filledState().copy(isSaving = true, isSaveProgressVisible = true),
+            onIntent = {},
+        )
+    }
+}
+
+/** 마이페이지에서 막 들어온 화면. 저장된 값이 채워져 있고, 바꾼 내용이 없어 `저장`은 비활성이다. */
+@UiModePreviews
+@Composable
+private fun ProfileScreenMyPagePreview() {
+    ProfileScreenPreviewContainer {
+        ProfileScreen(
+            state = ProfileUiState(
+                entryPoint = ProfileEntryPoint.MyPage,
+                nickname = SavedProfile.nickname,
+                avatar = SavedProfile.avatar,
+                isNicknameValid = true,
+                savedProfile = SavedProfile,
+            ),
+            onIntent = {},
+        )
+    }
+}
+
+private fun filledState() =
     ProfileUiState(
-        entryPoint = entryPoint,
-        nickname = PREFILLED_NICKNAME,
-        selectedAvatar = PREFILLED_AVATAR,
+        entryPoint = ProfileEntryPoint.Onboarding,
+        nickname = VALID_NICKNAME,
+        avatar = ProfileAvatar.Person12,
         isNicknameValid = true,
         isNicknameTouched = true,
+        isGuest = true,
     )
 
 @Composable
@@ -174,8 +128,6 @@ private fun ProfileScreenPreviewContainer(
 }
 
 private const val VALID_NICKNAME = "민호"
-private const val INVALID_NICKNAME = "민"
-private const val PREFILLED_NICKNAME = "이민호"
+private const val TOO_LONG_NICKNAME = "민호야민호야민호호로호호호호호호"
 
-private val SELECTED_AVATAR = MinoProfileAvatar.Person3
-private val PREFILLED_AVATAR = MinoProfileAvatar.Person7
+private val SavedProfile = Profile(nickname = "홍길동", avatar = ProfileAvatar.Person3)

@@ -36,8 +36,9 @@ import team.mino.core.domain.repository.PushRegistrationRepository
 import team.mino.core.domain.repository.SessionRepository
 import team.mino.core.domain.usecase.RegisterPushTokenUseCase
 import team.mino.core.navigation.activity.launcher.LoginLauncher
+import team.mino.core.navigation.activity.launcher.ProfileLauncher
 
-/** 회원 여부와 로그인 결과의 처리만 판정한다. 권한·프로필 흐름은 대상이 아니다. */
+/** 회원 여부, 로그인 결과, 프로필 저장 결과의 처리만 판정한다. 권한과 프로필 조회는 대상이 아니다. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class MyPageViewModelTest {
     private val sessionRepository = FakeSessionRepository()
@@ -102,6 +103,19 @@ class MyPageViewModelTest {
             assertNull(withTimeoutOrNull(1_000) { viewModel.sideEffect.first() })
         }
 
+    /** profile spec TS-010·UX-009. 결과를 받은 뒤 화면이 다시 보이며 프로필을 재조회해도 안내는 늘지 않는다. */
+    @Test
+    fun `프로필을 저장하고 돌아오면 완료를 한 번만 안내한다`() =
+        runTest {
+            val viewModel = createViewModel()
+
+            viewModel.processIntent(MyPageIntent.OnProfileSaved)
+            viewModel.processIntent(MyPageIntent.OnScreenResumed)
+
+            assertEquals(MyPageSideEffect.ShowProfileSaved, viewModel.sideEffect.first())
+            assertNull(withTimeoutOrNull(1_000) { viewModel.sideEffect.first() })
+        }
+
     private fun createViewModel() =
         MyPageViewModel(
             profileRepository = StubProfileRepository,
@@ -110,6 +124,7 @@ class MyPageViewModelTest {
             registerPushToken = RegisterPushTokenUseCase(StubPushRegistrationRepository),
             sessionRepository = sessionRepository,
             loginLauncher = StubLoginLauncher,
+            profileLauncher = StubProfileLauncher,
         )
 
     private object StubProfileRepository : ProfileRepository {
@@ -117,7 +132,9 @@ class MyPageViewModelTest {
 
         override suspend fun refreshProfile() = Unit
 
-        override suspend fun saveProfile(profile: Profile) = Unit
+        override suspend fun registerProfile(profile: Profile) = Unit
+
+        override suspend fun updateProfile(profile: Profile) = Unit
 
         override suspend fun currentUserId(): String? = null
     }
@@ -163,6 +180,15 @@ class MyPageViewModelTest {
     }
 
     private object StubLoginLauncher : LoginLauncher {
+        override fun launch(
+            activity: Activity,
+            resultLauncher: ActivityResultLauncher<Intent>?,
+            withFinish: Boolean,
+            intentBuilder: (Intent.() -> Intent)?,
+        ) = Unit
+    }
+
+    private object StubProfileLauncher : ProfileLauncher {
         override fun launch(
             activity: Activity,
             resultLauncher: ActivityResultLauncher<Intent>?,
