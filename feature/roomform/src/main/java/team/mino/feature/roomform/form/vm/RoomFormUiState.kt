@@ -3,66 +3,55 @@ package team.mino.feature.roomform.form.vm
 import androidx.compose.runtime.Immutable
 import team.mino.core.common.android.architecture.UiState
 import team.mino.core.domain.model.RoomColor
+import team.mino.core.domain.model.RoomDescriptionValidation
+import team.mino.core.domain.model.RoomDraft
 import team.mino.core.domain.model.RoomNameValidation
 import team.mino.core.errorhandling.MinoDomainException
 import team.mino.feature.roomform.form.model.RoomFormDialog
 import team.mino.feature.roomform.form.model.RoomFormMode
 
-/**
- * 폼이 편집하는 세 입력값.
- *
- * 현재 값과 진입 시점 스냅샷이 같은 타입이라 값 비교만으로 변경 여부가 판정된다 —
- * 고쳤다가 원래대로 되돌린 폼은 "변경 없음"으로 돌아온다.
- *
- * @property color `null`은 "고르지 않음"이다. 미선택을 회색으로 채워 두지 않는다 —
- *  그러면 고르지 않은 폼과 회색을 고른 폼이 같아진다.
- */
+/** 폼의 세 입력값. 입력한 그대로 담으며 상한을 넘어도 자르지 않는다. */
 @Immutable
 internal data class RoomFormValues(
     val name: String = "",
     val description: String = "",
-    val color: RoomColor? = null,
-)
+    val color: RoomColor = RoomColor.DEFAULT,
+) {
+    fun toDraft(): RoomDraft = RoomDraft(name = name.trim(), description = description, color = color)
+}
 
 /**
- * 공동방 생성·편집 폼의 상태.
- *
- * 화면이 그리려고 계산하는 값(CTA 활성·이탈 확인 필요 여부)은 필드가 아니라 아래의 파생 프로퍼티다.
- * 필드로 두면 [values]가 바뀔 때 함께 갱신하는 것을 빠뜨려 두 출처가 갈린다.
- *
- * @property initial 편집 진입 시점의 스냅샷. 생성 진입에는 비교 대상이 없어 `null`이다.
- * @property nameValidation 필드의 오류 표시와 CTA를 가른다. 미리보기가 읽는 [values]에는 관여하지 않는다.
- * @property loadError 편집 진입 조회 실패. 채워지면 화면 전체가 재시도 가능한 오류로 바뀐다.
- * @property dialog 확인 모달의 단일 슬롯. 종류별 플래그를 나열하지 않아 둘 이상이 동시에 뜰 수 없다.
+ * @property initial 처음 값. 편집은 불러온 값이다.
+ * @property loadError 편집할 방을 불러오지 못한 이유.
+ * @property isSubmitting 요청을 처리하는 중. 이동안 모든 조작을 막는다.
+ * @property isProgressVisible 처리가 길어져 진행 표시를 보인다.
  */
 @Immutable
 internal data class RoomFormUiState(
-    val mode: RoomFormMode = RoomFormMode.Create,
-    val isOnboarding: Boolean = false,
+    val mode: RoomFormMode,
     val values: RoomFormValues = RoomFormValues(),
-    val initial: RoomFormValues? = null,
+    val initial: RoomFormValues = RoomFormValues(),
     val nameValidation: RoomNameValidation = RoomNameValidation.Blank,
-    val isLoading: Boolean = false,
-    val isSubmitting: Boolean = false,
+    val descriptionValidation: RoomDescriptionValidation = RoomDescriptionValidation.Valid,
+    val isLoading: Boolean = mode is RoomFormMode.Edit,
     val loadError: MinoDomainException? = null,
+    val isSubmitting: Boolean = false,
+    val isProgressVisible: Boolean = false,
     val dialog: RoomFormDialog? = null,
 ) : UiState {
-    /** 방 설명과 대표 색상은 선택 입력이라 이름만 유효하면 저장할 수 있다. */
-    val canSubmit: Boolean
-        get() = nameValidation is RoomNameValidation.Valid && !isSubmitting
+    val isValid: Boolean
+        get() =
+            nameValidation == RoomNameValidation.Valid &&
+                descriptionValidation == RoomDescriptionValidation.Valid
 
-    /** 나가도 잃을 것이 없는 폼. 세 입력이 모두 손대지 않은 상태다. */
-    val isBlankForm: Boolean
-        get() = values.name.isEmpty() && values.description.isEmpty() && values.color == null
-
-    /** 편집 진입에서만 성립한다. 되돌린 값은 다시 같아지므로 변경으로 세지 않는다. */
+    /** 저장될 값으로 견주므로 이름의 앞뒤 공백만 다른 것은 바뀐 것이 아니다. */
     val isChanged: Boolean
-        get() = initial != null && initial != values
+        get() = initial.toDraft() != values.toDraft()
 
-    /** 나갈 때 확인을 받아야 하는지. 생성은 채운 것이, 편집은 바꾼 것이 기준이다. */
+    /** 온보딩의 재편집은 고친 것이 없어도 다음 단계로 넘어갈 수 있어야 한다. */
+    val isSubmitEnabled: Boolean
+        get() = isValid && (isChanged || mode !is RoomFormMode.Edit || mode.isOnboarding)
+
     val needsExitConfirm: Boolean
-        get() = when (mode) {
-            RoomFormMode.Create -> !isBlankForm
-            is RoomFormMode.Edit -> isChanged
-        }
+        get() = !mode.isOnboarding && isChanged
 }
