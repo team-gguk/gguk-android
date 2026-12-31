@@ -1,5 +1,5 @@
 ---
-version: 2.1.0
+version: 2.2.0
 status: created
 based_on:
   spec: { version: 2.0.0 }
@@ -76,9 +76,10 @@ feature/splash/src/main/java/team/mino/feature/splash/
 
 feature/main/src/main/java/team/mino/feature/main/MainActivity.kt · MainShell.kt
 feature/login/src/main/java/team/mino/feature/login/main/component/LoginDialog.kt
+feature/profile/src/main/java/team/mino/feature/profile/main/component/ProfileLeaveDialog.kt
 ```
 
-**구조 결정**: 스플래시는 앱의 LAUNCHER이자 초대 링크를 받는 진입형 feature다([R-001](./research.md), [feature-module.md](../../architecture/feature-module.md)). 도착지의 규칙은 Android 없이 테스트할 수 있게 `:core:domain`에 둔다. `:feature:main`과 `:feature:login`은 이 spec이 요구하는 만큼만 고친다. 메인은 시작 탭과 확인창을, 로그인은 확인창의 위치를 바꾼다.
+**구조 결정**: 스플래시는 앱의 LAUNCHER이자 초대 링크를 받는 진입형 feature다([R-001](./research.md), [feature-module.md](../../architecture/feature-module.md)). 도착지의 규칙은 Android 없이 테스트할 수 있게 `:core:domain`에 둔다. `:feature:main`, `:feature:login`, `:feature:profile`은 이 spec이 요구하는 만큼만 고친다. 메인은 시작 탭과 확인창을 바꾸고, 로그인과 프로필은 자기 확인창을 공용으로 바꾼다.
 
 ## 설계
 
@@ -98,7 +99,7 @@ feature/login/src/main/java/team/mino/feature/login/main/component/LoginDialog.k
 | `SplashRoute` | `feature/splash/.../main/screen/` | 실패를 문구로 바꿔 셸의 스낵바로 올리고 3초 뒤 거둔다 | FR-008, FR-009, UX-007, UX-008 |
 | `SplashScreen` | `feature/splash/.../main/screen/` | 브랜드 화면을 늘 그리고 스피너와 확인창을 얹는다. 브랜드 화면은 입력을 받지 않는다 | FR-001, FR-005, FR-006, UX-001, UX-004, UX-010 |
 | `MinoScaffold` · `MinoSnackbarVisuals` | `core/common/ui/.../scaffold/` | 스낵바의 둘째 줄과 아이콘 유무를 받는다. 위치는 지금 규칙을 쓴다. 기존 호출은 모양이 바뀌지 않는다 | FR-008, FR-009, UX-003 |
-| `MinoConfirmDialog` | `core/common/ui/.../component/dialog/` | 제목, 설명, 버튼 하나나 둘의 확인창. 바깥을 눌러 닫을 수 있는지는 호출자가 정한다 | UX-009, UX-010 |
+| `MinoConfirmDialog` | `core/common/ui/.../component/dialog/` | 제목, 설명, 버튼 하나나 둘의 확인창. 바깥을 눌러 닫을 수 있는지는 호출자가 정한다. 로그인과 프로필도 이것을 쓴다([R-034](./research.md)) | UX-009, UX-010 |
 | 메인 extra | `core/navigation/.../activity/launcher/` | 시작 탭과 "참여할 수 없음" 안내를 메인에 전한다 | FR-004, FR-019 |
 | `MainActivity` · `MainShell` | `feature/main/` | 받은 탭에서 시작하고, 탭이 바뀌면 저장하고, 홈 위에 확인창을 띄우며 그 초대를 지운다 | FR-004, FR-019, UX-009 |
 
@@ -108,7 +109,7 @@ feature/login/src/main/java/team/mino/feature/login/main/component/LoginDialog.k
 
 고치지 않고 그대로 동작하게 둔다.
 
-- **푸시**: 도착지 extra의 전달, `MainEntryGate`, `SplashDeepLinkIntentFactory`, 세션이 생긴 뒤의 토큰 등록. [`push-notification`](../push-notification/blueprint.md)이 소유한다. 토큰 등록은 이어받기나 로그인이 끝나 `Active`가 된 뒤 한 번 띄우고 판정을 기다리게 하지 않는다.
+- **푸시**: 도착지 extra의 전달, `MainEntryGate`, `SplashDeepLinkIntentFactory`, 세션이 생긴 뒤의 토큰 등록. [`push-notification`](../push-notification/blueprint.md)이 소유한다. 토큰 등록은 이어받기나 로그인이 끝나 `Active`가 된 뒤 한 번 띄우고 판정을 기다리게 하지 않는다. 로그인 화면이나 온보딩으로 보낼 때 도착지를 버리고 게이트를 닫는 규칙은 PR #373이 더하며, 스플래시를 고치는 작업은 그 뒤에 한다. 알림으로 온 인텐트를 새 초대 링크로 다루지 않는다([R-035](./research.md)).
 - **세션이 끝났을 때의 이동**: `SessionGuard`와 최소 노출을 생략하는 extra. [`anonymous-auth-session`](../anonymous-auth-session/blueprint.md)이 소유한다. 로그인으로 갈 때만 생략한다.
 
 ### 주요 흐름
