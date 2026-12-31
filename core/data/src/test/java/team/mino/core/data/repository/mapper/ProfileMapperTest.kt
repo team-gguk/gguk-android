@@ -15,12 +15,12 @@ import team.mino.core.domain.model.ProfileAvatar
  * 아래 기대값은 그 표를 **손으로 옮겨 적은 리터럴**이다. 대응이 `ProfileAvatar`·`RoomColor`의 선언 순서와
  * 어긋나므로(`Person4`·`Person5`·`Person6`이 `green`·`purple`·`lime`), `ordinal`이나 `entries.zip(...)`으로
  * 기대값을 만들면 구현과 같은 방식으로 틀려 테스트가 자기 자신을 증명한다
- * (`docs/specs/profile/research.md` D44). 그래서 루프를 쓰지 않고 13종을 한 줄씩 적는다.
+ * (`docs/specs/profile/research.md` R-044). 그래서 루프를 쓰지 않고 13종을 한 줄씩 적는다.
  *
  * 기본 아바타는 목록의 마지막 항목인 [ProfileAvatar.Basic]이고 서버 `gray`에 대응한다. **`gray`는 이제
  * 보내지도 않는 값이 아니라 표의 한 행이다** — 아바타를 고르지 않고 저장한 프로필이 이 값으로 나간다
- * (`docs/specs/profile/spec.md` FR-015 · EC-002 · research D53). 모르는 문자열과 `avatar == null`도 같은 항목으로 모인다
- * (API 계약 §2 협의 항목 ⑥).
+ * (`docs/specs/profile/spec.md` FR-015 · EC-002 · research R-053). 모르는 문자열과 `avatar == null`도 같은 항목으로 모인다
+ * (API 계약 §2「아바타 값 표」).
  */
 class ProfileMapperTest {
     @Test
@@ -86,7 +86,7 @@ class ProfileMapperTest {
 
     /**
      * 서버가 아바타 색을 넓혔다는 이유로 프로필 조회가 실패하면 안 된다
-     * (`docs/specs/profile/research.md` D37).
+     * (`docs/specs/profile/research.md` R-037).
      */
     @Test
     fun `표에 없는 문자열은 기본 아바타로 읽는다`() {

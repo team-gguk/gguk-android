@@ -1,7 +1,7 @@
 package team.mino.feature.profile.main.vm
 
 import team.mino.core.common.android.architecture.Intent
-import team.mino.core.designsystem.component.profileavatar.MinoProfileAvatar
+import team.mino.core.domain.model.ProfileAvatar
 
 /**
  * 프로필 설정 화면에서 사용자가 일으키는 일.
@@ -16,10 +16,21 @@ internal sealed interface ProfileIntent : Intent {
 
     /** 아바타는 항상 단일 선택이라 이전 선택을 교체한다. */
     data class AvatarSelected(
-        val avatar: MinoProfileAvatar,
+        val avatar: ProfileAvatar,
     ) : ProfileIntent
 
     data object ClearClicked : ProfileIntent
 
     data object SaveClicked : ProfileIntent
+
+    data object LoginClicked : ProfileIntent
+
+    /** 상단 바의 버튼과 시스템 뒤로가기가 함께 보낸다. */
+    data object BackClicked : ProfileIntent
+
+    /** 취소 확인창에서 나가기를 골랐다. */
+    data object LeaveConfirmed : ProfileIntent
+
+    /** 취소 확인창에서 취소를 골랐거나, 창이 떠 있을 때 시스템 뒤로가기를 눌렀다. */
+    data object LeaveDismissed : ProfileIntent
 }

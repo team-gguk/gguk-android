@@ -2,6 +2,7 @@ package team.mino.core.designsystem.foundation.typography.token
 
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.TextUnit
 
 internal object TypographyTokens {
@@ -417,4 +418,15 @@ private fun minoTextStyle(
         fontSize = size,
         lineHeight = lineHeight,
         letterSpacing = letterSpacing,
+        lineHeightStyle = FullLineHeightStyle,
+    )
+
+/**
+ * 첫 줄 위와 마지막 줄 아래의 여백도 남겨, 한 줄 글도 토큰의 줄 높이만큼 자리를 차지하게 한다.
+ * Compose 기본값은 그 여백을 잘라 내 Figma의 텍스트 상자보다 낮아진다.
+ */
+private val FullLineHeightStyle =
+    LineHeightStyle(
+        alignment = LineHeightStyle.Alignment.Center,
+        trim = LineHeightStyle.Trim.None,
     )

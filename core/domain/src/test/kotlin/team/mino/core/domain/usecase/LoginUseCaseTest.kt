@@ -190,5 +190,7 @@ private class FakeLoginProfileRepository(
 
     override suspend fun refreshProfile() = error("not used in this test")
 
-    override suspend fun saveProfile(profile: Profile) = error("not used in this test")
+    override suspend fun registerProfile(profile: Profile) = error("not used in this test")
+
+    override suspend fun updateProfile(profile: Profile) = error("not used in this test")
 }

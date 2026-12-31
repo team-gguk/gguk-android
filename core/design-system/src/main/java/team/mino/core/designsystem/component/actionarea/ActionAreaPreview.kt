@@ -108,6 +108,8 @@ private fun ActionAreaPreview() {
  *
  * `alternativeAction`·`subAction`은 `variant`와 **직교하는 독립 불리언**이라 메인·대체·보조를
  * 동시에 세울 수 있다. 아이콘은 세 자리 모두에 열려 있다.
+ *
+ * `loading` 블록은 따로 띄워 대조할 수 있게 [ActionAreaLoadingPreview]로 나눴다.
  */
 @UiModePreviews
 @Composable
@@ -161,6 +163,24 @@ private fun ActionAreaActionsPreview() {
                     onClick = {},
                     leadingIcon = { Icon(imageVector = MinoIcons.Link, contentDescription = null) },
                 ),
+            )
+        }
+    }
+}
+
+/** 메인 액션의 진행 중 장면. 위와 아래의 크기가 같아야 한다. */
+@UiModePreviews
+@Composable
+private fun ActionAreaLoadingPreview() {
+    PreviewPage(background = ColorAccessKeyToken.BackgroundNormalAlternative) {
+        PreviewProperty(name = "loading", values = "False · True") {
+            MinoActionArea(
+                modifier = Modifier.fillMaxWidth(),
+                mainAction = ActionAreaAction(text = "메인 액션", onClick = {}),
+            )
+            MinoActionArea(
+                modifier = Modifier.fillMaxWidth(),
+                mainAction = ActionAreaAction(text = "메인 액션", onClick = {}, loading = true),
             )
         }
     }

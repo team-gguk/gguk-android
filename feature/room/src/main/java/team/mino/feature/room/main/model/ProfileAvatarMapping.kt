@@ -14,7 +14,7 @@ import team.mino.core.domain.model.ProfileAvatar
  * **선언 순서에서 파생하지 않는다.** 전수 `when`으로 적어 두면 어느 목록이 늘어나든 컴파일이 깨져
  * 두 목록을 함께 고치도록 강제된다.
  *
- * 아바타를 고르지 않은 멤버(`ProfileAvatar.Basic`)는 `null`로 간다(`docs/specs/profile/research.md` D53).
+ * 아바타를 고르지 않은 멤버(`ProfileAvatar.Basic`)는 `null`로 간다(`docs/specs/profile/research.md` R-053).
  */
 internal val ProfileAvatar.image: MinoProfileAvatar?
     get() =

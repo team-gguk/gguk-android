@@ -17,7 +17,11 @@ internal class FakeProfileRepository : ProfileRepository {
 
     override suspend fun refreshProfile(): Unit = Unit
 
-    override suspend fun saveProfile(profile: Profile): Unit = error("FakeProfileRepository는 saveProfile을 지원하지 않는다.")
+    override suspend fun registerProfile(profile: Profile): Unit =
+        error("FakeProfileRepository는 registerProfile을 지원하지 않는다.")
+
+    override suspend fun updateProfile(profile: Profile): Unit =
+        error("FakeProfileRepository는 updateProfile을 지원하지 않는다.")
 
     override suspend fun currentUserId(): String? = null
 }

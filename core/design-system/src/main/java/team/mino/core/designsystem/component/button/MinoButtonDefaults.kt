@@ -50,6 +50,13 @@ object MinoButtonDefaults {
         enabled: Boolean,
     ): Color = if (enabled) colors.contentColor else colors.disabledContentColor
 
+    /** [enabled]에 대응하는 진행 표시 색. 비활성에서는 글자와 같은 색이다. */
+    @Stable
+    internal fun loadingIndicatorColor(
+        colors: MinoButtonColors,
+        enabled: Boolean,
+    ): Color = if (enabled) colors.loadingIndicatorColor else colors.disabledContentColor
+
     internal val ColorScheme.solidPrimaryButtonColors: MinoButtonColors
         get() =
             solidPrimaryButtonColorsCached
@@ -59,6 +66,7 @@ object MinoButtonDefaults {
                     borderColor = null,
                     disabledContainerColor = fromToken(ButtonTokens.SolidDisabledContainerColor),
                     disabledContentColor = fromToken(ButtonTokens.SolidDisabledContentColor),
+                    loadingIndicatorColor = fromToken(ButtonTokens.SolidPrimaryLoadingIndicatorColor),
                 ).also { solidPrimaryButtonColorsCached = it }
 
     internal val ColorScheme.solidAssistiveButtonColors: MinoButtonColors
@@ -70,6 +78,7 @@ object MinoButtonDefaults {
                     borderColor = null,
                     disabledContainerColor = fromToken(ButtonTokens.SolidDisabledContainerColor),
                     disabledContentColor = fromToken(ButtonTokens.SolidDisabledContentColor),
+                    loadingIndicatorColor = fromToken(ButtonTokens.AssistiveLoadingIndicatorColor),
                 ).also { solidAssistiveButtonColorsCached = it }
 
     internal val ColorScheme.outlinedPrimaryButtonColors: MinoButtonColors
@@ -81,6 +90,7 @@ object MinoButtonDefaults {
                     borderColor = fromToken(ButtonTokens.OutlinedPrimaryBorderColor),
                     disabledContainerColor = Color.Transparent,
                     disabledContentColor = fromToken(ButtonTokens.OutlinedDisabledContentColor),
+                    loadingIndicatorColor = fromToken(ButtonTokens.OutlinedPrimaryLoadingIndicatorColor),
                 ).also { outlinedPrimaryButtonColorsCached = it }
 
     internal val ColorScheme.outlinedAssistiveButtonColors: MinoButtonColors
@@ -92,6 +102,7 @@ object MinoButtonDefaults {
                     borderColor = fromToken(ButtonTokens.OutlinedAssistiveBorderColor),
                     disabledContainerColor = Color.Transparent,
                     disabledContentColor = fromToken(ButtonTokens.OutlinedDisabledContentColor),
+                    loadingIndicatorColor = fromToken(ButtonTokens.AssistiveLoadingIndicatorColor),
                 ).also { outlinedAssistiveButtonColorsCached = it }
 }
 
@@ -108,6 +119,7 @@ class MinoButtonColors(
     val borderColor: Color?,
     val disabledContainerColor: Color,
     val disabledContentColor: Color,
+    val loadingIndicatorColor: Color,
 ) {
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
@@ -118,6 +130,7 @@ class MinoButtonColors(
         if (borderColor != other.borderColor) return false
         if (disabledContainerColor != other.disabledContainerColor) return false
         if (disabledContentColor != other.disabledContentColor) return false
+        if (loadingIndicatorColor != other.loadingIndicatorColor) return false
 
         return true
     }
@@ -129,5 +142,6 @@ class MinoButtonColors(
             borderColor,
             disabledContainerColor,
             disabledContentColor,
+            loadingIndicatorColor,
         ).contentHashCode()
 }

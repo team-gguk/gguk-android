@@ -19,17 +19,14 @@ import androidx.core.view.WindowInsetsControllerCompat
 import dagger.hilt.android.AndroidEntryPoint
 import team.mino.core.designsystem.theme.MinoAndroidAppTheme
 import team.mino.core.navigation.activity.launcher.EXTRA_MAIN_ROOM_ID
-import team.mino.core.navigation.activity.launcher.EXTRA_PROFILE_ENTRY_POINT
 import team.mino.core.navigation.activity.launcher.EXTRA_PUSH_DESTINATION_ID
 import team.mino.core.navigation.activity.launcher.EXTRA_PUSH_DESTINATION_TYPE
 import team.mino.core.navigation.activity.launcher.EXTRA_ROOM_FORM_ONBOARDING
 import team.mino.core.navigation.activity.launcher.EXTRA_ROOM_FORM_RESULT_OUTCOME
 import team.mino.core.navigation.activity.launcher.EXTRA_ROOM_FORM_RESULT_ROOM_ID
 import team.mino.core.navigation.activity.launcher.EXTRA_ROOM_FORM_ROOM_ID
-import team.mino.core.navigation.activity.launcher.PROFILE_ENTRY_POINT_EDIT
 import team.mino.core.navigation.activity.launcher.PUSH_DESTINATION_TYPE_PLACE
 import team.mino.core.navigation.activity.launcher.PUSH_DESTINATION_TYPE_ROOM
-import team.mino.core.navigation.activity.launcher.ProfileLauncher
 import team.mino.core.navigation.activity.launcher.RoomFormLauncher
 import team.mino.core.navigation.deeplink.SplashDeepLinkIntentFactory
 import team.mino.core.navigation.entry.MainEntryGate
@@ -69,9 +66,6 @@ class MainActivity : ComponentActivity() {
     /** 콜드 우회용 스플래시 Intent. 플래그는 팩토리가 걸고 여기서는 푸시 extra만 싣는다(같은 계약 §2). */
     @Inject
     lateinit var splashDeepLinkIntentFactory: SplashDeepLinkIntentFactory
-
-    @Inject
-    lateinit var profileLauncher: ProfileLauncher
 
     private var roomFormResult by mutableStateOf<String?>(null)
 
@@ -116,7 +110,6 @@ class MainActivity : ComponentActivity() {
                     onOpenExternalMap = ::openExternalMap,
                     onOpenSourceLink = ::openSourceLink,
                     onNavigateToRoomForm = { launchRoomForm() },
-                    onNavigateToProfileEdit = ::launchProfileEdit,
                     // 초대 딥링크(SYS-010)로 참여까지 끝난 방. 콜드 스타트 진입 인자라 컴포저블로
                     // 드릴링하지 않고 시작 라우트에 실어 보낸다(feature-navigation.md 2장).
                     initialRoomId = intent.getStringExtra(EXTRA_MAIN_ROOM_ID),
@@ -239,14 +232,6 @@ class MainActivity : ComponentActivity() {
         } catch (notFound: ActivityNotFoundException) {
             false
         }
-
-    /**
-     * 마이페이지에서 프로필 편집을 연다. 결과가 필요 없다 — 돌아오면 구독 중인 `observeProfile()`
-     * Flow가 새 값을 흘린다(`docs/specs/profile/contracts/profile-launcher-contract.md` §호출 방법).
-     */
-    private fun launchProfileEdit() {
-        profileLauncher.launch(this) { putExtra(EXTRA_PROFILE_ENTRY_POINT, PROFILE_ENTRY_POINT_EDIT) }
-    }
 
     /**
      * 폼을 연다. `roomId`가 있으면 편집, 없으면 생성이다 — 모드를 가르는 값은 그 하나뿐이다

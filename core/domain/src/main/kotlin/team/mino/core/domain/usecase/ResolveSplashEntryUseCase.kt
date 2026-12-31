@@ -24,10 +24,10 @@ class ResolveSplashEntryUseCase @Inject constructor(
 ) {
     suspend operator fun invoke(): SplashEntry {
         // 두 조회를 지역 변수로 각각 받아 호출 순서를 코드에 고정한다. isRegistered()는 순수 조회로 읽히지만
-        // 미등록 판정 시 프로필 로컬 캐시를 비우는 부수 효과를 갖고, :feature:profile의 등록/수정 분기
-        // (ProfileEntryPoint.needsRefresh)가 그 보장에 기댄다. 완료 표시를 먼저 읽거나 `&&`로 이어 붙여
-        // 단축 평가로 이 호출을 건너뛰면 컴파일도 이 UseCase의 테스트도 통과하면서 프로필 저장이 깨진다
-        // (docs/adr/2026-08-29-onboarding-entry-decision-owned-by-onboarding.md §결정 3항).
+        // 미등록 판정 시 프로필 로컬 캐시를 비우는 부수 효과를 갖는다. 완료 표시를 먼저 읽고 단축 평가로
+        // 이 호출을 건너뛰면 캐시가 남아, ProfileRepository.observeProfile()을 구독하는 화면이 서버에 없는
+        // 프로필을 보여 준다. 순서 규칙의 출처는
+        // docs/adr/2026-08-29-onboarding-entry-decision-owned-by-onboarding.md §결정 3항이다.
         val isProfileRegistered = profileRegistrationRepository.isRegistered()
         if (!isProfileRegistered) {
             onboardingProgressRepository.reset()

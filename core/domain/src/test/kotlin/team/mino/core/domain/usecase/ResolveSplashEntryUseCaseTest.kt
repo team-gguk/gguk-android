@@ -82,8 +82,8 @@ class ResolveSplashEntryUseCaseTest {
     @Test
     fun `네 조합 어디서도 등록 여부 조회가 첫 호출이다`() =
         runTest {
-            // isRegistered()는 미등록 판정 시 프로필 로컬 캐시를 비우는 부수 효과를 갖고,
-            // :feature:profile의 ProfileEntryPoint.needsRefresh가 그 보장에 기댄다. 완료 표시를 먼저 읽어도
+            // isRegistered()는 미등록 판정 시 프로필 로컬 캐시를 비우는 부수 효과를 갖는다. 그래야 observeProfile()을
+            // 구독하는 화면이 서버에 없는 프로필을 보여 주지 않는다. 완료 표시를 먼저 읽어도
             // 반환값은 넷 다 그대로라 결과 assertion으로는 잡히지 않는다.
             // (완료 표시 조회를 미등록에서 생략하는 것은 계약 §3이 구현 재량으로 열어 둔 부분이라 고정하지 않는다.)
             for (registered in listOf(false, true)) {

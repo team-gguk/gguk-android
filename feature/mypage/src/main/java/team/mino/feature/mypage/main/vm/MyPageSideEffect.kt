@@ -7,6 +7,8 @@ import team.mino.core.domain.model.LoginAccountKind
 sealed interface MyPageSideEffect : SideEffect {
     data object NavigateToProfileSetup : MyPageSideEffect
 
+    data object ShowProfileSaved : MyPageSideEffect
+
     data object RequestNotificationPermission : MyPageSideEffect
 
     data object RequestLocationPermission : MyPageSideEffect

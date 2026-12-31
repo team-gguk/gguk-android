@@ -860,7 +860,9 @@ class LoginViewModelTest {
             cached.value = profile
         }
 
-        override suspend fun saveProfile(profile: Profile): Unit = error("unused")
+        override suspend fun registerProfile(profile: Profile): Unit = error("unused")
+
+        override suspend fun updateProfile(profile: Profile): Unit = error("unused")
 
         override suspend fun currentUserId(): String? =
             (sessionRepository.currentState() as? SessionState.Active)?.type?.name
