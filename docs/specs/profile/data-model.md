@@ -84,7 +84,7 @@ fun String.toNormalizedNickname(): String
 | `isSaveEnabled` | `isNicknameValid && (entryPoint == Onboarding \|\| hasChanges)` | FR-004 |
 | `isClearEnabled` | `nickname.isNotEmpty() \|\| avatar != Default` | FR-005 |
 | `isNicknameErrorVisible` | `isNicknameTouched && !isNicknameValid` | FR-011, EC-010 |
-| `isBackVisible` | `entryPoint == MyPage` | FR-010 |
+| `isBackEnabled` | `entryPoint == MyPage` | FR-010 |
 | `isLoginVisible` | `entryPoint == Onboarding && isGuest` | FR-016 |
 
 ### 상태 전이
