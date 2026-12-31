@@ -3,6 +3,7 @@ package team.mino.feature.onboarding.invite.screen
 import android.content.ClipData
 import androidx.annotation.StringRes
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarVisuals
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -19,6 +20,8 @@ import kotlinx.coroutines.launch
 import team.mino.core.common.ui.architecture.CollectSideEffect
 import team.mino.core.common.ui.error.CollectDomainError
 import team.mino.core.common.ui.scaffold.LocalSnackbarHostState
+import team.mino.core.common.ui.scaffold.MinoSnackbarIcon
+import team.mino.core.common.ui.scaffold.MinoSnackbarVisuals
 import team.mino.core.errorhandling.DomainErrorEmitter
 import team.mino.core.errorhandling.MinoDomainException
 import team.mino.feature.onboarding.R
@@ -68,7 +71,9 @@ internal fun InviteRoute(
             is InviteSideEffect.CopyInviteLink ->
                 scope.launch {
                     clipboard.setClipEntry(ClipData.newPlainText(CLIP_LABEL, effect.link).toClipEntry())
-                    toast.show(resources.getString(R.string.onboarding_invite_link_copied))
+                    toast.show(
+                        MinoSnackbarVisuals(message = resources.getString(R.string.onboarding_invite_link_copied)),
+                    )
                 }
         }
     }
@@ -77,7 +82,13 @@ internal fun InviteRoute(
     // 하위 Composable로 ViewModel을 흘려보내는 것과 구분되지 않으므로 넘길 능력만 남겨 타입을 좁힌다.
     val errorEmitter: DomainErrorEmitter = viewModel
     CollectDomainError(errorEmitter) { error ->
-        toast.show(resources.getString(messageResOf(error)))
+        toast.show(
+            MinoSnackbarVisuals(
+                message = resources.getString(messageResOf(error)),
+                description = resources.getString(R.string.onboarding_invite_error_link_unavailable_description),
+                icon = MinoSnackbarIcon.None,
+            ),
+        )
     }
 
     InviteScreen(
@@ -108,12 +119,12 @@ private class ReplacingToast(
 ) {
     private var showJob: Job? = null
 
-    fun show(message: String) {
+    fun show(visuals: SnackbarVisuals) {
         val previous = showJob
         showJob =
             scope.launch {
                 previous?.cancelAndJoin()
-                hostState.showSnackbar(message)
+                hostState.showSnackbar(visuals)
             }
     }
 }
