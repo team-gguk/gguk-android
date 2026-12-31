@@ -6,7 +6,6 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import team.mino.core.domain.model.Room
-import team.mino.core.domain.model.RoomColor
 import team.mino.core.domain.model.RoomDraft
 import team.mino.core.domain.model.RoomMember
 import team.mino.core.domain.model.RoomMemberSummary
@@ -129,11 +128,6 @@ internal class FakeRoomRepository : RoomRepository {
         return draft.toRoom(id = roomId)
     }
 
-    /**
-     * 저장된 방은 색이 이미 확정된 상태이므로 [Room.color]가 nullable이 아니다. 여기서 `null`을
-     * [RoomColor.GRAY]로 채우는 것은 반환값을 만들기 위한 것일 뿐, 확정 규칙의 판정 대상은
-     * 이 결과가 아니라 [createdDraft]에 담긴 색이다.
-     */
     override suspend fun getMembers(roomId: String): List<RoomMember> =
         error("FakeRoomRepository(:feature:roomform)는 getMembers를 지원하지 않는다.")
 
@@ -153,7 +147,7 @@ internal class FakeRoomRepository : RoomRepository {
             id = id,
             name = name,
             description = description,
-            color = color ?: RoomColor.GRAY,
+            color = color,
             ownerId = ownerId,
             isPersonal = false,
             placeCount = 0,
