@@ -44,7 +44,7 @@ internal class UserApiService @Inject constructor(
      * **성공 본문을 역직렬화하지 않는다** — 호출자가 쓰는 것은 상태 코드뿐이다
      * (`docs/specs/splash-screen/data-model.md` §3.1). [getMe]로 대신 구현하면 진입 게이트가 프로필 본문
      * 스키마에 묶여, 서버가 예상 밖 본문을 주는 순간 앱을 켜는 모든 사용자가 진입에 실패한다
-     * (`docs/specs/profile/research.md` D49).
+     * (`docs/specs/profile/research.md` R-049).
      */
     suspend fun hasProfile(): Boolean = unregisteredAsNull { client.get(USERS_ME_PATH) } != null
 
@@ -52,7 +52,7 @@ internal class UserApiService @Inject constructor(
      * 내 프로필을 조회한다. 미등록(`401` + `USER_NOT_REGISTERED`)이면 `null`이고, 다른 401은 그대로 전파된다.
      *
      * 서버가 인증 실패와 미등록을 같은 `401`로 내려주므로 상태 코드만으로는 온보딩 분기를 판정할 수 없다
-     * (API 계약 §2 협의 항목 ⑤).
+     * (API 계약 §2의 2번).
      */
     suspend fun getMe(): ProfileResponse? =
         unregisteredAsNull {

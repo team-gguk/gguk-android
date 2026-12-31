@@ -24,18 +24,18 @@ import team.mino.core.errorhandling.MinoDomainException
  *
  * 다른 하나는 `GET /api/v1/users/me`의 401 분기다. 서버가 **미등록과 인증 실패를 같은 401로** 내려주므로
  * 응답 본문의 `errorCode`를 읽어야 온보딩이 성립한다. 이 저장소에서 에러 본문을 읽는 유일한 지점이며
- * (`docs/specs/profile/contracts/profile-api-contract.md` §2 협의 항목 ⑤), `USER_NOT_REGISTERED`만
+ * (`docs/specs/profile/contracts/profile-api-contract.md` §2 표의 2번), `USER_NOT_REGISTERED`만
  * 미등록으로 삼키고 나머지 401은 — 모르는 `errorCode`·읽을 수 없는 본문을 포함해 — 전부 전파돼야 한다.
  * 뭉개면 세션이 깨진 기존 사용자가 온보딩으로 떨어진다(splash-screen SC-002).
  *
  * [UserApiService.hasProfile]과 [UserApiService.getMe]는 같은 경로를 부르되 실패 허용치가 다르다 —
- * 진입 게이트인 전자는 **성공 본문 스키마에 의존하지 않아야 한다**(API 계약 §3 · `research.md` D49).
+ * 진입 게이트인 전자는 **성공 본문 스키마에 의존하지 않아야 한다**
+ * (`docs/specs/splash-screen/contracts/profile-registration.md` §서버 응답 대응 · `docs/specs/profile/research.md` R-049).
  *
- * **401을 `MinoDomainException.Auth`로 재매핑하지 않는다.** `docs/specs/splash-screen/contracts/profile-registration.md`
- * §서버 응답 대응은 `UNAUTHORIZED`·`TOKEN_EXPIRED`를 `Auth` 리프로 던지라고 적지만, 구현은 validator가 만든
- * `Http(401)`을 그대로 전파한다. **버그가 아니라 그 계약이 아직 반영되지 않은 것이며**, 아래 401 케이스들이
- * `Http(401)`을 고정하고 있는 이유다. 이 어긋남을 닫으려면 매핑 지점(`convertDomainException`)과 그 계약을
- * 함께 봐야 한다(`docs/adr/2026-08-22-domain-exception-mapping-per-source.md`).
+ * **401을 `MinoDomainException.Auth`로 재매핑하지 않는다.** HTTP 응답의 실패는 validator가 `Http(code)`로 매핑하는
+ * 것이 유일한 경로이고, 등록 여부 계약도 미등록이 아닌 401에 `Http(401)`을 요구한다
+ * (`docs/specs/splash-screen/contracts/profile-registration.md` §서버 응답 대응 ·
+ * `docs/adr/2026-08-22-domain-exception-mapping-per-source.md`). 아래 401 케이스들이 이 계약을 고정한다.
  *
  * `MinoIdentityProofPlugin`의 헤더 첨부는 [IdentityProofAttachmentTest]가 소유하므로 여기서 다시 보지 않는다.
  */
