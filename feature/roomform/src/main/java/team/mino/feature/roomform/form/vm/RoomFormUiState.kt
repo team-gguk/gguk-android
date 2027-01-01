@@ -39,6 +39,10 @@ internal data class RoomFormUiState(
     val isProgressVisible: Boolean = false,
     val dialog: RoomFormDialog? = null,
 ) : UiState {
+    /** 거짓이면 폼을 그리지 않는다. 빈 폼을 저장해 방의 지금 값을 잃지 않게 한다. */
+    val isFormReady: Boolean
+        get() = !isLoading && loadError == null
+
     val isValid: Boolean
         get() =
             nameValidation == RoomNameValidation.Valid &&
