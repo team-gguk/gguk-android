@@ -7,7 +7,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
@@ -18,10 +21,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -202,7 +207,10 @@ private fun RoomFormTopBar(
     }
 }
 
-/** 입력 영역만 스크롤한다. 버튼 영역은 그 위에 겹치므로, 겹친 높이만큼 스크롤 끝에 여백을 더한다. */
+/**
+ * 입력 영역만 스크롤한다. 버튼 영역은 그 위에 겹치므로, 겹친 높이만큼 스크롤 끝에 여백을 더한다.
+ * 키보드가 올라오면 입력 영역만 줄어들고 버튼은 키보드 뒤에 남는다.
+ */
 @Composable
 private fun RoomFormContent(
     state: RoomFormUiState,
@@ -212,11 +220,14 @@ private fun RoomFormContent(
 ) {
     val density = LocalDensity.current
     var actionsHeight by remember { mutableIntStateOf(0) }
+    var viewportHeight by remember { mutableIntStateOf(0) }
 
     Box(modifier = modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .imePadding()
+                .onSizeChanged { viewportHeight = it.height }
                 .verticalScroll(rememberScrollState())
                 .padding(ContentPadding)
                 .padding(bottom = with(density) { actionsHeight.toDp() }),
@@ -227,15 +238,19 @@ private fun RoomFormContent(
                 description = state.values.description,
                 color = state.values.color,
             )
-            NameField(
-                name = state.values.name,
-                validation = state.nameValidation,
-                onNameChange = { onIntent(RoomFormIntent.NameChanged(it)) },
-            )
-            DescriptionField(
-                descriptionState = descriptionState,
-                validation = state.descriptionValidation,
-            )
+            KeepFocusedFieldVisible(viewportHeight = viewportHeight) {
+                NameField(
+                    name = state.values.name,
+                    validation = state.nameValidation,
+                    onNameChange = { onIntent(RoomFormIntent.NameChanged(it)) },
+                )
+            }
+            KeepFocusedFieldVisible(viewportHeight = viewportHeight) {
+                DescriptionField(
+                    descriptionState = descriptionState,
+                    validation = state.descriptionValidation,
+                )
+            }
             ColorSection(
                 selectedColor = state.values.color,
                 onColorSelect = { onIntent(RoomFormIntent.ColorSelected(it)) },
@@ -251,6 +266,35 @@ private fun RoomFormContent(
                 .align(Alignment.BottomCenter)
                 .onSizeChanged { actionsHeight = it.height },
         )
+    }
+}
+
+/**
+ * 입력 중인 칸을 라벨부터 아래 문구까지 보이게 스크롤한다. 입력칸은 커서가 있는 줄만 따라가 문구가 가려진다.
+ *
+ * @param viewportHeight 스크롤 영역의 높이. 키보드가 올라오면 줄어들어 다시 맞추는 계기가 된다.
+ */
+@Composable
+private fun KeepFocusedFieldVisible(
+    viewportHeight: Int,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val requester = remember { BringIntoViewRequester() }
+    var hasFocus by remember { mutableStateOf(false) }
+    var fieldHeight by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(hasFocus, fieldHeight, viewportHeight) {
+        if (hasFocus) requester.bringIntoView()
+    }
+
+    Box(
+        modifier = modifier
+            .bringIntoViewRequester(requester)
+            .onFocusChanged { hasFocus = it.hasFocus }
+            .onSizeChanged { fieldHeight = it.height },
+    ) {
+        content()
     }
 }
 

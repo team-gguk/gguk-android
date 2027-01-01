@@ -1,5 +1,6 @@
 package team.mino.feature.roomform
 
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -34,7 +35,10 @@ internal fun RoomFormShell(
             loginNotice = loginNotice,
             onFinish = onFinish,
             onMoveToBackground = onMoveToBackground,
-            modifier = Modifier.padding(innerPadding),
+            modifier = Modifier
+                .padding(innerPadding)
+                // 알리지 않으면 폼이 키보드를 피할 때 하단 시스템 바의 높이를 한 번 더 뺀다.
+                .consumeWindowInsets(innerPadding),
         )
     }
 }
