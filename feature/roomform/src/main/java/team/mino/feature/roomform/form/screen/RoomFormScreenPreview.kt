@@ -4,13 +4,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import team.mino.core.common.ui.component.login.SocialProvider
 import team.mino.core.common.ui.scaffold.MinoScaffold
 import team.mino.core.designsystem.theme.MinoAndroidAppTheme
 import team.mino.core.designsystem.util.preview.UiModePreviews
+import team.mino.core.domain.model.LoginAccountKind
 import team.mino.core.domain.model.RoomColor
 import team.mino.core.domain.model.RoomDescriptionValidation
 import team.mino.core.domain.model.RoomNameValidation
 import team.mino.core.errorhandling.MinoDomainException
+import team.mino.feature.roomform.LoginNoticeEffect
+import team.mino.feature.roomform.entry.model.LoginNotice
 import team.mino.feature.roomform.form.model.RoomFormDialog
 import team.mino.feature.roomform.form.model.RoomFormMode
 import team.mino.feature.roomform.form.vm.RoomFormUiState
@@ -104,13 +108,51 @@ private fun RoomFormScreenLoadNetworkErrorPreview() {
     )
 }
 
+@UiModePreviews
+@Composable
+private fun RoomFormScreenOnboardingPreview() {
+    RoomFormScreenPreviewContainer(RoomFormUiState(mode = RoomFormMode.Create(isOnboarding = true)))
+}
+
+@UiModePreviews
+@Composable
+private fun RoomFormScreenExitCreateDialogPreview() {
+    RoomFormScreenPreviewContainer(FilledState.copy(dialog = RoomFormDialog.ExitCreate))
+}
+
+@UiModePreviews
+@Composable
+private fun RoomFormScreenExitEditDialogPreview() {
+    RoomFormScreenPreviewContainer(EditState.copy(dialog = RoomFormDialog.ExitEdit))
+}
+
+@UiModePreviews
+@Composable
+private fun RoomFormScreenLoggedInNewAccountPreview() {
+    RoomFormScreenPreviewContainer(
+        state = RoomFormUiState(mode = CreateMode),
+        loginNotice = LoginNotice(provider = SocialProvider.Kakao, accountKind = LoginAccountKind.NEW),
+    )
+}
+
+@UiModePreviews
+@Composable
+private fun RoomFormScreenLoggedInExistingAccountPreview() {
+    RoomFormScreenPreviewContainer(
+        state = RoomFormUiState(mode = CreateMode),
+        loginNotice = LoginNotice(provider = SocialProvider.Kakao, accountKind = LoginAccountKind.EXISTING),
+    )
+}
+
 @Composable
 private fun RoomFormScreenPreviewContainer(
     state: RoomFormUiState,
     modifier: Modifier = Modifier,
+    loginNotice: LoginNotice? = null,
 ) {
     MinoAndroidAppTheme {
         MinoScaffold(modifier = modifier) { innerPadding ->
+            LoginNoticeEffect(notice = loginNotice)
             RoomFormScreen(
                 state = state,
                 descriptionState = rememberTextFieldState(state.values.description),
