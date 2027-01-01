@@ -1,274 +1,489 @@
 package team.mino.feature.onboarding.flow.vm
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import team.mino.core.common.android.architecture.MviContainer
 import team.mino.core.common.android.architecture.mviContainer
 import team.mino.core.common.android.extension.launchSafely
+import team.mino.core.domain.model.InvitationAcceptance
+import team.mino.core.domain.model.OnboardingProgress
 import team.mino.core.domain.model.OnboardingStep
 import team.mino.core.domain.model.SessionState
 import team.mino.core.domain.model.SessionType
 import team.mino.core.domain.repository.OnboardingProgressRepository
+import team.mino.core.domain.repository.PendingInvitationRepository
+import team.mino.core.domain.repository.RoomRepository
 import team.mino.core.domain.repository.SessionRepository
-import team.mino.core.domain.usecase.JoinRoomByInviteCodeUseCase
+import team.mino.core.domain.usecase.AcceptInvitationUseCase
 import team.mino.core.domain.usecase.ResolveOnboardingStepUseCase
+import team.mino.core.errorhandling.MinoDomainException
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.seconds
 
 /**
- * 온보딩 스텝 전이를 소유한다. 전이 표의 단일 출처는
- * `docs/specs/onboarding-flow/contracts/onboarding-flow-ui.md` §2.4이며 이 클래스는 그 표를 옮긴 것이다.
+ * 온보딩의 시작, 전이, 참여, 마치기를 정한다. 표는
+ * `docs/specs/onboarding-flow/contracts/onboarding-flow-ui.md` §2가 소유한다.
  *
- * 표 전체에 걸리는 규칙이 둘이다.
- *
- * **저장이 전환보다 앞선다** — 모든 전이에서 쓰기가 끝난 뒤에야 스텝과 SideEffect가 움직인다.
- * 순서를 뒤집으면 기록 직전에 죽은 프로세스가 같은 스텝을 두 번 실행한다(EC-019·SC-008).
- *
- * **중복 조작 가드** — 각 Intent는 현재 스텝이 표의 왼쪽 칸과 같고 **직전 전이가 이미 끝났을 때만**
- * 처리한다([transitionFrom]). 스텝 비교만으로는 부족하다 — 저장이 전환보다 앞서므로 쓰기가 끝나기
- * 전에는 스텝이 아직 왼쪽 칸 그대로이고, 그 사이에 도착한 두 번째 조작이 같은 전이를 한 번 더 태운다.
- * 버튼을 빠르게 두 번 눌러도 같은 스텝이 두 번 열리지 않아야 한다는 것이 EC-003이며
- * (`quickstart.md` §4.5의 4번 시나리오), 이 가드가 있어 화면 쪽에서 버튼을 잠그지 않는다(UX-005).
- *
- * 표의 마지막 두 줄은 전이 뒤에도 스텝이 그대로라 이 가드로 갈리지 않으므로 각각
- * [onRoomFormCanceled]·[onTutorialFinished]에서 따로 판단한다.
- *
- * 저장 실패는 잡지 않는다 — [OnboardingProgressRepository]의 실패는 도메인 예외가 아니라 버그이며
- * (`docs/conventions/error_handling.md` §1) 그대로 [launchSafely]의 CEH로 간다.
+ * 기록이 끝난 뒤에 단계와 화면을 옮긴다. 기록하는 사이에는 단계가 그대로라, 단계만 비교해서는 연달아 온 조작을
+ * 거르지 못한다. 그래서 앞선 일이 끝났는지([transitionJob])를 함께 본다.
  */
 @HiltViewModel
 internal class OnboardingFlowViewModel @Inject constructor(
+    private val savedStateHandle: SavedStateHandle,
     private val onboardingProgressRepository: OnboardingProgressRepository,
-    private val resolveOnboardingStep: ResolveOnboardingStepUseCase,
-    private val joinRoomByInviteCode: JoinRoomByInviteCodeUseCase,
+    private val pendingInvitationRepository: PendingInvitationRepository,
     private val sessionRepository: SessionRepository,
+    private val roomRepository: RoomRepository,
+    private val resolveOnboardingStep: ResolveOnboardingStepUseCase,
+    private val acceptInvitation: AcceptInvitationUseCase,
 ) : ViewModel(),
     MviContainer<OnboardingFlowUiState, OnboardingFlowSideEffect> by mviContainer(OnboardingFlowUiState()) {
-    /** 재개 조회를 시작했는지. 구성 변경으로 [OnboardingFlowIntent.Start]가 다시 와도 조회는 한 번만 돈다. */
+    /** 시스템이 종료한 앱을 되살렸는지. [start]가 값을 바꾸므로 만들어질 때 읽어 둔다. */
+    private val isRevived: Boolean = savedStateHandle[KEY_STARTED] ?: false
+
+    /** 되살아났을 때 떠 있던 위임 화면. 결과가 [start]보다 먼저 와 표시를 지울 수 있어 만들어질 때 읽어 둔다. */
+    private val revivedDelegate: DelegateScreen? = savedStateHandle[KEY_OPENED_DELEGATE]
+
     private var hasStarted = false
 
-    /**
-     * [OnboardingFlowIntent.Start]가 실어 온, 자동 참여에 쓸 초대 코드(SYS-010). 회원일 때만 쓰고
-     * 비회원인 동안에는 들고만 있는다. [joinPendingInvite]가 소비하는 즉시 `null`로 되돌려, 그 시도가
-     * 실패해 정상 흐름(Flow B)으로 폴백한 뒤에는 같은 코드로 다시 시도하지 않는다 — 재시도 조작 수단이 이 화면엔 없다.
-     */
-    private var pendingInviteCode: String? = null
+    /** 시작할 단계를 정하기 전에 온 위임 화면의 결과. */
+    private var pendingResult: OnboardingFlowIntent? = null
 
-    /** 진행 중인 전이. 살아 있는 동안 들어온 Intent는 [transitionFrom]이 버린다. */
     private var transitionJob: Job? = null
 
-    /**
-     * 완료를 이미 처리했는지. 표의 마지막 줄은 스텝을 바꾸지 않아 스텝 비교로는 두 번째
-     * [OnboardingFlowIntent.TutorialFinished]를 걸러내지 못하는데, [건너뛰기]와 CTA는 연타할 수 있는
-     * 버튼이라 걸러야 한다. 상태가 아니라 처리 조건이므로 [OnboardingFlowUiState]에 두지 않는다
-     * (계약 §2.1의 세 필드가 전부다).
-     */
-    private var hasFinishedTutorial = false
+    /** 메인을 열라고 했는지. 마쳐도 단계는 그대로라 단계로는 뒤늦은 조작을 거르지 못한다. */
+    private var hasLeft = false
+
+    /** 처리하고 있는 초대의 도착지. [다시 시도]와 [나중에 하기]가 같은 곳으로 가게 들고 있는다. */
+    private var invitationRoute = InvitationRoute.TUTORIAL
 
     fun processIntent(intent: OnboardingFlowIntent) {
         when (intent) {
-            is OnboardingFlowIntent.Start -> start(intent.pendingInviteCode)
-            OnboardingFlowIntent.ProfileSaved -> onProfileSaved()
-            OnboardingFlowIntent.ProfileSignedIn -> onProfileSignedIn()
-            is OnboardingFlowIntent.RoomCreated -> onRoomCreated(intent.roomId)
-            OnboardingFlowIntent.RoomFormSkipped -> onRoomFormSkipped()
-            OnboardingFlowIntent.RoomFormCanceled -> onRoomFormCanceled()
-            OnboardingFlowIntent.InviteClosed -> onInviteClosed()
-            OnboardingFlowIntent.TutorialFinished -> onTutorialFinished()
+            is OnboardingFlowIntent.Start -> start(intent.fromInviteLink)
+            is OnboardingFlowIntent.DelegateOpened -> savedStateHandle[KEY_OPENED_DELEGATE] = intent.screen
+
+            OnboardingFlowIntent.ProfileSaved,
+            OnboardingFlowIntent.ProfileSignedIn,
+            OnboardingFlowIntent.ProfileCanceled,
+            is OnboardingFlowIntent.RoomCreated,
+            OnboardingFlowIntent.RoomUpdated,
+            OnboardingFlowIntent.RoomFormSkipped,
+            OnboardingFlowIntent.RoomFormCanceled,
+            -> onDelegateResult(intent)
+
+            OnboardingFlowIntent.InviteClosed,
+            OnboardingFlowIntent.InviteBackClicked,
+            OnboardingFlowIntent.TutorialFinished,
+            -> transit(intent)
+
+            OnboardingFlowIntent.InvitationRetryClicked -> onInvitationRetryClicked()
+            OnboardingFlowIntent.InvitationLaterClicked -> onInvitationLaterClicked()
+            OnboardingFlowIntent.InvitationUnavailableConfirmed -> onInvitationUnavailableConfirmed()
         }
     }
 
-    /**
-     * 저장된 진행 상태를 한 번 읽어 재개 지점을 정하고 그 스텝을 연다(FR-023).
-     *
-     * 진입 자체는 아무것도 저장하지 않으며, 재개 스텝의 판정은 [ResolveOnboardingStepUseCase]가 소유한다 —
-     * 여기서 저장 값을 다시 해석하지 않는다.
-     */
-    private fun start(pendingInviteCode: String?) {
+    // region 시작
+
+    private fun start(fromInviteLink: Boolean) {
         if (hasStarted) return
         hasStarted = true
-        this.pendingInviteCode = pendingInviteCode
+        savedStateHandle[KEY_STARTED] = true
 
-        launchSafely {
-            val progress = onboardingProgressRepository.getProgress()
-            val resumedStep = resolveOnboardingStep(progress)
-
-            updateState {
-                copy(
-                    isLoading = false,
-                    step = resumedStep,
-                    createdRoomId = progress.createdRoomId,
-                    invitedRoomId = progress.invitedRoomId,
-                )
-            }
-            postSideEffect(resumedStep.entryEffect(progress.createdRoomId))
-        }
+        launchInSession { session -> openFirstStep(session, fromInviteLink) }
     }
 
-    /**
-     * 프로필 저장 직후. 비회원은 공동방을 만들거나 참여할 수 없으므로 초대 코드를 쓰지 않고 바로
-     * 튜토리얼로 간다. 회원이면서 [pendingInviteCode]를 들고 있으면(SYS-010 Flow A, 신규 유저) 공동방 생성
-     * 유도(Flow B)로 가지 않고 그 코드로 자동 참여를 먼저 시도한다.
-     *
-     * 성공하면 공동방 생성·친구 초대 스텝만 건너뛰고 튜토리얼로 간다(Figma 스펙 — 온보딩 → 프로필
-     * 설정 → 튜토리얼 → 초대받은 방 상세). 참여한 방은 [OnboardingProgressRepository.setInvitedRoomId]로
-     * 남겨 튜토리얼을 마쳤을 때([onTutorialFinished]) 그 방으로 보낼 수 있게 한다.
-     * 실패(만료·잘못된 코드 등)는 조용히 폴백한다 — 코드 없이 진입한 것과 같은 정상 흐름(Flow B)으로
-     * 진행한다.
-     */
-    private fun onProfileSaved() =
-        transitionFrom(OnboardingStep.PROFILE) {
-            if (!isMember()) {
-                moveToStep(OnboardingStep.TUTORIAL)
-                return@transitionFrom
+    private suspend fun openFirstStep(
+        session: SessionState.Active,
+        fromInviteLink: Boolean,
+    ) {
+        val progress = onboardingProgressRepository.getProgress()
+        when {
+            revivedDelegate != null -> {
+                restoreRooms(progress)
+                enterStep(revivedDelegate.step)
+                pendingResult?.let { handleTransition(it, session) }
             }
 
-            val roomId = joinPendingInvite()
-            if (roomId != null) {
-                moveToStep(OnboardingStep.TUTORIAL) {
-                    onboardingProgressRepository.setInvitedRoomId(roomId)
-                    updateState { copy(invitedRoomId = roomId) }
+            progress.isCompletedIn(session) -> {
+                restoreRooms(progress)
+                enterStep(progress.lastStep)
+                if (pendingInviteCode(session) != null) {
+                    joinInvitedRoom(session, InvitationRoute.HOME)
+                } else {
+                    finish(session)
                 }
-                return@transitionFrom
             }
 
-            moveToStep(OnboardingStep.ROOM_FORM)
-        }
+            !progress.isStoppedIn(session) -> {
+                onboardingProgressRepository.reset()
+                openStep(OnboardingStep.PROFILE)
+            }
 
-    /**
-     * 프로필 화면에서 프로필이 있는 계정으로 로그인했다. 남은 스텝 없이 온보딩을 끝내고, 초대가 있으면
-     * 참여한 방으로, 없거나 참여하지 못했으면 홈으로 간다(login spec FR-004·FR-016).
-     */
-    private fun onProfileSignedIn() =
-        transitionFrom(OnboardingStep.PROFILE) {
-            val roomId = joinPendingInvite()
-            onboardingProgressRepository.markCompleted()
-            postSideEffect(homeEffect(roomId))
-        }
+            // 프로필 설정을 열기 직전에 꺼졌다. 되살아난 것이 아니라면 PROFILE 기록은 프로필을 저장했다는 뜻이다.
+            isRevived && progress.lastStep == OnboardingStep.PROFILE -> {
+                restoreRooms(progress)
+                enterStep(OnboardingStep.PROFILE)
+                postSideEffect(OnboardingFlowSideEffect.LaunchProfile)
+            }
 
-    /** [pendingInviteCode]를 소비해 참여한 방의 id를 돌려준다. 코드가 없거나 참여하지 못하면 `null`이다. */
-    private suspend fun joinPendingInvite(): String? {
-        val inviteCode = pendingInviteCode ?: return null
-        pendingInviteCode = null
-        return runCatching { joinRoomByInviteCode(inviteCode) }.getOrNull()
-    }
-
-    private suspend fun isMember(): Boolean =
-        (sessionRepository.currentState() as? SessionState.Active)?.type == SessionType.MEMBER
-
-    private fun onRoomCreated(roomId: String) =
-        advanceTo(from = OnboardingStep.ROOM_FORM, to = OnboardingStep.INVITE) {
-            onboardingProgressRepository.setCreatedRoomId(roomId)
-            updateState { copy(createdRoomId = roomId) }
-        }
-
-    /** 방을 만들지 않고 초대 스텝을 통째로 지나간다(FR-003·TS-012). 그래서 방 id 기록이 없다. */
-    private fun onRoomFormSkipped() = advanceTo(from = OnboardingStep.ROOM_FORM, to = OnboardingStep.TUTORIAL)
-
-    /**
-     * 회원의 취소는 전이가 아니다 — 저장도 스텝 변경도 없이 폼만 다시 연다([research.md R-020]).
-     *
-     * **이 갈래만 중복 가드 밖이라 [transitionFrom]을 쓰지 않는다.** 두 번째 취소는 버튼 연타가 아니라
-     * 공동방 폼 Activity가 실제로 한 번 더 닫혔다는 결과이고, 그때 폼을 다시 열지 않으면 온보딩이
-     * 빈 화면에 멈춘다.
-     *
-     * 비회원은 폼을 쓸 수 없어 다시 열어도 곧바로 닫힌다. 끝없이 되풀이되지 않게 튜토리얼로 넘긴다.
-     */
-    private fun onRoomFormCanceled() {
-        if (state.value.step != OnboardingStep.ROOM_FORM) return
-
-        launchSafely {
-            if (isMember()) {
-                postSideEffect(OnboardingFlowSideEffect.LaunchRoomForm)
-            } else {
-                moveToStep(OnboardingStep.TUTORIAL)
+            else -> {
+                val route = if (fromInviteLink) InvitationRoute.ROOM_IF_JOINED else InvitationRoute.TUTORIAL
+                openNextStep(progress, session, route)
             }
         }
     }
 
-    /** 초대를 닫아도 만든 방은 남는다 — 스텝만 넘어가고 `createdRoomId`는 그대로 둔다. */
-    private fun onInviteClosed() = advanceTo(from = OnboardingStep.INVITE, to = OnboardingStep.TUTORIAL)
-
-    /**
-     * 완료는 스텝이 아니라 완료 표시가 든다. 그래서 이 줄에만 `setCurrentStep`이 없다.
-     *
-     * [OnboardingFlowUiState.invitedRoomId]가 있으면(SYS-010, 초대로 들어와 참여까지 끝난 온보딩)
-     * 평소 홈이 아니라 그 방으로 바로 들어간다.
-     */
-    private fun onTutorialFinished() {
-        if (state.value.step != OnboardingStep.TUTORIAL || hasFinishedTutorial) return
-        hasFinishedTutorial = true
-
-        launchSafely {
-            onboardingProgressRepository.markCompleted()
-            postSideEffect(homeEffect(state.value.invitedRoomId))
+    /** 프로필이 있는 사용자의 다음 단계를 연다. 참여할 초대가 있으면 참여가 단계보다 먼저다. */
+    private suspend fun openNextStep(
+        progress: OnboardingProgress,
+        session: SessionState.Active,
+        route: InvitationRoute,
+    ) {
+        restoreRooms(progress)
+        if (pendingInviteCode(session) == null) {
+            openStep(resolveOnboardingStep(progress, session))
+            return
         }
+
+        // 먼저 적어야 참여하다 꺼져도 다시 켰을 때 참여부터 이어진다(EC-026).
+        onboardingProgressRepository.setCurrentStep(OnboardingStep.TUTORIAL)
+        enterStep(OnboardingStep.TUTORIAL)
+        joinInvitedRoom(session, route)
     }
 
-    /** 온보딩을 끝내고 나가는 전환. 참여한 방이 있으면 그 방으로 바로 들어간다. */
-    private fun homeEffect(invitedRoomId: String?): OnboardingFlowSideEffect =
-        if (invitedRoomId != null) {
-            OnboardingFlowSideEffect.NavigateToHomeWithRoom(invitedRoomId)
+    // endregion
+
+    // region 전이
+
+    private fun onDelegateResult(result: OnboardingFlowIntent) {
+        // 화면은 이미 닫혔다. 기록한 뒤에 지우면 그 사이 꺼졌다 되살아났을 때 오지 않을 결과를 기다린다.
+        savedStateHandle[KEY_OPENED_DELEGATE] = null
+
+        if (state.value.isLoading) {
+            pendingResult = result
         } else {
-            OnboardingFlowSideEffect.NavigateToHome
+            transit(result)
         }
-
-    /**
-     * [from]에서 [to]로 넘어간다 — 저장이 전환보다 앞서고(EC-019·SC-008), 새 스텝을 여는 지시는
-     * [entryEffect]가 낸다. 스텝마다 손으로 적으면 진입 경로와 재개 경로가 서로 다른 사본을 보게 되고,
-     * 그 어긋남은 재개했을 때만 드러나 테스트가 잡지 못한다.
-     *
-     * [beforeStep]은 스텝 기록보다 먼저 남겨야 하는 값이 있을 때만 쓴다(방 id).
-     */
-    private fun advanceTo(
-        from: OnboardingStep,
-        to: OnboardingStep,
-        beforeStep: suspend () -> Unit = {},
-    ) = transitionFrom(from) { moveToStep(to, beforeStep) }
-
-    /**
-     * [to]를 열고 기록한다 — [advanceTo]의 몸통이자, 이미 [transitionFrom] 가드 안에서 실행 중인
-     * 다른 전이([onProfileSaved]의 참여 실패 폴백)가 재진입 없이 재사용하는 자리다. [transitionFrom]을
-     * 다시 부르면 자기 자신이 쥔 [transitionJob]이 아직 살아 있어 가드에 걸려 아무 일도 안 일어난다.
-     */
-    private suspend fun moveToStep(
-        to: OnboardingStep,
-        beforeStep: suspend () -> Unit = {},
-    ) {
-        beforeStep()
-        onboardingProgressRepository.setCurrentStep(to)
-
-        updateState { copy(step = to) }
-        postSideEffect(to.entryEffect(state.value.createdRoomId))
     }
 
-    /**
-     * [step]에 머무르고 앞선 전이가 끝났을 때만 [transition]을 실행한다. 앞 조건이 표의 왼쪽 칸이고,
-     * 뒤 조건이 쓰기가 도는 동안 열려 있는 창을 닫는다(EC-003).
-     */
-    private fun transitionFrom(
-        step: OnboardingStep,
-        transition: suspend () -> Unit,
-    ) {
-        if (state.value.step != step || transitionJob?.isActive == true) return
+    private fun transit(intent: OnboardingFlowIntent) {
+        val isBusy = transitionJob?.isActive == true || state.value.invitation != InvitationStatus.Idle
+        if (state.value.isLoading || hasLeft || isBusy) return
 
-        transitionJob = launchSafely { transition() }
+        launchInSession { session -> handleTransition(intent, session) }
     }
 
-    /**
-     * 이 스텝을 여는 전환. 재개 경로에는 폼의 결과 인텐트가 없어 초대 화면에 실을 방 id가
-     * 저장된 진행 상태에서 온다.
-     */
-    private fun OnboardingStep.entryEffect(createdRoomId: String?): OnboardingFlowSideEffect =
-        when (this) {
-            OnboardingStep.PROFILE -> OnboardingFlowSideEffect.LaunchProfile
-            OnboardingStep.ROOM_FORM -> OnboardingFlowSideEffect.LaunchRoomForm
+    private suspend fun handleTransition(
+        intent: OnboardingFlowIntent,
+        session: SessionState.Active,
+    ) {
+        when (state.value.step) {
+            OnboardingStep.PROFILE ->
+                when (intent) {
+                    OnboardingFlowIntent.ProfileSaved ->
+                        openNextStep(onboardingProgressRepository.getProgress(), session, InvitationRoute.TUTORIAL)
+
+                    OnboardingFlowIntent.ProfileSignedIn -> joinInvitedRoom(session, InvitationRoute.HOME)
+                    OnboardingFlowIntent.ProfileCanceled -> postSideEffect(OnboardingFlowSideEffect.LaunchProfile)
+                    else -> Unit
+                }
+
+            OnboardingStep.ROOM_FORM ->
+                when (intent) {
+                    is OnboardingFlowIntent.RoomCreated -> {
+                        onboardingProgressRepository.setCreatedRoomId(intent.roomId)
+                        updateState { copy(createdRoomId = intent.roomId) }
+                        openStep(OnboardingStep.INVITE)
+                    }
+
+                    OnboardingFlowIntent.RoomFormSkipped -> openStep(OnboardingStep.TUTORIAL)
+
+                    // 만든 방이 있을 때의 취소와 RoomUpdated는 T074가 더한다.
+                    OnboardingFlowIntent.RoomFormCanceled ->
+                        if (state.value.createdRoomId == null) {
+                            postSideEffect(OnboardingFlowSideEffect.LaunchRoomForm(roomId = null))
+                        }
+
+                    else -> Unit
+                }
+
             OnboardingStep.INVITE ->
-                OnboardingFlowSideEffect.NavigateToInvite(
-                    // 방 없는 INVITE는 ResolveOnboardingStepUseCase가 이미 떨어뜨려 여기 오지 않는다.
-                    checkNotNull(createdRoomId) { "방 없이 초대 스텝이 열렸다" },
-                )
+                when (intent) {
+                    OnboardingFlowIntent.InviteClosed -> openStep(OnboardingStep.TUTORIAL)
+                    // InviteBackClicked는 T074가 더한다.
+                    else -> Unit
+                }
 
-            OnboardingStep.TUTORIAL -> OnboardingFlowSideEffect.NavigateToTutorial
+            OnboardingStep.TUTORIAL ->
+                when (intent) {
+                    OnboardingFlowIntent.TutorialFinished -> finish(session)
+                    else -> Unit
+                }
         }
+    }
+
+    private suspend fun openStep(step: OnboardingStep) {
+        onboardingProgressRepository.setCurrentStep(step)
+        enterStep(step)
+        postSideEffect(
+            when (step) {
+                OnboardingStep.PROFILE -> OnboardingFlowSideEffect.LaunchProfile
+                OnboardingStep.ROOM_FORM -> OnboardingFlowSideEffect.LaunchRoomForm(roomId = null)
+                OnboardingStep.INVITE ->
+                    OnboardingFlowSideEffect.NavigateToInvite(
+                        checkNotNull(state.value.createdRoomId) { "방 없이 친구 초대를 열었다" },
+                    )
+
+                OnboardingStep.TUTORIAL -> OnboardingFlowSideEffect.NavigateToTutorial
+            },
+        )
+    }
+
+    private fun enterStep(step: OnboardingStep) {
+        updateState { copy(isLoading = false, step = step) }
+    }
+
+    private fun restoreRooms(progress: OnboardingProgress) {
+        updateState { copy(createdRoomId = progress.createdRoomId, invitedRoomId = progress.invitedRoomId) }
+    }
+
+    // endregion
+
+    // region 참여
+
+    /** 기억한 초대에 참여하고 [route]가 정한 곳으로 간다. 초대가 없으면 참여 없이 간다. */
+    private suspend fun joinInvitedRoom(
+        session: SessionState.Active,
+        route: InvitationRoute,
+    ) {
+        invitationRoute = route
+        val inviteCode = pendingInviteCode(session) ?: return leaveInvitation()
+
+        val result = showingProgress { resultOf { acceptInvitation(inviteCode) } }
+        val acceptance =
+            result.getOrElse { failure ->
+                onInvitationFailed(failure)
+                failure.throwIfBug()
+                return
+            }
+        when (acceptance) {
+            is InvitationAcceptance.Joined -> onInvitationJoined(inviteCode, acceptance.roomId)
+            InvitationAcceptance.Unavailable -> onInvitationUnavailable(inviteCode)
+        }
+    }
+
+    private suspend fun onInvitationJoined(
+        inviteCode: String,
+        roomId: String,
+    ) {
+        if (invitationRoute == InvitationRoute.TUTORIAL) {
+            onboardingProgressRepository.setInvitedRoomId(roomId)
+            pendingInvitationRepository.forget(inviteCode)
+            updateState { copy(invitedRoomId = roomId, invitation = InvitationStatus.Idle) }
+            postSideEffect(OnboardingFlowSideEffect.NavigateToTutorial)
+        } else {
+            onboardingProgressRepository.markCompleted()
+            pendingInvitationRepository.forget(inviteCode)
+            leave(OnboardingFlowSideEffect.NavigateToHomeWithRoom(roomId))
+        }
+    }
+
+    private suspend fun onInvitationUnavailable(inviteCode: String) {
+        if (invitationRoute == InvitationRoute.HOME) {
+            onboardingProgressRepository.markCompleted()
+            leave(OnboardingFlowSideEffect.NavigateToHomeWithUnavailableInvite(inviteCode))
+        } else {
+            updateState { copy(invitation = InvitationStatus.Unavailable) }
+            pendingInvitationRepository.forget(inviteCode)
+        }
+    }
+
+    private suspend fun onInvitationFailed(failure: Throwable) {
+        val status =
+            if (sessionRepository.currentState() is SessionState.Active) {
+                InvitationStatus.Failed(isNetworkError = failure is MinoDomainException.Network)
+            } else {
+                // 로그인 화면으로 보내는 것은 anonymous-auth-session이 맡는다.
+                InvitationStatus.Idle
+            }
+        updateState { copy(invitation = status) }
+    }
+
+    private fun onInvitationRetryClicked() {
+        if (state.value.invitation !is InvitationStatus.Failed) return
+        updateState { copy(invitation = InvitationStatus.InProgress(isProgressVisible = false)) }
+
+        launchInSession { session -> joinInvitedRoom(session, invitationRoute) }
+    }
+
+    private fun onInvitationLaterClicked() {
+        if (state.value.invitation !is InvitationStatus.Failed) return
+        updateState { copy(invitation = InvitationStatus.Idle) }
+
+        launchInSession { leaveInvitation() }
+    }
+
+    private fun onInvitationUnavailableConfirmed() {
+        if (state.value.invitation != InvitationStatus.Unavailable) return
+        updateState { copy(invitation = InvitationStatus.Idle) }
+
+        // 확인창은 초대를 지우기 전에 뜬다. 지우는 사이에 누른 [확인]도 버리지 않고 이어서 처리한다.
+        val forgetting = transitionJob
+        launchInSession {
+            forgetting?.join()
+            leaveInvitation()
+        }
+    }
+
+    /** 참여하지 않고 다음으로 간다. */
+    private suspend fun leaveInvitation() {
+        if (invitationRoute == InvitationRoute.HOME) {
+            onboardingProgressRepository.markCompleted()
+            leave(OnboardingFlowSideEffect.NavigateToHome)
+        } else {
+            updateState { copy(invitation = InvitationStatus.Idle) }
+            postSideEffect(OnboardingFlowSideEffect.NavigateToTutorial)
+        }
+    }
+
+    /** 비회원은 참여할 수 없어 초대가 있어도 `null`이다. */
+    private suspend fun pendingInviteCode(session: SessionState.Active): String? =
+        if (session.type == SessionType.MEMBER) pendingInvitationRepository.getInviteCode() else null
+
+    /**
+     * [block]을 도는 동안 입력을 막고 1초 뒤부터 진행 표시를 보인다(UX-007). 끝나도 막은 채로 두므로
+     * 결과를 받은 쪽이 [OnboardingFlowUiState.invitation]을 바꾼다.
+     */
+    private suspend fun <T> showingProgress(block: suspend () -> T): T =
+        coroutineScope {
+            updateState { copy(invitation = InvitationStatus.InProgress(isProgressVisible = false)) }
+            val timer =
+                launch {
+                    delay(PROGRESS_DELAY)
+                    updateState { copy(invitation = InvitationStatus.InProgress(isProgressVisible = true)) }
+                }
+            try {
+                block()
+            } finally {
+                timer.cancel()
+            }
+        }
+
+    // endregion
+
+    // region 마치기
+
+    private suspend fun finish(session: SessionState.Active) {
+        if (session.type == SessionType.GUEST) {
+            onboardingProgressRepository.markCompleted()
+            pendingInvitationRepository.clear()
+            leave(OnboardingFlowSideEffect.NavigateToHome)
+            return
+        }
+
+        val invitedRoomId = state.value.invitedRoomId
+        if (invitedRoomId != null) {
+            finishWithInvitedRoom(invitedRoomId)
+        } else {
+            onboardingProgressRepository.markCompleted()
+            leave(OnboardingFlowSideEffect.NavigateToHome)
+        }
+    }
+
+    /** 참여한 방이 없어졌을 때만 홈으로 돌린다. 확인하지 못한 것은 자기 실패 처리가 있는 방 상세에 맡긴다. */
+    private suspend fun finishWithInvitedRoom(roomId: String) {
+        val failure = showingProgress { resultOf { roomRepository.getRoom(roomId) } }.exceptionOrNull()
+        val isGone = failure is MinoDomainException.Http && failure.code in GONE_ROOM_CODES
+        onboardingProgressRepository.markCompleted()
+        leave(
+            if (isGone) {
+                OnboardingFlowSideEffect.NavigateToHomeWithUnavailableInvite(inviteCode = "")
+            } else {
+                OnboardingFlowSideEffect.NavigateToHomeWithRoom(roomId)
+            },
+        )
+        failure?.throwIfBug()
+    }
+
+    private suspend fun leave(destination: OnboardingFlowSideEffect) {
+        hasLeft = true
+        updateState { copy(invitation = InvitationStatus.Idle) }
+        postSideEffect(destination)
+    }
+
+    // endregion
+
+    /** 세션이 없으면 아무것도 열지 않는다. 로그인 화면으로 보내는 것은 `anonymous-auth-session`이 맡는다. */
+    private fun launchInSession(block: suspend (SessionState.Active) -> Unit) {
+        transitionJob =
+            launchSafely {
+                val session = sessionRepository.currentState()
+                if (session is SessionState.Active) {
+                    block(session)
+                } else {
+                    updateState { copy(invitation = InvitationStatus.Idle) }
+                }
+            }
+    }
+
+    /** 초대를 처리한 뒤의 도착지. */
+    private enum class InvitationRoute {
+        /** 참여했든 못 했든 튜토리얼을 거친다. */
+        TUTORIAL,
+
+        /** 참여하면 바로 그 방으로, 못 하면 튜토리얼로 간다. 초대 링크로 열린 경우다. */
+        ROOM_IF_JOINED,
+
+        /** 튜토리얼을 거치지 않는다. 프로필이 있는 계정으로 로그인한 경우다. */
+        HOME,
+    }
+
+    private companion object {
+        const val KEY_STARTED = "started"
+        const val KEY_OPENED_DELEGATE = "opened_delegate"
+
+        val PROGRESS_DELAY = 1.seconds
+        val GONE_ROOM_CODES = setOf(403, 404)
+    }
+}
+
+private val DelegateScreen.step: OnboardingStep
+    get() =
+        when (this) {
+            DelegateScreen.PROFILE -> OnboardingStep.PROFILE
+            DelegateScreen.ROOM_CREATE, DelegateScreen.ROOM_EDIT -> OnboardingStep.ROOM_FORM
+        }
+
+/** "마친 기록"의 조건. `docs/specs/splash-screen/data-model.md` §2가 소유한다. */
+private fun OnboardingProgress.isCompletedIn(session: SessionState.Active): Boolean =
+    isCompleted && sessionId == session.id
+
+/** "멈춘 온보딩"의 조건. 출처는 [isCompletedIn]과 같다. */
+private fun OnboardingProgress.isStoppedIn(session: SessionState.Active): Boolean {
+    val isLegacyRecord = sessionId == null && lastStep != OnboardingStep.PROFILE
+    return !isCompleted && (sessionId == session.id || isLegacyRecord)
+}
+
+/**
+ * 매핑되지 않은 예외까지 결과로 받는다. 바로 전파하면 진행 표시가 입력을 막은 채 남는다. 취소는 전파한다.
+ * 쓰는 쪽은 화면을 옮긴 뒤 [throwIfBug]를 부른다.
+ */
+private suspend fun <T> resultOf(block: suspend () -> T): Result<T> =
+    try {
+        Result.success(block())
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+/** 매핑되지 않은 예외는 버그이므로 [launchSafely]의 핸들러까지 보낸다. */
+private fun Throwable.throwIfBug() {
+    if (this !is MinoDomainException) throw this
 }
