@@ -1,10 +1,10 @@
 ---
-version: 2.0.0
+version: 2.1.0
 status: created
 based_on:
   blueprint: { version: 2.1.0 }
 created: 2026-11-22
-updated: 2026-12-31
+updated: 2027-01-01
 ---
 # 작업 목록: 앱 온보딩 플로우 (Onboarding Flow)
 
@@ -52,12 +52,11 @@ updated: 2026-12-31
 
 PR 4. `splash-screen`(#342)의 기반 작업이 `develop`에 들어온 뒤에 시작한다.
 
-- [ ] T059 [until:T060] `ConfirmLoginProfileUseCaseTest`에 더한다. 프로필이 없으면 기록을 비운 뒤 `PROFILE`을 적고, 확인하지 못하면 아무것도 적지 않는다. 계약은 [onboarding-progress.md](contracts/onboarding-progress.md) §3 `core/domain/src/test/kotlin/team/mino/core/domain/usecase/ConfirmLoginProfileUseCaseTest.kt`
-- [ ] T060 `ConfirmLoginProfileUseCase`가 프로필이 없을 때도 기록하게 한다(#342 T039에 의존). 근거는 [R-031](research.md)(FR-022·FR-028) `core/domain/src/main/kotlin/team/mino/core/domain/usecase/ConfirmLoginProfileUseCase.kt`
-- [ ] T061 [until:T062] `SessionManagerTest`에 초대를 더한다. 로그아웃과 탈퇴는 세션보다 먼저 지우고, 만료와 로그인에 따른 교체는 남긴다(TS-054·TS-068·TS-069·TS-070) `core/data/src/test/java/team/mino/core/data/session/SessionManagerTest.kt` `core/data/src/test/java/team/mino/core/data/session/SessionFakes.kt`
-- [ ] T062 `SessionManager`가 로그아웃이나 탈퇴로 끝낼 때 기억한 초대를 지우게 한다(#342 T059에 의존). 근거는 [R-039](research.md)(FR-030) `core/data/src/main/java/team/mino/core/data/session/SessionManager.kt`
-- [ ] T063 `anonymous-auth-session`의 설계에 T062를 반영한다. 고칠 곳은 [blueprint.md](blueprint.md)의 「고쳐야 하는 문서」에 있다. 그 feature의 blueprint 단계로 고치고 등급은 사용자가 승인한다 `docs/specs/anonymous-auth-session/blueprint.md` `docs/specs/anonymous-auth-session/data-model.md` `docs/specs/anonymous-auth-session/research.md` `docs/specs/anonymous-auth-session/quickstart.md`
-- [ ] T064 `login`의 설계에서 온보딩과 관련된 두 곳만 고친다. 고칠 곳과 절차는 T063과 같다. 그 설계가 자기 spec에 뒤처진 것은 여기서 풀지 않는다. 기록 방법은 시작할 때 사용자에게 묻는다 `docs/specs/login/blueprint.md` `docs/specs/login/research.md`
+- [x] T059 [until:T060] `ConfirmLoginProfileUseCaseTest`에 더한다. 프로필이 없으면 기록을 비운 뒤 `PROFILE`을 적고, 확인하지 못하면 아무것도 적지 않는다. 계약은 [onboarding-progress.md](contracts/onboarding-progress.md) §3 `core/domain/src/test/kotlin/team/mino/core/domain/usecase/ConfirmLoginProfileUseCaseTest.kt`
+- [x] T060 `ConfirmLoginProfileUseCase`가 프로필이 없을 때도 기록하게 한다(#342 T039에 의존). 근거는 [R-031](research.md)(FR-022·FR-028) `core/domain/src/main/kotlin/team/mino/core/domain/usecase/ConfirmLoginProfileUseCase.kt`
+- [x] T061 [until:T062] `SessionManagerTest`에 초대를 더한다. 로그아웃과 탈퇴는 세션보다 먼저 지우고, 만료와 로그인에 따른 교체는 남긴다(TS-054·TS-068·TS-069·TS-070) `core/data/src/test/java/team/mino/core/data/session/SessionManagerTest.kt` `core/data/src/test/java/team/mino/core/data/session/SessionFakes.kt`
+- [x] T062 `SessionManager`가 로그아웃이나 탈퇴로 끝낼 때 기억한 초대를 지우게 한다(#342 T059에 의존). 근거는 [R-039](research.md)(FR-030) `core/data/src/main/java/team/mino/core/data/session/SessionManager.kt`
+- [x] T063 `anonymous-auth-session`의 설계에 T062를 반영한다. 고칠 곳은 [blueprint.md](blueprint.md)의 「고쳐야 하는 문서」에 있다. 그 feature의 blueprint 단계로 고치고 등급은 사용자가 승인한다 `docs/specs/anonymous-auth-session/blueprint.md` `docs/specs/anonymous-auth-session/data-model.md` `docs/specs/anonymous-auth-session/research.md` `docs/specs/anonymous-auth-session/quickstart.md`
 
 ### 이어 갈 단계와 플로우의 타입 (US1~US9)
 
@@ -242,6 +241,7 @@ T049는 `splash-screen`에서 이관받아 끝낸 작업이다. 진입 판정은
 - [ ] T092 친구 초대, 튜토리얼, 확인창을 Figma와 대조하고 어긋난 값을 고친다. 절차는 [figma-design-fidelity.md](../../conventions/figma-design-fidelity.md)다. PR 7 `feature/onboarding/`
 - [ ] T093 [quickstart.md](quickstart.md) §2의 자동 검증과 `ktlintCheck`, lint를 돌린다. PR 7 `feature/onboarding/` `core/domain/` `core/data/`
 - [ ] T094 [quickstart.md](quickstart.md) §4를 기기에서 확인한다. 남의 작업을 기다리는 것은 #342 T068과 #344의 US4·US5다. PR 7 `docs/specs/onboarding-flow/quickstart.md`
+- [ ] T064 `login`의 설계에서 온보딩과 관련된 두 곳을 고친다. login 설계를 spec 1.3.0에 맞출 때 함께 고친다. 고칠 곳은 [blueprint.md](blueprint.md)의 「고쳐야 하는 문서」에 있다. 그 feature의 blueprint 단계로 고치고 등급은 사용자가 승인한다. PR 7 `docs/specs/login/blueprint.md` `docs/specs/login/research.md`
 
 ---
 
@@ -291,11 +291,11 @@ T049는 `splash-screen`에서 이관받아 끝낸 작업이다. 진입 판정은
 | 1 | 이 작업 목록의 개정 | 없음 |
 | 2 | T076~T078 튜토리얼 | 없음 |
 | 3 | T071, T072 친구 초대의 안내 | #344 T091~T093 |
-| 4 | T059~T064 세션과 기록, 두 feature의 문서 | #342 기반 작업(T037~T039, T057~T062) |
+| 4 | T059~T063 세션과 기록, `anonymous-auth-session`의 문서 | #342 기반 작업(T037~T039, T057~T062) |
 | 5a | T065~T070, T079~T090 플로우와 참여 | #342 기반 작업(T047 포함), #344 T091~T093 |
 | 5b | T091 옛 extra 삭제 | #342 T068 |
 | 6 | T073~T075 친구 초대의 뒤로가기 | PR 5a, #344의 뒤로가기(FR-022)와 재편집(FR-029) |
-| 7 | T092~T094 검증. 그 뒤 base를 `develop`으로 | 위 전부 |
+| 7 | T092~T094 검증, T064 `login`의 설계. 그 뒤 base를 `develop`으로 | 위 전부. T064는 login 설계를 spec 1.3.0에 맞추는 일 |
 
 - 문서의 순서는 스토리를 따른다. 기다리는 것이 모두 들어왔으면 위에서부터 실행할 수 있고, PR을 먼저 나눌 때는 표를 따른다. PR 2와 PR 3은 다른 새 작업에 의존하지 않는다.
 - T066부터 T070까지는 `:feature:onboarding`이 컴파일되지 않는다. 이 구간을 나눠 병합하지 않는다.
