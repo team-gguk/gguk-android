@@ -415,6 +415,168 @@ class SplashViewModelTest {
         }
 
     @Test
+    fun `TS-007 EC-003 답이 늦을 뿐이면 스피너만 계속 보이고 실패를 알리지 않는다`() =
+        runTest(testDispatcher) {
+            splash(isRegistered = { awaitCancellation() }) { recording ->
+                advanceTimeBy(MINIMUM_EXPOSURE + TICK)
+                assertTrue(recording.isSpinnerVisible)
+
+                advanceTimeBy(LONG_AFTER)
+                assertEquals(listOf(false, true), recording.states.map { it.isSpinnerVisible })
+                assertTrue(recording.domainErrors.isEmpty())
+                assertTrue(recording.effects.isEmpty())
+            }
+        }
+
+    @Test
+    fun `TS-012 EC-004 확인에 계속 실패하면 스피너를 끄지 않고 어디로도 넘어가지 않은 채 다시 시도한다`() =
+        runTest(testDispatcher) {
+            var attempts = 0
+            splash(
+                isRegistered = {
+                    attempts++
+                    throw MinoDomainException.Network(IOException())
+                },
+            ) { recording ->
+                advanceTimeBy(RETRY_INTERVAL * 5 + TICK)
+
+                assertEquals(6, attempts)
+                assertEquals(listOf(false, true), recording.states.map { it.isSpinnerVisible })
+                assertTrue(recording.effects.isEmpty())
+            }
+        }
+
+    @Test
+    fun `TS-014 인터넷이 돌아오면 아무것도 누르지 않아도 다음 시도에서 전환한다`() =
+        runTest(testDispatcher) {
+            var isOnline = false
+            splash(
+                isRegistered = {
+                    if (!isOnline) throw MinoDomainException.Network(IOException())
+                    true
+                },
+            ) { recording ->
+                advanceTimeBy(LONG_AFTER)
+                assertTrue(recording.effects.isEmpty())
+
+                isOnline = true
+                advanceTimeBy(RETRY_INTERVAL + TICK)
+                assertEquals(listOf(SplashSideEffect.OpenMain(startTab = null)), recording.effects)
+                assertFalse(recording.isSpinnerVisible)
+            }
+        }
+
+    @Test
+    fun `EC-008 3초 전에 실패했으면 3초에 다음 시도를 기다리지 않고 알린다`() =
+        runTest(testDispatcher) {
+            var attempts = 0
+            splash(
+                isRegistered = {
+                    if (++attempts > 1) awaitCancellation()
+                    delay(1.seconds)
+                    throw MinoDomainException.Network(IOException())
+                },
+            ) { recording ->
+                advanceTimeBy(MINIMUM_EXPOSURE)
+                assertTrue(recording.domainErrors.isEmpty())
+                assertFalse(recording.isSpinnerVisible)
+
+                advanceTimeBy(TICK)
+                assertEquals(1, attempts)
+                assertEquals(
+                    listOf<KClass<*>>(MinoDomainException.Network::class),
+                    recording.domainErrors.map { it::class },
+                )
+                assertTrue(recording.isSpinnerVisible)
+
+                advanceTimeBy(LONG_AFTER)
+                assertEquals(1, recording.domainErrors.size)
+            }
+        }
+
+    @Test
+    fun `FR-009 3초가 지난 뒤에 처음 실패하면 그때 바로 알린다`() =
+        runTest(testDispatcher) {
+            splash(
+                isRegistered = {
+                    delay(MINIMUM_EXPOSURE + 1.seconds)
+                    throw MinoDomainException.Http(code = 500, cause = IOException())
+                },
+            ) { recording ->
+                advanceTimeBy(MINIMUM_EXPOSURE + 1.seconds)
+                assertTrue(recording.domainErrors.isEmpty())
+
+                advanceTimeBy(TICK)
+                assertEquals(1, recording.domainErrors.size)
+                assertTrue(recording.isSpinnerVisible)
+            }
+        }
+
+    /** 간격은 실패한 때가 아니라 안내가 뜬 때(3초)부터 잰다. */
+    @Test
+    fun `TS-015 실패가 이어져도 직전 안내에서 10초가 지나기 전에는 다시 알리지 않는다`() =
+        runTest(testDispatcher) {
+            splash(isRegistered = { throw MinoDomainException.Network(IOException()) }) { recording ->
+                advanceTimeBy(MINIMUM_EXPOSURE)
+                assertTrue(recording.domainErrors.isEmpty())
+
+                advanceTimeBy(NOTICE_INTERVAL)
+                assertEquals(1, recording.domainErrors.size)
+
+                advanceTimeBy(NOTICE_INTERVAL)
+                assertEquals(2, recording.domainErrors.size)
+            }
+        }
+
+    @Test
+    fun `EC-005 안내가 떠 있는 동안 도착지가 정해지면 기다리지 않고 바로 전환한다`() =
+        runTest(testDispatcher) {
+            var attempts = 0
+            splash(
+                isRegistered = {
+                    if (++attempts == 1) throw MinoDomainException.Network(IOException())
+                    delay(1.seconds)
+                    true
+                },
+            ) { recording ->
+                advanceTimeBy(MINIMUM_EXPOSURE + TICK)
+                assertEquals(1, recording.domainErrors.size)
+                assertTrue(recording.effects.isEmpty())
+
+                advanceTimeBy(1.seconds)
+                assertEquals(listOf(SplashSideEffect.OpenMain(startTab = null)), recording.effects)
+                assertFalse(recording.isSpinnerVisible)
+            }
+        }
+
+    @Test
+    fun `TS-022 예전 세션을 이어받지 못하면 온보딩을 마쳤어도 머물며 알리고 이어받은 뒤 메인을 연다`() =
+        runTest(testDispatcher) {
+            val sessions =
+                FakeSessionRepository(SessionState.LegacyPending) {
+                    when (resumeCount) {
+                        1 -> throw MinoDomainException.Network(IOException())
+                        2 -> error("매핑되지 않은 실패")
+                        else -> state = ACTIVE
+                    }
+                }
+            splash(sessions = sessions, progress = COMPLETED.copy(sessionId = null)) { recording ->
+                advanceTimeBy(MINIMUM_EXPOSURE + TICK)
+                assertEquals(1, recording.domainErrors.size)
+                assertTrue(recording.isSpinnerVisible)
+
+                advanceTimeBy(RETRY_INTERVAL - TICK)
+                assertEquals(2, sessions.resumeCount)
+                assertTrue(recording.effects.isEmpty())
+                assertTrue(recording.isSpinnerVisible)
+
+                advanceTimeBy(TICK)
+                assertEquals(3, sessions.resumeCount)
+                assertEquals(listOf(SplashSideEffect.OpenMain(startTab = null)), recording.effects)
+            }
+        }
+
+    @Test
     fun `푸시 토큰은 판정을 다시 해도 한 번만 등록하고 전환이 등록을 기다리지 않는다`() =
         runTest(testDispatcher) {
             var attempts = 0
@@ -644,6 +806,7 @@ class SplashViewModelTest {
     private companion object {
         val MINIMUM_EXPOSURE = 3.seconds
         val RETRY_INTERVAL = 3.seconds
+        val NOTICE_INTERVAL = 10.seconds
         val JUST_IN_TIME = 2900.milliseconds
         val LONG_AFTER = 20.seconds
 
