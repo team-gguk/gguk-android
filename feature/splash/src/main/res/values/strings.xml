@@ -5,4 +5,9 @@
     <string name="splash_error_network">인터넷 연결을 확인해 주세요</string>
     <string name="splash_error_other_title">시작하지 못했어요</string>
     <string name="splash_error_other_description">다시 시도하고 있어요</string>
+    <string name="splash_join_failure_title">방에 참여하지 못했어요</string>
+    <string name="splash_join_failure_network">인터넷 연결을 확인해 주세요</string>
+    <string name="splash_join_failure_temporary">잠시 후 다시 시도해 주세요</string>
+    <string name="splash_join_failure_later">나중에 하기</string>
+    <string name="splash_join_failure_retry">다시 시도</string>
 </resources>
