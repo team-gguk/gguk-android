@@ -2,7 +2,6 @@ package team.mino.feature.roomform.form.vm
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
-import androidx.navigation.toRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import team.mino.core.common.android.architecture.MviContainer
 import team.mino.core.common.android.architecture.mviContainer
@@ -18,12 +17,16 @@ internal class RoomFormViewModel
     ) :
     ViewModel(),
         MviContainer<RoomFormUiState, RoomFormSideEffect> by mviContainer(
-            RoomFormUiState(mode = savedStateHandle.toRoute<RoomForm>().toMode()),
+            RoomFormUiState(mode = savedStateHandle.toMode()),
         )
 
-private fun RoomForm.toMode(): RoomFormMode =
-    if (roomId == null) {
+// `toRoute()`는 Bundle을 거쳐 JVM 테스트에서 값을 넣을 수 없어 라우트의 프로퍼티 이름으로 읽는다.
+private fun SavedStateHandle.toMode(): RoomFormMode {
+    val roomId = get<String>(RoomForm::roomId.name)
+    val isOnboarding = get<Boolean>(RoomForm::isOnboarding.name) ?: false
+    return if (roomId == null) {
         RoomFormMode.Create(isOnboarding = isOnboarding)
     } else {
         RoomFormMode.Edit(roomId = roomId, isOnboarding = isOnboarding)
     }
+}
