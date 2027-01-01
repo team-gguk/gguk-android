@@ -116,6 +116,7 @@ internal sealed interface RoomFormMode {
 
 | 이름 | 식 | 근거 |
 |---|---|---|
+| `isFormReady` | `!isLoading && loadError == null`. 거짓이면 폼을 그리지 않는다 | FR-031, [R-042](./research.md) |
 | `isValid` | 이름과 설명의 판정이 모두 `Valid` | FR-007 |
 | `isChanged` | `initial.toDraft() != values.toDraft()` | FR-021, FR-024, [R-040](./research.md) |
 | `isSubmitEnabled` | `isValid`이고, `Edit(_, false)`이면 `isChanged`도 참 | FR-007, FR-029, FR-030 |
