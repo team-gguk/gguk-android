@@ -1,244 +1,399 @@
 package team.mino.core.domain.usecase
 
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import team.mino.core.domain.model.OnboardingProgress
 import team.mino.core.domain.model.OnboardingStep
+import team.mino.core.domain.model.SessionEndReason
+import team.mino.core.domain.model.SessionState
+import team.mino.core.domain.model.SessionType
+import team.mino.core.domain.model.SocialCredential
 import team.mino.core.domain.model.SplashEntry
 import team.mino.core.domain.repository.OnboardingProgressRepository
 import team.mino.core.domain.repository.ProfileRegistrationRepository
+import team.mino.core.domain.repository.SessionRepository
+import team.mino.core.errorhandling.MinoDomainException
 import java.io.IOException
 
 /**
- * 판정 표는 `docs/specs/splash-screen/contracts/splash-entry-decision.md` §2가, 호출 순서 제약은 같은 문서 §3과
- * `docs/adr/2026-08-29-onboarding-entry-decision-owned-by-onboarding.md` §결정 3항이 소유한다.
+ * 판정표, 순서, 실패의 규칙은 `docs/specs/splash-screen/contracts/splash-entry-decision.md` §1~§3이,
+ * 멈춘 온보딩과 마친 기록의 뜻은 `docs/specs/splash-screen/data-model.md` §2가 소유한다.
  *
- * 두 근거의 조합은 넷뿐이므로 전수로 고정한다 — `등록됨 + 미완료`(FR-022)가 `Main`으로 새는 것이
- * 이 판정에서 가장 비싼 오답이고, 그것만 예외적으로 다루면 표가 아니라 특례가 된다.
- *
- * 결과 assertion만으로는 [ProfileRegistrationRepository.isRegistered]가 먼저 불렸는지 알 수 없다 —
- * 순서를 뒤집어도 네 조합의 반환값이 전부 같기 때문이다. 그래서 두 Fake가 하나의 호출 기록을 공유하고,
- * 그 기록의 **첫 항목**을 본다.
+ * 세 Fake가 [calls]를 공유한다. 반환값만으로는 호출 순서와 기록 여부를 알 수 없기 때문이다.
  */
 class ResolveSplashEntryUseCaseTest {
     private val calls = mutableListOf<String>()
+    private val sessionRepository = FakeSessionRepository(calls)
     private val profileRegistrationRepository = FakeProfileRegistrationRepository(calls)
     private val onboardingProgressRepository = FakeOnboardingProgressRepository(calls)
     private val resolveSplashEntry =
         ResolveSplashEntryUseCase(
+            sessionRepository = sessionRepository,
             profileRegistrationRepository = profileRegistrationRepository,
             onboardingProgressRepository = onboardingProgressRepository,
         )
 
     @Test
-    fun `등록된 프로필도 완료 표시도 없으면 Onboarding이다`() =
+    fun `TS-017 세션이 없으면 서버에 묻거나 세션을 만들지 않고 Login이다`() =
         runTest {
-            arrange(registered = false, completed = false)
+            arrange(state = SessionState.None)
 
-            assertEquals(SplashEntry.Onboarding, resolveSplashEntry())
+            assertEquals(LOGIN, resolveSplashEntry())
+
+            assertTrue(IS_REGISTERED !in calls)
+            assertEquals(SessionState.None, sessionRepository.state)
         }
 
     @Test
-    fun `완료 표시가 있어도 등록된 프로필이 없으면 Onboarding이다`() =
+    fun `FR-012 세션이 없으면 온보딩을 마친 기록이 있어도 Login이다`() =
         runTest {
-            // 이 설치의 로컬 표시만 남고 세션이 서버에서 사라진 조합. 로컬 표시가 서버 사실을 이기지 않는다.
-            arrange(registered = false, completed = true)
+            arrange(state = SessionState.None, progress = completedBy(CURRENT_SESSION_ID))
 
-            assertEquals(SplashEntry.Onboarding, resolveSplashEntry())
+            assertEquals(LOGIN, resolveSplashEntry())
         }
 
     @Test
-    fun `등록된 프로필이 있어도 완료 표시가 없으면 Onboarding이다`() =
+    fun `TS-002 프로필이 없으면 회원과 비회원 모두 Onboarding이다`() =
         runTest {
-            // FR-022 · TS-038: 프로필 저장은 온보딩 첫 스텝일 뿐이라, 여기서 Main으로 보내면
-            // 중단한 사용자가 남은 세 스텝을 영영 보지 못한다(SC-002).
-            arrange(registered = true, completed = false)
+            SessionType.entries.forEach { type ->
+                arrange(state = activeSession(type), registered = false)
 
-            assertEquals(SplashEntry.Onboarding, resolveSplashEntry())
+                assertEquals("$type", ONBOARDING, resolveSplashEntry())
+            }
         }
 
     @Test
-    fun `등록된 프로필과 완료 표시가 모두 있으면 Main이다`() =
+    fun `TS-003-2 온보딩을 마친 기록이 있어도 프로필이 없으면 기록을 지우고 Onboarding이다`() =
         runTest {
-            arrange(registered = true, completed = true)
+            arrange(registered = false, progress = completedBy(CURRENT_SESSION_ID))
+
+            assertEquals(ONBOARDING, resolveSplashEntry())
+
+            assertEquals(OnboardingProgress(), onboardingProgressRepository.progress)
+            assertTrue(MARK_COMPLETED !in calls)
+        }
+
+    @Test
+    fun `TS-003-1 지금 세션에서 온보딩을 멈췄으면 단계와 관계없이 Onboarding이다`() =
+        runTest {
+            OnboardingStep.entries.forEach { step ->
+                val progress = stoppedAt(step, sessionId = CURRENT_SESSION_ID)
+                arrange(progress = progress)
+
+                assertEquals("$step", ONBOARDING, resolveSplashEntry())
+                assertEquals("$step", progress, onboardingProgressRepository.progress)
+            }
+        }
+
+    @Test
+    fun `FR-013 세션 ID가 없는 기록은 프로필 다음 단계에서 멈췄을 때 Onboarding이다`() =
+        runTest {
+            (OnboardingStep.entries - OnboardingStep.PROFILE).forEach { step ->
+                val progress = stoppedAt(step, sessionId = null)
+                arrange(progress = progress)
+
+                assertEquals("$step", ONBOARDING, resolveSplashEntry())
+                assertEquals("$step", progress, onboardingProgressRepository.progress)
+            }
+        }
+
+    @Test
+    fun `TS-019 프로필이 있고 세션 ID가 없는 PROFILE 기록뿐이면 마친 것으로 적고 Main이다`() =
+        runTest {
+            arrange(progress = stoppedAt(OnboardingStep.PROFILE, sessionId = null))
 
             assertEquals(SplashEntry.Main, resolveSplashEntry())
+
+            assertTrue(MARK_COMPLETED in calls)
         }
 
     @Test
-    fun `두 근거를 모두 읽을 때 등록 여부를 완료 표시보다 먼저 조회한다`() =
+    fun `FR-013 다른 세션이 멈춘 기록은 단계와 관계없이 잇지 않고 Main이다`() =
         runTest {
-            arrange(registered = true, completed = true)
+            OnboardingStep.entries.forEach { step ->
+                arrange(progress = stoppedAt(step, sessionId = PREVIOUS_SESSION_ID))
 
-            resolveSplashEntry()
-
-            assertEquals(listOf(IS_REGISTERED, GET_PROGRESS), calls)
+                assertEquals("$step", SplashEntry.Main, resolveSplashEntry())
+                assertTrue("$step", MARK_COMPLETED in calls)
+            }
         }
 
     @Test
-    fun `네 조합 어디서도 등록 여부 조회가 첫 호출이다`() =
+    fun `FR-004 프로필이 있고 온보딩을 마쳤으면 어느 세션의 기록이든 마친 것으로 적고 Main이다`() =
         runTest {
-            // isRegistered()는 미등록 판정 시 프로필 로컬 캐시를 비우는 부수 효과를 갖는다. 그래야 observeProfile()을
-            // 구독하는 화면이 서버에 없는 프로필을 보여 주지 않는다. 완료 표시를 먼저 읽어도
-            // 반환값은 넷 다 그대로라 결과 assertion으로는 잡히지 않는다.
-            // (완료 표시 조회를 미등록에서 생략하는 것은 계약 §3이 구현 재량으로 열어 둔 부분이라 고정하지 않는다.)
-            for (registered in listOf(false, true)) {
-                for (completed in listOf(false, true)) {
-                    calls.clear()
-                    arrange(registered = registered, completed = completed)
+            listOf(CURRENT_SESSION_ID, PREVIOUS_SESSION_ID, null).forEach { sessionId ->
+                arrange(progress = completedBy(sessionId))
 
-                    resolveSplashEntry()
+                assertEquals("sessionId=$sessionId", SplashEntry.Main, resolveSplashEntry())
+                assertTrue("sessionId=$sessionId", MARK_COMPLETED in calls)
+            }
+        }
 
-                    assertEquals("registered=$registered, completed=$completed", IS_REGISTERED, calls.firstOrNull())
+    @Test
+    fun `TS-021 예전 세션은 이어받은 뒤에 프로필을 확인해 Main이다`() =
+        runTest {
+            arrange(state = SessionState.LegacyPending, progress = completedBy(null))
+            sessionRepository.stateAfterResume = activeSession(SessionType.GUEST)
+
+            assertEquals(SplashEntry.Main, resolveSplashEntry())
+
+            assertEquals(listOf(RESUME, IS_REGISTERED), calls.filter { it == RESUME || it == IS_REGISTERED })
+        }
+
+    @Test
+    fun `FR-014 이어받기가 최종 거부되어 세션이 없어지면 Login이다`() =
+        runTest {
+            arrange(state = SessionState.LegacyPending, progress = completedBy(null))
+            sessionRepository.stateAfterResume = SessionState.None
+
+            assertEquals(LOGIN, resolveSplashEntry())
+
+            assertTrue(IS_REGISTERED !in calls)
+        }
+
+    @Test
+    fun `FR-014 이어받기가 실패했고 세션이 없어졌으면 Login이다`() =
+        runTest {
+            arrange(state = SessionState.LegacyPending)
+            sessionRepository.stateAfterResume = SessionState.None
+            sessionRepository.resumeFailure = MinoDomainException.Auth(IOException())
+
+            assertEquals(LOGIN, resolveSplashEntry())
+        }
+
+    @Test
+    fun `TS-022 이어받기가 실패했고 예전 세션이 남아 있으면 마친 기록이 있어도 예외를 그대로 던진다`() =
+        runTest {
+            domainFailures().forEach { failure ->
+                arrange(state = SessionState.LegacyPending, progress = completedBy(null))
+                sessionRepository.stateAfterResume = SessionState.LegacyPending
+                sessionRepository.resumeFailure = failure
+
+                assertSame(failure, failureOfResolve())
+                assertTrue(IS_REGISTERED !in calls)
+            }
+        }
+
+    @Test
+    fun `ADR 2026-08-29 프로필 확인이 온보딩 기록을 읽는 것보다 앞선다`() =
+        runTest {
+            listOf(
+                OnboardingProgress(),
+                stoppedAt(OnboardingStep.TUTORIAL, sessionId = CURRENT_SESSION_ID),
+                completedBy(CURRENT_SESSION_ID),
+            ).forEach { progress ->
+                arrange(progress = progress)
+
+                resolveSplashEntry()
+
+                assertEquals("$progress", IS_REGISTERED, calls.first { it == IS_REGISTERED || it == GET_PROGRESS })
+            }
+        }
+
+    @Test
+    fun `TS-020 프로필 확인이 실패했고 세션이 없어졌으면 마친 기록이 있어도 Login이다`() =
+        runTest {
+            arrange(progress = completedBy(CURRENT_SESSION_ID))
+            profileRegistrationRepository.failure = MinoDomainException.Auth(IOException())
+            profileRegistrationRepository.onRequest = { sessionRepository.state = SessionState.None }
+
+            assertEquals(LOGIN, resolveSplashEntry())
+        }
+
+    @Test
+    fun `FR-011 프로필 확인이 실패해도 지금 세션으로 마친 기록이 있으면 Main이다`() =
+        runTest {
+            domainFailures().forEach { failure ->
+                arrange(progress = completedBy(CURRENT_SESSION_ID))
+                profileRegistrationRepository.failure = failure
+
+                assertEquals("$failure", SplashEntry.Main, resolveSplashEntry())
+            }
+        }
+
+    @Test
+    fun `EC-004 프로필 확인이 실패했고 지금 세션으로 마친 기록이 없으면 예외를 그대로 던진다`() =
+        runTest {
+            listOf(
+                OnboardingProgress(),
+                stoppedAt(OnboardingStep.TUTORIAL, sessionId = CURRENT_SESSION_ID),
+                completedBy(PREVIOUS_SESSION_ID),
+                completedBy(null),
+            ).forEach { progress ->
+                domainFailures().forEach { failure ->
+                    arrange(progress = progress)
+                    profileRegistrationRepository.failure = failure
+
+                    assertSame("$progress", failure, failureOfResolve())
+                    assertEquals("$progress", progress, onboardingProgressRepository.progress)
                 }
             }
         }
 
     @Test
-    fun `등록 여부 조회 실패는 Onboarding으로 오판하지 않고 그대로 전파한다`() =
+    fun `FR-010 도메인 예외가 아닌 프로필 확인 실패도 그대로 던진다`() =
         runTest {
-            // EC-004: 실패를 "프로필 없음"으로 뭉개면 기존 사용자가 온보딩으로 떨어진다.
-            val failure = IOException("네트워크 실패")
+            val failure = IllegalStateException()
+            arrange()
             profileRegistrationRepository.failure = failure
 
-            assertPropagates(failure)
+            assertSame(failure, failureOfResolve())
         }
 
     @Test
-    fun `인증 실패도 Onboarding으로 오판하지 않고 그대로 전파한다`() =
+    fun `프로필 확인이 취소되면 마친 기록이 있어도 취소를 그대로 던진다`() =
         runTest {
-            val failure = IllegalStateException("세션 없음")
-            profileRegistrationRepository.failure = failure
+            val cancellation = CancellationException()
+            arrange(progress = completedBy(CURRENT_SESSION_ID))
+            profileRegistrationRepository.failure = cancellation
 
-            assertPropagates(failure)
+            assertSame(cancellation, failureOfResolve())
         }
 
     @Test
-    fun `완료 표시 조회 실패는 Main으로 오판하지 않고 그대로 전파한다`() =
+    fun `FR-010 온보딩 기록을 읽지 못하면 예외를 그대로 던진다`() =
         runTest {
-            // 등록은 확인됐고 완료 표시만 읽지 못한 상태. 로컬 조회 실패를 "완료"로도 "미완료"로도 뭉개지 않는다 —
-            // 로컬 저장 읽기 실패는 도메인 예외가 아니라 버그이며 CEH로 간다(계약 §4).
-            val failure = IOException("로컬 저장소 읽기 실패")
-            arrange(registered = true, completed = true)
+            val failure = IOException()
+            arrange(progress = completedBy(CURRENT_SESSION_ID))
             onboardingProgressRepository.failure = failure
 
-            assertPropagates(failure)
-        }
-
-    @Test
-    fun `프로필이 있으면 진행 상태를 읽기만 하고 쓰지 않는다`() =
-        runTest {
-            arrange(registered = true, completed = false)
-
-            resolveSplashEntry()
-
-            assertTrue(calls.none { it in WRITE_CALLS })
-        }
-
-    /** 온보딩을 마친 기기에서 로그아웃·탈퇴한 뒤 프로필이 없는 계정으로 시작한 경우 — login FR-003. */
-    @Test
-    fun `프로필이 없는 계정이면 이전 계정의 진행 상태를 지워 프로필 설정부터 연다`() =
-        runTest {
-            profileRegistrationRepository.registered = false
-            onboardingProgressRepository.progress =
-                OnboardingProgress(
-                    lastStep = OnboardingStep.TUTORIAL,
-                    createdRoomId = "room-1",
-                    invitedRoomId = "room-9",
-                    isCompleted = true,
-                )
-
-            assertEquals(SplashEntry.Onboarding, resolveSplashEntry())
-
-            assertEquals(OnboardingProgress(), onboardingProgressRepository.progress)
-            assertEquals(OnboardingStep.PROFILE, ResolveOnboardingStepUseCase()(onboardingProgressRepository.progress))
+            assertSame(failure, failureOfResolve())
         }
 
     private fun arrange(
-        registered: Boolean,
-        completed: Boolean,
+        state: SessionState = activeSession(SessionType.MEMBER),
+        registered: Boolean = true,
+        progress: OnboardingProgress = OnboardingProgress(),
     ) {
+        calls.clear()
+        sessionRepository.state = state
         profileRegistrationRepository.registered = registered
-        onboardingProgressRepository.progress = OnboardingProgress(isCompleted = completed)
+        onboardingProgressRepository.progress = progress
     }
 
-    /** [failure]에 대해 UseCase가 아무것도 잡지 않고 같은 인스턴스를 흘려보내는지 — 반환값은 만들어지지 않는다. */
-    private suspend fun assertPropagates(failure: Throwable) {
-        var thrown: Throwable? = null
-        var returned: SplashEntry? = null
+    private fun activeSession(type: SessionType) = SessionState.Active(type = type, id = CURRENT_SESSION_ID)
 
-        try {
-            returned = resolveSplashEntry()
-        } catch (e: Throwable) {
-            thrown = e
+    private fun stoppedAt(
+        step: OnboardingStep,
+        sessionId: String?,
+    ) = OnboardingProgress(lastStep = step, isCompleted = false, sessionId = sessionId)
+
+    private fun completedBy(sessionId: String?) =
+        OnboardingProgress(
+            lastStep = OnboardingStep.TUTORIAL,
+            isCompleted = true,
+            sessionId = sessionId,
+        )
+
+    private fun domainFailures(): List<MinoDomainException> =
+        listOf(
+            MinoDomainException.Network(IOException()),
+            MinoDomainException.Http(code = 500, cause = IOException()),
+            MinoDomainException.Auth(IOException()),
+        )
+
+    private suspend fun failureOfResolve(): Throwable {
+        val entry =
+            try {
+                resolveSplashEntry()
+            } catch (e: Throwable) {
+                return e
+            }
+        throw AssertionError("예외를 던져야 하는데 $entry 를 돌려줬다")
+    }
+
+    /** 스플래시는 세션을 만들거나 끝내지 않는다(SC-007). 이어받기 밖의 변경 함수를 부르면 테스트가 실패한다. */
+    private class FakeSessionRepository(
+        private val calls: MutableList<String>,
+    ) : SessionRepository {
+        var state: SessionState = SessionState.None
+        var stateAfterResume: SessionState = SessionState.None
+        var resumeFailure: Throwable? = null
+
+        override fun observeState(): Flow<SessionState> = flowOf(state)
+
+        override suspend fun currentState(): SessionState = state
+
+        override suspend fun resumeLegacySession() {
+            if (state != SessionState.LegacyPending) return
+            calls += RESUME
+            state = stateAfterResume
+            resumeFailure?.let { throw it }
         }
 
-        assertNull(returned)
-        assertSame(failure, thrown)
+        override suspend fun startGuestSession(): Unit = notExpected()
+
+        override suspend fun login(credential: SocialCredential): Unit = notExpected()
+
+        override suspend fun logout(): Unit = notExpected()
+
+        override suspend fun withdraw(): Unit = notExpected()
+
+        override suspend fun consumeEndReason(): SessionEndReason? = notExpected()
+    }
+
+    private class FakeProfileRegistrationRepository(
+        private val calls: MutableList<String>,
+    ) : ProfileRegistrationRepository {
+        var registered: Boolean = false
+        var failure: Throwable? = null
+        var onRequest: () -> Unit = {}
+
+        override suspend fun isRegistered(): Boolean {
+            calls += IS_REGISTERED
+            onRequest()
+            failure?.let { throw it }
+            return registered
+        }
+    }
+
+    /** 단계와 방은 온보딩이 적는다. 판정이 그 함수를 부르면 테스트가 실패한다. */
+    private class FakeOnboardingProgressRepository(
+        private val calls: MutableList<String>,
+    ) : OnboardingProgressRepository {
+        var progress: OnboardingProgress = OnboardingProgress()
+        var failure: Throwable? = null
+
+        override suspend fun getProgress(): OnboardingProgress {
+            calls += GET_PROGRESS
+            failure?.let { throw it }
+            return progress
+        }
+
+        override suspend fun markCompleted() {
+            calls += MARK_COMPLETED
+            progress = progress.copy(isCompleted = true, sessionId = CURRENT_SESSION_ID)
+        }
+
+        override suspend fun reset() {
+            progress = OnboardingProgress()
+        }
+
+        override suspend fun setCurrentStep(step: OnboardingStep): Unit = notExpected()
+
+        override suspend fun setCreatedRoomId(roomId: String): Unit = notExpected()
+
+        override suspend fun setInvitedRoomId(roomId: String): Unit = notExpected()
     }
 
     private companion object {
+        const val CURRENT_SESSION_ID = "session-current"
+        const val PREVIOUS_SESSION_ID = "session-previous"
+
+        const val RESUME = "resumeLegacySession"
         const val IS_REGISTERED = "isRegistered"
         const val GET_PROGRESS = "getProgress"
-        val WRITE_CALLS = setOf("setCurrentStep", "setCreatedRoomId", "setInvitedRoomId", "markCompleted", "reset")
-    }
-}
+        const val MARK_COMPLETED = "markCompleted"
 
-/**
- * [failure]의 타입이 계약이 선언한 `MinoDomainException.Network`·`Auth`가 아닌 평범한 [Throwable]인 것은 의도다 —
- * `:core:domain`은 `:core:error-handling`에 의존하지 않고([SaveProfileUseCaseTest]와 같은 이유),
- * [ResolveSplashEntryUseCase]에는 `catch`가 없어 실패 타입이 결과를 가르지 않는다. 여기서 고정하는 것은
- * "무엇을 던지든 삼키지 않는다"는 전파 경로다. 실패 타입이 실제로 동작을 가르는 자리는
- * `:core:data`의 `ProfileRegistrationRepositoryImplTest`와 `:feature:splash`의 ViewModel 테스트다.
- */
-private class FakeProfileRegistrationRepository(
-    private val calls: MutableList<String>,
-) : ProfileRegistrationRepository {
-    var registered: Boolean = false
-    var failure: Throwable? = null
+        val LOGIN = SplashEntry.Login(hasInvite = false)
+        val ONBOARDING = SplashEntry.Onboarding(fromInviteLink = false)
 
-    override suspend fun isRegistered(): Boolean {
-        calls += "isRegistered"
-        failure?.let { throw it }
-        return registered
-    }
-}
-
-/** 쓰기 함수도 기록한다 — 판정이 진행 상태를 건드리지 않는다는 것까지 이 기록 하나로 본다. */
-private class FakeOnboardingProgressRepository(
-    private val calls: MutableList<String>,
-) : OnboardingProgressRepository {
-    var progress: OnboardingProgress = OnboardingProgress()
-    var failure: Throwable? = null
-
-    override suspend fun getProgress(): OnboardingProgress {
-        calls += "getProgress"
-        failure?.let { throw it }
-        return progress
-    }
-
-    override suspend fun setCurrentStep(step: OnboardingStep) {
-        calls += "setCurrentStep"
-    }
-
-    override suspend fun setCreatedRoomId(roomId: String) {
-        calls += "setCreatedRoomId"
-    }
-
-    override suspend fun setInvitedRoomId(roomId: String) {
-        calls += "setInvitedRoomId"
-    }
-
-    override suspend fun markCompleted() {
-        calls += "markCompleted"
-    }
-
-    override suspend fun reset() {
-        calls += "reset"
-        progress = OnboardingProgress()
+        fun notExpected(): Nothing = throw AssertionError("진입 판정이 부르지 않는 함수다")
     }
 }
