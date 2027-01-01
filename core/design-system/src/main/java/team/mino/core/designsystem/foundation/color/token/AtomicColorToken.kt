@@ -182,4 +182,7 @@ internal object AtomicColorToken {
     val Pink30 = Color(0xFFA81690)
     val Pink20 = Color(0xFF730560)
     val Pink10 = Color(0xFF3D0133)
+
+    val Brown80 = Color(0xFFFFE6D2)
+    val Brown50 = Color(0xFFC37837)
 }

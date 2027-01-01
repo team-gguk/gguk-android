@@ -55,6 +55,8 @@
 
 저장 실패는 부수 효과가 아니라 `DomainErrorEmitter`로 낸다. 이때 `isSubmitting`과 `isProgressVisible`을 내리고 `dialog`를 닫으며 `values`는 건드리지 않는다(UX-003, EC-009, EC-014).
 
+도메인 예외가 아닌 오류가 나도 같은 셋을 먼저 풀고, 예외는 다시 던진다. 안내는 셸의 공통 안내가 맡는다([error_handling.md](../../../conventions/error_handling.md) §6).
+
 ## 3. 화면 구성
 
 ```text
@@ -66,7 +68,7 @@ RoomFormActivity
                 ├── MinoTopNavigation     제목, 뒤로가기 또는 [건너뛰기]
                 ├── 불러오는 중 / 불러오기 실패 / 폼 가운데 하나
                 │   └── 폼: RoomPreviewCard → MinoTextField → MinoTextArea → RoomColorPalette
-                ├── MinoActionArea        폼일 때만. 하단 고정, Modifier.snackbarAnchor()
+                ├── MinoActionArea        폼일 때만. 하단 고정
                 └── MinoConfirmDialog     dialog가 있을 때
 ```
 
@@ -87,7 +89,10 @@ internal fun RoomFormScreen(
 | 색 칩 | 4열 3행. 색이 `GRAY`이면 아무 칩도 선택하지 않는다 | FR-006, EC-029 |
 | 미리보기 | 판정과 상관없이 입력한 값을 그대로 보인다. 비면 안내 문구를 보인다. 색이 `GRAY`이면 회색 썸네일이다 | FR-008, FR-023, UX-007, EC-007 |
 | 버튼 | `enabled = isSubmitEnabled`. 편집에서 `isProgressVisible`이면 스피너 | FR-007, FR-009, UX-005, UX-010 |
+| 스낵바의 기준 | 버튼의 위 끝에서 12dp 위. `snackbarAnchor()`는 `MinoActionArea`가 아니라 위 끝이 버튼과 같은 빈 요소에 붙인다([common-modules.md](./common-modules.md) §2) | UX-011, Figma `6909:54985` |
+| 불러오기 실패 | 첫째 줄은 "불러오지 못했어요", 둘째 줄은 `Network`이면 "인터넷 연결을 확인해 주세요", 아니면 "잠시 후 다시 시도해 주세요". 아래에 [다시 시도] | FR-031, [R-049](../research.md) |
 | 확인창 | `Save`에서 `isProgressVisible`이면 [저장하기]에 스피너 | UX-008, UX-010 |
+| 키보드 | 키보드가 올라오면 입력 중인 칸을 라벨부터 아래 문구까지 키보드 위로 스크롤한다. 오류 문구가 나타나거나 칸의 높이가 바뀌어도 같다. 하단 버튼은 키보드를 따라 올라오지 않고 가려진 채 둔다 | UX-002, UX-012 |
 | 처리 중 | `isSubmitting`이면 화면 전체를 덮는 투명한 층이 누르기를 받아 버리고, 입력칸의 포커스를 푼다 | UX-010 |
 
 `RoomFormRoute`는 폼을 처음 그릴 때 `values.description`으로 `TextFieldState`를 만들고, 바뀔 때마다 지연 없이 `DescriptionChanged`를 보낸다([R-042](../research.md)). `BackHandler`는 언제나 켜 두고 `BackClicked`만 보낸다.

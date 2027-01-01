@@ -49,8 +49,9 @@ fun Modifier.snackbarAnchor(): Modifier
 ```
 
 - 화면은 `LocalSnackbarHostState.current.showSnackbar(visuals)`로 띄운다. 액션과 닫기 버튼은 없다.
-- `MinoScaffold`는 이 타입이면 설명 줄과 아이콘을 그리고 화면에 뜬 뒤 3초에 닫는다. 화면은 시간을 재지 않는다. `Error`는 `MinoIcons.CircleExclamationFill`이다. 다른 `SnackbarVisuals`는 지금처럼 그린다.
-- `snackbarAnchor()`는 하단에 고정된 영역에 붙인다. 붙은 영역이 있으면 셸이 그 위 12dp에 스낵바를 놓고, 없으면 지금의 위치에 놓는다. 영역이 사라지면 원래 위치로 돌아간다. 한 화면에 하나만 붙인다.
+- `MinoScaffold`는 이 타입이면 설명 줄과 아이콘을 그리고 화면에 뜬 뒤 3초에 닫는다. 화면은 시간을 재지 않는다. `Error`는 `MinoIcons.CircleExclamation`이다. 다른 `SnackbarVisuals`는 지금처럼 그린다.
+- `snackbarAnchor()`는 하단에 고정된 요소에 붙인다. 붙은 요소가 있으면 셸이 그 위 끝에서 12dp 위에 스낵바를 놓고, 없으면 지금의 위치에 놓는다. 요소가 사라지면 원래 위치로 돌아간다. 한 화면에 하나만 붙인다.
+- 12dp는 버튼의 위 끝에서 잰다. `MinoActionArea`에 바로 붙이면 버튼 위의 여백만큼 더 떨어지므로, 위 끝이 버튼과 같은 빈 요소를 액션 영역에 겹쳐 두고 거기에 붙인다. 버튼 위의 여백은 20dp이고, `sticky = true`이면 그 위에 페이드 20dp가 더 있어 40dp다.
 - 근거: UX-006, UX-011, spec 4장 「스낵바는 3초」, Figma `6909:54985`, [R-048](../research.md)
 
 ## 3. `graphemeLength()` (`:core:common:kotlin`, `util/`)

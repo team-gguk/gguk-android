@@ -4,7 +4,7 @@ import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldBuffer
 import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.semantics.maxTextLength
-import team.mino.core.designsystem.util.text.graphemeLength
+import team.mino.core.common.kotlin.util.graphemeLength
 
 /**
  * [maxLength] grapheme을 넘기는 입력을 되돌린다.

@@ -3,7 +3,6 @@ package team.mino.feature.roomform.entry.vm
 import androidx.lifecycle.SavedStateHandle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -19,17 +18,15 @@ import org.junit.Before
 import org.junit.Test
 import team.mino.core.common.ui.component.login.SocialProvider
 import team.mino.core.domain.model.LoginAccountKind
-import team.mino.core.domain.model.SessionEndReason
 import team.mino.core.domain.model.SessionState
 import team.mino.core.domain.model.SessionType
-import team.mino.core.domain.model.SocialCredential
-import team.mino.core.domain.repository.SessionRepository
 import team.mino.core.navigation.activity.launcher.EXTRA_ROOM_FORM_ONBOARDING
 import team.mino.core.navigation.activity.launcher.EXTRA_ROOM_FORM_ROOM_ID
 import team.mino.feature.roomform.entry.model.LoginNotice
+import team.mino.feature.roomform.fake.FakeSessionRepository
 import team.mino.feature.roomform.form.vm.RoomFormOutcome
 
-/** 폼보다 먼저 로그인을 묻는 판정(login spec FR-014, research.md R-004). */
+/** 폼보다 먼저 로그인을 묻는 판정(room-form-ui.md §1). */
 @OptIn(ExperimentalCoroutinesApi::class)
 class RoomFormEntryViewModelTest {
     @Before
@@ -120,35 +117,67 @@ class RoomFormEntryViewModelTest {
             assertTrue(collectSideEffects(restored).isEmpty())
         }
 
+    @Test
+    fun `쓸 수 있는 세션이 없어도 로그인을 연다`() =
+        runTest {
+            listOf(SessionState.None, SessionState.LegacyPending).forEach { sessionState ->
+                val viewModel = createViewModel(sessionState)
+
+                assertFalse(viewModel.state.value.isFormVisible)
+                assertEquals(listOf(RoomFormEntrySideEffect.OpenLogin), collectSideEffects(viewModel))
+            }
+        }
+
+    @Test
+    fun `온보딩의 회원은 폼이 열린다`() =
+        runTest {
+            val viewModel =
+                createViewModel(SessionType.MEMBER, SavedStateHandle(mapOf(EXTRA_ROOM_FORM_ONBOARDING to true)))
+
+            assertTrue(viewModel.state.value.isFormVisible)
+            assertTrue(collectSideEffects(viewModel).isEmpty())
+        }
+
+    @Test
+    fun `이미 쓰던 계정으로 로그인해도 폼이 열린다`() =
+        runTest {
+            val viewModel = createViewModel(SessionType.GUEST)
+            val notice = LoginNotice(SocialProvider.Google, LoginAccountKind.EXISTING)
+
+            viewModel.processIntent(RoomFormEntryIntent.LoginOpened)
+            viewModel.processIntent(RoomFormEntryIntent.LoggedIn(notice))
+
+            assertEquals(RoomFormEntryUiState(isFormVisible = true, loginNotice = notice), viewModel.state.value)
+        }
+
+    @Test
+    fun `폼을 연 뒤 다시 만들어지면 세션과 상관없이 폼이 열린다`() =
+        runTest {
+            val handle = SavedStateHandle()
+            createViewModel(SessionType.GUEST, handle).apply {
+                processIntent(RoomFormEntryIntent.LoginOpened)
+                processIntent(RoomFormEntryIntent.LoggedIn(notice = null))
+            }
+
+            val restored = createViewModel(SessionType.GUEST, handle)
+
+            assertTrue(restored.state.value.isFormVisible)
+            assertTrue(collectSideEffects(restored).isEmpty())
+        }
+
     private fun createViewModel(
         sessionType: SessionType,
         handle: SavedStateHandle = SavedStateHandle(),
-    ) = RoomFormEntryViewModel(handle, FakeSessionRepository(sessionType))
+    ) = createViewModel(SessionState.Active(type = sessionType, id = "session-1"), handle)
+
+    private fun createViewModel(
+        sessionState: SessionState,
+        handle: SavedStateHandle = SavedStateHandle(),
+    ) = RoomFormEntryViewModel(handle, FakeSessionRepository(sessionState))
 
     private fun TestScope.collectSideEffects(viewModel: RoomFormEntryViewModel): List<RoomFormEntrySideEffect> {
         val collected = mutableListOf<RoomFormEntrySideEffect>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.sideEffect.toList(collected) }
         return collected
-    }
-
-    /** 진입 판정은 세션을 읽기만 한다. 나머지를 부르면 실패한다. */
-    private class FakeSessionRepository(
-        private val type: SessionType,
-    ) : SessionRepository {
-        override suspend fun currentState(): SessionState = SessionState.Active(type = type, id = "session-1")
-
-        override fun observeState(): Flow<SessionState> = error("unused")
-
-        override suspend fun startGuestSession(): Unit = error("unused")
-
-        override suspend fun resumeLegacySession(): Unit = error("unused")
-
-        override suspend fun login(credential: SocialCredential): Unit = error("unused")
-
-        override suspend fun logout(): Unit = error("unused")
-
-        override suspend fun withdraw(): Unit = error("unused")
-
-        override suspend fun consumeEndReason(): SessionEndReason? = error("unused")
     }
 }

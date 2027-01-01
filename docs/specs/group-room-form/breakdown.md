@@ -1,10 +1,10 @@
 ---
-version: 2.1.0
+version: 2.2.0
 status: created
 based_on:
-  blueprint: { version: 2.1.0 }
+  blueprint: { version: 2.2.0 }
 created: 2026-11-22
-updated: 2026-12-31
+updated: 2027-01-01
 ---
 # 작업 목록: 공동방 생성 및 편집 폼 (Group Room Form)
 
@@ -69,11 +69,11 @@ mock 구간에 세운 뒤 실서버로 전환하고([R-024](research.md#r-024-�
 - [x] T020 [P] `MinoTopNavigation`에 우측 텍스트 액션 축을 더한다 — 이미 존재하는 컴포넌트(좌측 뒤로가기 + 중앙 타이틀)이며 [contracts/design-system-additions.md](./contracts/design-system-additions.md) §2의 축 중 우측 슬롯만 비어 있다. 기존 `title`·`modifier`·`onBackClick`을 그대로 두고 우측 액션도 `on<대상>Click` 관례로 더하며, `colors` 파라미터를 열지 않고 `MinoTopNavigationDefaults`를 직접 읽는다. 우측도 `null`이면 그리지 않는다. 프리뷰에 액션 케이스를, 필요한 토큰은 `token/TopNavigationTokens.kt`에 더한다. 노드는 `2314-95336`·`2542-125957` `core/design-system/src/main/java/team/mino/core/designsystem/component/topnavigation/`
 - [x] T021 [P] `MinoRoomColor` 12항목 enum을 만든다. 회색·표시 이름·서버 식별자·그리드 배치를 넣지 않는다([방 색상 팔레트 ADR](../../adr/2026-08-14-room-color-palette-in-design-system.md)) `core/design-system/src/main/java/team/mino/core/designsystem/component/roomcolorchip/MinoRoomColor.kt`
 - [x] T022 `MinoRoomColorChip.kt`·`MinoRoomColorChipDefaults.kt`·`RoomColorChipPreview.kt`·`token/RoomColorChipTokens.kt`를 만든다 — 칩 한 칸(70×70)만 안다. 채움·테두리는 `AtomicColorToken`의 `<색>60`·`<색>40`을 참조하되 brown 2색만 실측 raw, 선택 상태는 `Modifier.rippleSingleSelectable`로 노출한다. `core/design-system/src/main/java/team/mino/core/designsystem/component/roomcolorchip/`
-- [ ] T085 [P] [until:T086] `graphemeLength()`의 테스트를 쓴다. 예는 [common-modules.md](./contracts/common-modules.md) §3 `core/common/kotlin/src/test/kotlin/team/mino/core/common/kotlin/util/GraphemeLengthTest.kt`
-- [ ] T086 `graphemeLength()`를 만든다([common-modules.md](./contracts/common-modules.md) §3, [R-043](research.md)) `core/common/kotlin/src/main/kotlin/team/mino/core/common/kotlin/util/GraphemeLength.kt`
-- [ ] T087 디자인 시스템이 옮긴 `graphemeLength()`를 쓰게 한다. `:core:common:kotlin` 의존을 더하고 자기 것은 지운다([design-system-additions.md](./contracts/design-system-additions.md) §1) `core/design-system/build.gradle.kts` `core/design-system/src/main/java/team/mino/core/designsystem/util/text/GraphemeLength.kt` `core/design-system/src/main/java/team/mino/core/designsystem/component/textinput/MaxGraphemeLengthTransformation.kt` `core/design-system/src/main/java/team/mino/core/designsystem/component/textinput/MinoTextArea.kt`
-- [ ] T088 `MinoTextArea`에 `enforceMaxLength`를 더하고 상한을 넘긴 프리뷰를 둔다([design-system-additions.md](./contracts/design-system-additions.md) §1) `core/design-system/src/main/java/team/mino/core/designsystem/component/textinput/MinoTextArea.kt` `core/design-system/src/main/java/team/mino/core/designsystem/component/textinput/TextAreaPreview.kt`
-- [ ] T089 글자 수 ADR에 함수의 자리와 구현, 선택이 된 차단을 반영하고, 모듈 그래프에 `:core:design-system` → `:core:common:kotlin`을 더한다. ADR을 고칠지 새로 쓸지는 [adr/README.md](../../adr/README.md)를 따른다 `docs/adr/` `docs/architecture/modularization.md`
+- [x] T085 [P] [until:T086] `graphemeLength()`의 테스트를 쓴다. 예는 [common-modules.md](./contracts/common-modules.md) §3 `core/common/kotlin/src/test/kotlin/team/mino/core/common/kotlin/util/GraphemeLengthTest.kt`
+- [x] T086 `graphemeLength()`를 만든다([common-modules.md](./contracts/common-modules.md) §3, [R-043](research.md)) `core/common/kotlin/src/main/kotlin/team/mino/core/common/kotlin/util/GraphemeLength.kt`
+- [x] T087 디자인 시스템이 옮긴 `graphemeLength()`를 쓰게 한다. `:core:common:kotlin` 의존을 더하고 자기 것은 지운다([design-system-additions.md](./contracts/design-system-additions.md) §1) `core/design-system/build.gradle.kts` `core/design-system/src/main/java/team/mino/core/designsystem/util/text/GraphemeLength.kt` `core/design-system/src/main/java/team/mino/core/designsystem/component/textinput/MaxGraphemeLengthTransformation.kt` `core/design-system/src/main/java/team/mino/core/designsystem/component/textinput/MinoTextArea.kt`
+- [x] T088 `MinoTextArea`에 `enforceMaxLength`를 더하고 상한을 넘긴 프리뷰를 둔다([design-system-additions.md](./contracts/design-system-additions.md) §1) `core/design-system/src/main/java/team/mino/core/designsystem/component/textinput/MinoTextArea.kt` `core/design-system/src/main/java/team/mino/core/designsystem/component/textinput/TextAreaPreview.kt`
+- [x] T089 글자 수 ADR에 함수의 자리와 구현, 선택이 된 차단을 반영하고, 모듈 그래프에 `:core:design-system` → `:core:common:kotlin`을 더한다. ADR을 고칠지 새로 쓸지는 [adr/README.md](../../adr/README.md)를 따른다 `docs/adr/` `docs/architecture/modularization.md`
 - [x] T090 `MinoButton`과 `ActionAreaAction`에 `loading`을 더하고 프리뷰를 둔다([design-system-additions.md](./contracts/design-system-additions.md) §1) `core/design-system/src/main/java/team/mino/core/designsystem/component/button/MinoButton.kt` `core/design-system/src/main/java/team/mino/core/designsystem/component/button/ButtonPreview.kt` `core/design-system/src/main/java/team/mino/core/designsystem/component/actionarea/MinoActionArea.kt` `core/design-system/src/main/java/team/mino/core/designsystem/component/actionarea/ActionAreaPreview.kt`
 
 ### 공용 UI (`:core:common:ui`) — US3·US5의 확인창, US3·US4의 실패 안내, US6의 로그인 안내
@@ -87,21 +87,21 @@ mock 구간에 세운 뒤 실서버로 전환하고([R-024](research.md#r-024-�
 - [x] T006 [P] `RoomColor` enum(12색 + `GRAY`)을 만든다. 선언 순서는 Figma 칩 그리드 순서, `companion object`에 `selectable`([data-model.md](./data-model.md) §1) `core/domain/src/main/kotlin/team/mino/core/domain/model/RoomColor.kt`
 - [x] T007 [P] `Room` 모델(`id`·`name`·`description`·`color`·`ownerId`)을 만든다. `type`·`inviteCode`·`createdAt`은 두지 않는다([data-model.md](./data-model.md) §1) `core/domain/src/main/kotlin/team/mino/core/domain/model/Room.kt`
 - [x] T010 `RoomRepository`(`getRoom`·`createRoom`·`updateRoom` 세 `suspend` 함수)를 만든다. `Result`·`Flow`를 반환하지 않고 실패는 throw다([contracts/room-repository.md](./contracts/room-repository.md) §1) `core/domain/src/main/kotlin/team/mino/core/domain/repository/RoomRepository.kt`
-- [ ] T094 [P] `RoomColor.DEFAULT`를 더하고 "미선택은 회색"이라는 설명을 고친다([data-model.md](./data-model.md) §1) `core/domain/src/main/kotlin/team/mino/core/domain/model/RoomColor.kt` `core/domain/src/main/kotlin/team/mino/core/domain/model/Room.kt`
-- [ ] T095 [P] [until:T096] `ValidateRoomNameUseCaseTest`를 새 판정 표로 고친다([room-repository.md](./contracts/room-repository.md) §2) `core/domain/src/test/kotlin/team/mino/core/domain/usecase/ValidateRoomNameUseCaseTest.kt`
-- [ ] T096 이름의 판정에 길이를 더하고 결과를 `Valid`·`Blank`·`Invalid`로 바꾼다([room-repository.md](./contracts/room-repository.md) §2, [R-038](research.md)) `core/domain/src/main/kotlin/team/mino/core/domain/model/RoomNameValidation.kt` `core/domain/src/main/kotlin/team/mino/core/domain/usecase/ValidateRoomNameUseCase.kt`
-- [ ] T097 [P] [until:T098] `ValidateRoomDescriptionUseCaseTest`를 쓴다([room-repository.md](./contracts/room-repository.md) §3) `core/domain/src/test/kotlin/team/mino/core/domain/usecase/ValidateRoomDescriptionUseCaseTest.kt`
-- [ ] T098 `RoomDescriptionValidation`과 `ValidateRoomDescriptionUseCase`를 만든다([room-repository.md](./contracts/room-repository.md) §3) `core/domain/src/main/kotlin/team/mino/core/domain/model/RoomDescriptionValidation.kt` `core/domain/src/main/kotlin/team/mino/core/domain/usecase/ValidateRoomDescriptionUseCase.kt`
-- [ ] T099 `RoomDraft.color`를 nullable이 아니게 바꾸고 `CreateRoomUseCase`와 그 테스트를 지운다. 지운 UseCase를 가리키는 KDoc과 색이 없는 초안을 쓰던 매퍼 테스트를 맞춘다([R-039](research.md)) `core/domain/src/main/kotlin/team/mino/core/domain/model/RoomDraft.kt` `core/domain/src/main/kotlin/team/mino/core/domain/usecase/CreateRoomUseCase.kt` `core/domain/src/main/kotlin/team/mino/core/domain/repository/RoomRepository.kt` `core/domain/src/test/kotlin/team/mino/core/domain/usecase/CreateRoomUseCaseTest.kt` `core/domain/src/test/kotlin/team/mino/core/domain/fake/FakeRoomRepository.kt` `core/data/src/test/java/team/mino/core/data/repository/mapper/RoomMapperTest.kt`
-- [ ] T100 방 색상 팔레트 ADR의 "고르지 않으면 회색"이 없어진 결정을 ADR에 반영한다([R-039](research.md)) `docs/adr/`
+- [x] T094 [P] `RoomColor.DEFAULT`를 더하고 "미선택은 회색"이라는 설명을 고친다([data-model.md](./data-model.md) §1) `core/domain/src/main/kotlin/team/mino/core/domain/model/RoomColor.kt` `core/domain/src/main/kotlin/team/mino/core/domain/model/Room.kt`
+- [x] T095 [P] [until:T096] `ValidateRoomNameUseCaseTest`를 새 판정 표로 고친다([room-repository.md](./contracts/room-repository.md) §2) `core/domain/src/test/kotlin/team/mino/core/domain/usecase/ValidateRoomNameUseCaseTest.kt`
+- [x] T096 이름의 판정에 길이를 더하고 결과를 `Valid`·`Blank`·`Invalid`로 바꾼다([room-repository.md](./contracts/room-repository.md) §2, [R-038](research.md)) `core/domain/src/main/kotlin/team/mino/core/domain/model/RoomNameValidation.kt` `core/domain/src/main/kotlin/team/mino/core/domain/usecase/ValidateRoomNameUseCase.kt`
+- [x] T097 [P] [until:T098] `ValidateRoomDescriptionUseCaseTest`를 쓴다([room-repository.md](./contracts/room-repository.md) §3) `core/domain/src/test/kotlin/team/mino/core/domain/usecase/ValidateRoomDescriptionUseCaseTest.kt`
+- [x] T098 `RoomDescriptionValidation`과 `ValidateRoomDescriptionUseCase`를 만든다([room-repository.md](./contracts/room-repository.md) §3) `core/domain/src/main/kotlin/team/mino/core/domain/model/RoomDescriptionValidation.kt` `core/domain/src/main/kotlin/team/mino/core/domain/usecase/ValidateRoomDescriptionUseCase.kt`
+- [x] T099 `RoomDraft.color`를 nullable이 아니게 바꾸고 `CreateRoomUseCase`와 그 테스트를 지운다. 지운 UseCase를 가리키는 KDoc과 색이 없는 초안을 쓰던 매퍼 테스트를 맞춘다([R-039](research.md)) `core/domain/src/main/kotlin/team/mino/core/domain/model/RoomDraft.kt` `core/domain/src/main/kotlin/team/mino/core/domain/usecase/CreateRoomUseCase.kt` `core/domain/src/main/kotlin/team/mino/core/domain/repository/RoomRepository.kt` `core/domain/src/test/kotlin/team/mino/core/domain/usecase/CreateRoomUseCaseTest.kt` `core/domain/src/test/kotlin/team/mino/core/domain/fake/FakeRoomRepository.kt` `core/data/src/test/java/team/mino/core/data/repository/mapper/RoomMapperTest.kt`
+- [x] T100 방 색상 팔레트 ADR의 "고르지 않으면 회색"이 없어진 결정을 ADR에 반영한다([R-039](research.md)) `docs/adr/`
 
 ### feature 골격 (`:feature:roomform`) — 모든 스토리
 
 - [x] T023 [P] 방 썸네일 13종을 WebP로 export한다 — 원본은 디자인 시스템 라이브러리 파일 `hkSOCt4kOfyaVWdxybTicF`의 컴포넌트셋 `16765-22588`(`Room Thumbnail_Empty`), variant 12색 + `my room`(= 회색). 절차는 [figma-design-fidelity.md](../../conventions/figma-design-fidelity.md) §1.3, 포맷·밀도는 [component-asset-placement.md](../../conventions/component-asset-placement.md) §1.1. 이후 에셋은 `:core:common:ui`로 승격됐다(커밋 `2e4c5a2`). 다시 export하지 않는다([R-034](research.md#r-034-방-썸네일-13종과-폴백-컴포넌트가-corecommonui로-올라갔다)) `feature/roomform/src/main/res/drawable-mdpi/` `feature/roomform/src/main/res/drawable-xhdpi/` `feature/roomform/src/main/res/drawable-xxhdpi/`
 - [x] T024 `@Serializable internal data class RoomForm(roomId: String?, isOnboarding: Boolean) : Route`를 만든다 `feature/roomform/src/main/java/team/mino/feature/roomform/RoomFormDestinations.kt`
 - [x] T028 `RoomFormLauncherImpl`과 `RoomFormNavigationModule`을 만든다 — `createIntent`가 `RoomFormActivity`만 지목하고, `@Binds`는 `ActivityRetainedComponent` + `@ActivityRetainedScoped`([contracts/room-form-launcher.md](./contracts/room-form-launcher.md) §4) `feature/roomform/src/main/java/team/mino/feature/roomform/di/RoomFormLauncherImpl.kt` `feature/roomform/src/main/java/team/mino/feature/roomform/di/RoomFormNavigationModule.kt`
-- [ ] T101 폼을 새로 쓰기 시작한다. 이전 폼의 화면, ViewModel, 확인창, 테스트를 지우고 [data-model.md](./data-model.md) §3의 상태 타입과 [room-form-ui.md](./contracts/room-form-ui.md) §2의 이벤트를 만든다. ViewModel은 라우트에서 모드와 처음 값을 정하는 데까지, Route와 Screen은 제목과 빈 본문을 그리는 데까지 만들어 모듈이 컴파일되게 한다. 문구는 [spec.md](./spec.md)의 UX 규칙과 [room-form-ui.md](./contracts/room-form-ui.md) §4로 새로 채우고 로그인 안내 문구는 둔다 `feature/roomform/src/main/java/team/mino/feature/roomform/form/` `feature/roomform/src/main/java/team/mino/feature/roomform/RoomFormNavHost.kt` `feature/roomform/src/test/java/team/mino/feature/roomform/form/` `feature/roomform/src/main/res/values/strings.xml`
-- [ ] T102 Activity, 셸, 그래프를 새로 쓴다. `RoomFormOutcome`을 결과로 옮기는 곳은 Activity 하나이고, `MoveToBackground`를 `moveTaskToBack(true)`로 잇는다. 로그인 판정은 지금의 것을 이어 두고 US6에서 바꾼다([room-form-launcher.md](./contracts/room-form-launcher.md) §2, [room-form-ui.md](./contracts/room-form-ui.md) §3) `feature/roomform/src/main/java/team/mino/feature/roomform/RoomFormActivity.kt` `feature/roomform/src/main/java/team/mino/feature/roomform/RoomFormShell.kt` `feature/roomform/src/main/java/team/mino/feature/roomform/RoomFormNavHost.kt` `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormRoute.kt`
+- [x] T101 폼을 새로 쓰기 시작한다. 이전 폼의 화면, ViewModel, 확인창, 테스트를 지우고 [data-model.md](./data-model.md) §3의 상태 타입과 [room-form-ui.md](./contracts/room-form-ui.md) §2의 이벤트를 만든다. ViewModel은 라우트에서 모드와 처음 값을 정하는 데까지, Route와 Screen은 제목과 빈 본문을 그리는 데까지 만들어 모듈이 컴파일되게 한다. 문구는 [spec.md](./spec.md)의 UX 규칙과 [room-form-ui.md](./contracts/room-form-ui.md) §4로 새로 채우고 로그인 안내 문구는 둔다 `feature/roomform/src/main/java/team/mino/feature/roomform/form/` `feature/roomform/src/main/java/team/mino/feature/roomform/RoomFormNavHost.kt` `feature/roomform/src/test/java/team/mino/feature/roomform/form/` `feature/roomform/src/main/res/values/strings.xml`
+- [x] T102 Activity, 셸, 그래프를 새로 쓴다. `RoomFormOutcome`을 결과로 옮기는 곳은 Activity 하나이고, `MoveToBackground`를 `moveTaskToBack(true)`로 잇는다. 로그인 판정은 지금의 것을 이어 두고 US6에서 바꾼다([room-form-launcher.md](./contracts/room-form-launcher.md) §2, [room-form-ui.md](./contracts/room-form-ui.md) §3) `feature/roomform/src/main/java/team/mino/feature/roomform/RoomFormActivity.kt` `feature/roomform/src/main/java/team/mino/feature/roomform/RoomFormShell.kt` `feature/roomform/src/main/java/team/mino/feature/roomform/RoomFormNavHost.kt` `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormRoute.kt`
 
 ---
 
@@ -112,14 +112,14 @@ mock 구간에 세운 뒤 실서버로 전환하고([R-024](research.md#r-024-�
 **독립 검증**: [quickstart.md](./quickstart.md) S-1과 `RoomFormViewModelTest`의 입력 케이스.
 
 - [x] T038 [P] [US1] `RoomColor` ↔ `MinoRoomColor` ↔ 썸네일 drawable 매핑을 만든다. 도메인 값과 UI 에셋을 잇는 자리는 feature다([방 색상 팔레트 ADR](../../adr/2026-08-14-room-color-palette-in-design-system.md) §결과). `GRAY`는 `my room` 에셋에 대응한다(FR-023·TS-029) `feature/roomform/src/main/java/team/mino/feature/roomform/form/model/RoomColorUiModel.kt`
-- [ ] T103 [P] [US1] 저장소의 Fake를 새로 쓴다. 조회, 생성, 편집의 성공과 실패, 끝나는 시점을 테스트가 정한다 `feature/roomform/src/test/java/team/mino/feature/roomform/fake/FakeRoomRepository.kt`
-- [ ] T104 [US1] [until:T105] ViewModel의 입력 테스트를 쓴다. 처음 상태와 빨강, 버튼의 활성, 자르지 않는 입력, 색의 교체를 본다(TS-001~TS-003, TS-005~TS-007, TS-037, TS-044) `feature/roomform/src/test/java/team/mino/feature/roomform/form/vm/RoomFormViewModelTest.kt`
-- [ ] T105 [US1] ViewModel이 입력 세 가지를 처리하고 이름을 판정하게 한다([room-form-ui.md](./contracts/room-form-ui.md) §2) `feature/roomform/src/main/java/team/mino/feature/roomform/form/vm/RoomFormViewModel.kt`
-- [ ] T106 [P] [US1] 미리보기 카드를 새로 쓴다. 입력한 값을 그대로 보이고 비면 안내 문구를 보인다([room-form-ui.md](./contracts/room-form-ui.md) §3) [공동방 만들기](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-460961) [입력 완료](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-461207) `feature/roomform/src/main/java/team/mino/feature/roomform/form/component/RoomPreviewCard.kt`
-- [ ] T107 [P] [US1] 색 칩 묶음을 새로 쓴다. 회색이면 아무 칩도 선택하지 않는다([room-form-ui.md](./contracts/room-form-ui.md) §3) [공동방 만들기](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-460961) `feature/roomform/src/main/java/team/mino/feature/roomform/form/component/RoomColorPalette.kt`
-- [ ] T108 [US1] 폼의 본문과 하단 버튼을 만든다. 입력 영역만 스크롤하고 버튼 영역에 `snackbarAnchor()`를 붙인다([room-form-ui.md](./contracts/room-form-ui.md) §3) [공동방 만들기](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-460961) [입력 완료](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-461207) `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormScreen.kt`
-- [ ] T109 [US1] Route가 설명의 `TextFieldState`를 갖고 바뀔 때마다 ViewModel에 보내게 한다([room-form-ui.md](./contracts/room-form-ui.md) §3, [R-042](research.md)) `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormRoute.kt`
-- [ ] T110 [US1] 처음 상태와 입력을 마친 상태의 프리뷰를 둔다 [공동방 만들기](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-460961) [입력 완료](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-461207) `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormScreenPreview.kt`
+- [x] T103 [P] [US1] 저장소의 Fake를 새로 쓴다. 조회, 생성, 편집의 성공과 실패, 끝나는 시점을 테스트가 정한다 `feature/roomform/src/test/java/team/mino/feature/roomform/fake/FakeRoomRepository.kt`
+- [x] T104 [US1] [until:T105] ViewModel의 입력 테스트를 쓴다. 처음 상태와 빨강, 버튼의 활성, 자르지 않는 입력, 색의 교체를 본다(TS-001~TS-003, TS-005~TS-007, TS-037, TS-044) `feature/roomform/src/test/java/team/mino/feature/roomform/form/vm/RoomFormViewModelTest.kt`
+- [x] T105 [US1] ViewModel이 입력 세 가지를 처리하고 이름을 판정하게 한다([room-form-ui.md](./contracts/room-form-ui.md) §2) `feature/roomform/src/main/java/team/mino/feature/roomform/form/vm/RoomFormViewModel.kt`
+- [x] T106 [P] [US1] 미리보기 카드를 새로 쓴다. 입력한 값을 그대로 보이고 비면 안내 문구를 보인다([room-form-ui.md](./contracts/room-form-ui.md) §3) [공동방 만들기](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-460961) [입력 완료](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-461207) `feature/roomform/src/main/java/team/mino/feature/roomform/form/component/RoomPreviewCard.kt`
+- [x] T107 [P] [US1] 색 칩 묶음을 새로 쓴다. 회색이면 아무 칩도 선택하지 않는다([room-form-ui.md](./contracts/room-form-ui.md) §3) [공동방 만들기](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-460961) `feature/roomform/src/main/java/team/mino/feature/roomform/form/component/RoomColorPalette.kt`
+- [x] T108 [US1] 폼의 본문과 하단 버튼을 만든다. 입력 영역만 스크롤하고 버튼 영역에 `snackbarAnchor()`를 붙인다([room-form-ui.md](./contracts/room-form-ui.md) §3) [공동방 만들기](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-460961) [입력 완료](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-461207) `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormScreen.kt`
+- [x] T109 [US1] Route가 설명의 `TextFieldState`를 갖고 바뀔 때마다 ViewModel에 보내게 한다([room-form-ui.md](./contracts/room-form-ui.md) §3, [R-042](research.md)) `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormRoute.kt`
+- [x] T110 [US1] 처음 상태와 입력을 마친 상태의 프리뷰를 둔다 [공동방 만들기](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-460961) [입력 완료](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-461207) `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormScreenPreview.kt`
 
 ---
 
@@ -129,9 +129,10 @@ mock 구간에 세운 뒤 실서버로 전환하고([R-024](research.md#r-024-�
 
 **독립 검증**: [quickstart.md](./quickstart.md) S-2와 `RoomFormViewModelTest`의 오류 케이스.
 
-- [ ] T111 [US2] [until:T112] 오류 테스트를 더한다. 이름이 오류이면 다른 입력을 채워도 버튼이 꺼져 있고, 설명은 31자에서 꺼지고 30자에서 켜진다(TS-004, TS-008~TS-010, TS-048, EC-001) `feature/roomform/src/test/java/team/mino/feature/roomform/form/vm/RoomFormViewModelTest.kt`
-- [ ] T112 [US2] ViewModel이 설명을 판정하고 버튼의 활성에 반영하게 한다([data-model.md](./data-model.md) §3) `feature/roomform/src/main/java/team/mino/feature/roomform/form/vm/RoomFormViewModel.kt`
-- [ ] T113 [US2] 두 칸의 오류 상태와 문구를 그리고 프리뷰를 둔다([room-form-ui.md](./contracts/room-form-ui.md) §3) `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormScreen.kt` `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormScreenPreview.kt`
+- [x] T111 [US2] [until:T112] 오류 테스트를 더한다. 이름이 오류이면 다른 입력을 채워도 버튼이 꺼져 있고, 설명은 31자에서 꺼지고 30자에서 켜진다(TS-004, TS-008~TS-010, TS-048, EC-001) `feature/roomform/src/test/java/team/mino/feature/roomform/form/vm/RoomFormViewModelTest.kt`
+- [x] T112 [US2] ViewModel이 설명을 판정하고 버튼의 활성에 반영하게 한다([data-model.md](./data-model.md) §3) `feature/roomform/src/main/java/team/mino/feature/roomform/form/vm/RoomFormViewModel.kt`
+- [x] T113 [US2] 두 칸의 오류 상태와 문구를 그리고 프리뷰를 둔다([room-form-ui.md](./contracts/room-form-ui.md) §3) `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormScreen.kt` `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormScreenPreview.kt`
+- [x] T133 [US2] 키보드가 올라오면 입력 중인 칸과 그 아래 문구가 키보드 위로 보이게 스크롤한다([room-form-ui.md](./contracts/room-form-ui.md) §3) `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormScreen.kt` `feature/roomform/src/main/java/team/mino/feature/roomform/RoomFormShell.kt` `feature/roomform/src/main/AndroidManifest.xml`
 
 ---
 
@@ -141,10 +142,12 @@ mock 구간에 세운 뒤 실서버로 전환하고([R-024](research.md#r-024-�
 
 **독립 검증**: [quickstart.md](./quickstart.md) S-3과 `RoomFormViewModelTest`의 만들기 케이스. 도착지와 완료 안내는 연 화면의 몫이다([room-form-launcher.md](./contracts/room-form-launcher.md) §3).
 
-- [ ] T114 [US3] [until:T115] 만들기 테스트를 더한다. 확인 전에는 요청하지 않음, 앞뒤 공백을 뺀 이름, 연타에도 요청 하나, 1초 전후의 진행 표시, 처리 중의 뒤로가기와 취소 무시, 실패하면 확인창을 닫고 입력을 남김을 본다(TS-012, TS-030, TS-031, TS-047, TS-049, EC-008, EC-009) `feature/roomform/src/test/java/team/mino/feature/roomform/form/vm/RoomFormViewModelTest.kt`
-- [ ] T115 [US3] ViewModel이 저장 확인창을 띄우고 닫으며 방을 만들게 한다([room-form-ui.md](./contracts/room-form-ui.md) §2, [R-041](research.md)). 실패 처리는 [error_handling.md](../../conventions/error_handling.md)를 따른다 `feature/roomform/src/main/java/team/mino/feature/roomform/form/vm/RoomFormViewModel.kt`
-- [ ] T116 [US3] 저장 확인창과 진행 표시, 처리 중에 누르기를 막는 층을 그리고 프리뷰를 둔다([room-form-ui.md](./contracts/room-form-ui.md) §3) [저장 확인창](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-462674) `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormScreen.kt` `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormScreenPreview.kt`
-- [ ] T117 [US3] Route가 실패를 받아 맥락에 맞는 스낵바를 띄우게 한다. 편집의 문구도 함께 고른다([room-form-ui.md](./contracts/room-form-ui.md) §4, [R-049](research.md)) `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormRoute.kt`
+- [x] T114 [US3] [until:T115] 만들기 테스트를 더한다. 확인 전에는 요청하지 않음, 앞뒤 공백을 뺀 이름, 연타에도 요청 하나, 1초 전후의 진행 표시, 처리 중의 뒤로가기와 취소 무시, 실패하면 확인창을 닫고 입력을 남김을 본다(TS-012, TS-030, TS-031, TS-047, TS-049, EC-008, EC-009) `feature/roomform/src/test/java/team/mino/feature/roomform/form/vm/RoomFormViewModelTest.kt`
+- [x] T115 [US3] ViewModel이 저장 확인창을 띄우고 닫으며 방을 만들게 한다([room-form-ui.md](./contracts/room-form-ui.md) §2, [R-041](research.md)). 실패 처리는 [error_handling.md](../../conventions/error_handling.md)를 따른다 `feature/roomform/src/main/java/team/mino/feature/roomform/form/vm/RoomFormViewModel.kt`
+- [x] T116 [US3] 저장 확인창과 진행 표시, 처리 중에 누르기를 막는 층을 그리고 프리뷰를 둔다([room-form-ui.md](./contracts/room-form-ui.md) §3) [저장 확인창](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-462674) `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormScreen.kt` `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormScreenPreview.kt`
+- [x] T117 [US3] Route가 실패를 받아 맥락에 맞는 스낵바를 띄우게 한다. 편집의 문구도 함께 고른다([room-form-ui.md](./contracts/room-form-ui.md) §4, [R-049](research.md)) `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormRoute.kt`
+- [x] T134 [US3] [until:T135] 도메인 예외가 아닌 오류의 테스트를 더한다. 만들기와 편집에서 처리 중 상태와 확인창이 풀리고, 입력이 남고, 예외가 공통 오류 통로로 가는 것을 본다([room-form-ui.md](./contracts/room-form-ui.md) §2) `feature/roomform/src/test/java/team/mino/feature/roomform/form/vm/RoomFormViewModelTest.kt` `feature/roomform/src/test/java/team/mino/feature/roomform/fake/FakeRoomRepository.kt`
+- [x] T135 [US3] 도메인 예외가 아닌 오류가 나면 ViewModel이 처리 중 상태와 확인창을 풀고 예외를 다시 던지게 한다([error_handling.md](../../conventions/error_handling.md) §6) `feature/roomform/src/main/java/team/mino/feature/roomform/form/vm/RoomFormViewModel.kt`
 
 ---
 
@@ -154,10 +157,10 @@ mock 구간에 세운 뒤 실서버로 전환하고([R-024](research.md#r-024-�
 
 **독립 검증**: [quickstart.md](./quickstart.md) S-4와 `RoomFormViewModelTest`의 편집 케이스. 친구 초대에서 여는 길은 onboarding-flow가 만든 뒤에 기기로 볼 수 있다.
 
-- [ ] T118 [US4] [until:T120] 편집 테스트를 더한다. 불러온 값, 실패와 다시 시도, 바뀐 것이 없을 때의 버튼(방 상세와 온보딩), 요청 없이 끝나는 온보딩 재편집, 실패 뒤의 입력, 1자 이름과 회색 방을 본다(TS-018~TS-020, TS-050~TS-052, TS-060, EC-011, EC-014, EC-028, EC-029) `feature/roomform/src/test/java/team/mino/feature/roomform/form/vm/RoomFormViewModelTest.kt`
-- [ ] T119 [US4] ViewModel이 편집할 방을 불러와 처음 값을 채우고, 실패하면 다시 시도할 수 있게 한다(FR-013, FR-031) `feature/roomform/src/main/java/team/mino/feature/roomform/form/vm/RoomFormViewModel.kt`
-- [ ] T120 [US4] ViewModel이 편집을 저장하게 한다. 온보딩의 재편집에서 바뀐 것이 없으면 요청하지 않는다([room-form-ui.md](./contracts/room-form-ui.md) §2, [R-046](research.md)) `feature/roomform/src/main/java/team/mino/feature/roomform/form/vm/RoomFormViewModel.kt`
-- [ ] T121 [US4] 불러오는 중, 불러오기 실패, 편집의 제목과 버튼, 버튼의 진행 표시를 그리고 프리뷰를 둔다([room-form-ui.md](./contracts/room-form-ui.md) §3) [방 편집](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-463945) [수정 중](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-464807) [수정 실패](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-54985) `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormScreen.kt` `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormScreenPreview.kt`
+- [x] T118 [US4] [until:T120] 편집 테스트를 더한다. 불러온 값, 실패와 다시 시도, 바뀐 것이 없을 때의 버튼(방 상세와 온보딩), 요청 없이 끝나는 온보딩 재편집, 실패 뒤의 입력, 1자 이름과 회색 방을 본다(TS-018~TS-020, TS-050~TS-052, TS-060, EC-011, EC-014, EC-028, EC-029) `feature/roomform/src/test/java/team/mino/feature/roomform/form/vm/RoomFormViewModelTest.kt`
+- [x] T119 [US4] ViewModel이 편집할 방을 불러와 처음 값을 채우고, 실패하면 다시 시도할 수 있게 한다(FR-013, FR-031) `feature/roomform/src/main/java/team/mino/feature/roomform/form/vm/RoomFormViewModel.kt`
+- [x] T120 [US4] ViewModel이 편집을 저장하게 한다. 온보딩의 재편집에서 바뀐 것이 없으면 요청하지 않는다([room-form-ui.md](./contracts/room-form-ui.md) §2, [R-046](research.md)) `feature/roomform/src/main/java/team/mino/feature/roomform/form/vm/RoomFormViewModel.kt`
+- [x] T121 [US4] 불러오는 중, 불러오기 실패, 편집의 제목과 버튼, 버튼의 진행 표시를 그리고 프리뷰를 둔다([room-form-ui.md](./contracts/room-form-ui.md) §3) [방 편집](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-463945) [수정 중](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-464807) [수정 실패](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-54985) `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormScreen.kt` `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormScreenPreview.kt`
 
 ---
 
@@ -167,10 +170,10 @@ mock 구간에 세운 뒤 실서버로 전환하고([R-024](research.md#r-024-�
 
 **독립 검증**: [quickstart.md](./quickstart.md) S-5와 S-6의 1~4번, `RoomFormViewModelTest`의 나가기 케이스.
 
-- [ ] T122 [US5] [until:T123] 나가기 테스트를 더한다. 뒤로가기의 판정 순서, 색만 바꾼 경우와 되돌린 경우, 온보딩의 백그라운드 전환, 건너뛰기를 본다(TS-024~TS-026, TS-028, TS-034, TS-035, TS-039~TS-043, TS-053, EC-017, EC-020~EC-024) `feature/roomform/src/test/java/team/mino/feature/roomform/form/vm/RoomFormViewModelTest.kt`
-- [ ] T123 [US5] ViewModel이 뒤로가기, 취소 확인창, 나가기, 건너뛰기를 처리하게 한다([room-form-ui.md](./contracts/room-form-ui.md) §2, [R-047](research.md)) `feature/roomform/src/main/java/team/mino/feature/roomform/form/vm/RoomFormViewModel.kt`
-- [ ] T124 [US5] Route의 `BackHandler`가 언제나 `BackClicked`를 보내게 한다(EC-015) `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormRoute.kt`
-- [ ] T125 [US5] 온보딩의 상단과 취소 확인창 두 가지를 그리고 프리뷰를 둔다([room-form-ui.md](./contracts/room-form-ui.md) §3) `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormScreen.kt` `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormScreenPreview.kt`
+- [x] T122 [US5] [until:T123] 나가기 테스트를 더한다. 뒤로가기의 판정 순서, 색만 바꾼 경우와 되돌린 경우, 온보딩의 백그라운드 전환, 건너뛰기를 본다(TS-024~TS-026, TS-028, TS-034, TS-035, TS-039~TS-043, TS-053, EC-017, EC-020~EC-024) `feature/roomform/src/test/java/team/mino/feature/roomform/form/vm/RoomFormViewModelTest.kt`
+- [x] T123 [US5] ViewModel이 뒤로가기, 취소 확인창, 나가기, 건너뛰기를 처리하게 한다([room-form-ui.md](./contracts/room-form-ui.md) §2, [R-047](research.md)) `feature/roomform/src/main/java/team/mino/feature/roomform/form/vm/RoomFormViewModel.kt`
+- [x] T124 [US5] Route의 `BackHandler`가 언제나 `BackClicked`를 보내게 한다(EC-015) `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormRoute.kt`
+- [x] T125 [US5] 온보딩의 상단과 취소 확인창 두 가지를 그리고 프리뷰를 둔다([room-form-ui.md](./contracts/room-form-ui.md) §3) `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormScreen.kt` `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormScreenPreview.kt`
 
 ---
 
@@ -180,9 +183,9 @@ mock 구간에 세운 뒤 실서버로 전환하고([R-024](research.md#r-024-�
 
 **독립 검증**: [quickstart.md](./quickstart.md) S-7과 `RoomFormEntryViewModelTest`.
 
-- [ ] T126 [US6] [until:T127] 진입 판정의 테스트와 세션 Fake를 새로 쓴다. [room-form-ui.md](./contracts/room-form-ui.md) §1의 표와 되살아났을 때 시트를 다시 열지 않는 것을 본다(TS-055, TS-056, TS-058, TS-059, EC-030) `feature/roomform/src/test/java/team/mino/feature/roomform/entry/` `feature/roomform/src/test/java/team/mino/feature/roomform/fake/FakeSessionRepository.kt`
-- [ ] T127 [US6] 진입 판정을 새로 쓰고 Activity가 로그인 시트와 결과를 잇게 한다([room-form-ui.md](./contracts/room-form-ui.md) §1, [R-045](research.md)) `feature/roomform/src/main/java/team/mino/feature/roomform/entry/` `feature/roomform/src/main/java/team/mino/feature/roomform/RoomFormActivity.kt`
-- [ ] T128 [US6] 셸이 로그인 안내를 버튼 위에 한 번 띄우게 하고 프리뷰를 둔다([room-form-ui.md](./contracts/room-form-ui.md) §4) [로그인 뒤 폼 - 처음 쓰는 계정](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6904-8941) [로그인 뒤 폼 - 이미 쓰던 계정](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6904-9428) `feature/roomform/src/main/java/team/mino/feature/roomform/RoomFormShell.kt` `feature/roomform/src/main/java/team/mino/feature/roomform/RoomFormNavHost.kt` `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormRoute.kt` `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormScreenPreview.kt`
+- [x] T126 [US6] [until:T127] 진입 판정의 테스트와 세션 Fake를 새로 쓴다. [room-form-ui.md](./contracts/room-form-ui.md) §1의 표와 되살아났을 때 시트를 다시 열지 않는 것을 본다(TS-055, TS-056, TS-058, TS-059, EC-030) `feature/roomform/src/test/java/team/mino/feature/roomform/entry/` `feature/roomform/src/test/java/team/mino/feature/roomform/fake/FakeSessionRepository.kt`
+- [x] T127 [US6] 진입 판정을 새로 쓰고 Activity가 로그인 시트와 결과를 잇게 한다([room-form-ui.md](./contracts/room-form-ui.md) §1, [R-045](research.md)) `feature/roomform/src/main/java/team/mino/feature/roomform/entry/` `feature/roomform/src/main/java/team/mino/feature/roomform/RoomFormActivity.kt`
+- [x] T128 [US6] 셸이 로그인 안내를 버튼 위에 한 번 띄우게 하고 프리뷰를 둔다([room-form-ui.md](./contracts/room-form-ui.md) §4) [로그인 뒤 폼 - 처음 쓰는 계정](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6904-8941) [로그인 뒤 폼 - 이미 쓰던 계정](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6904-9428) `feature/roomform/src/main/java/team/mino/feature/roomform/RoomFormShell.kt` `feature/roomform/src/main/java/team/mino/feature/roomform/RoomFormNavHost.kt` `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormRoute.kt` `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormScreenPreview.kt`
 
 ---
 
@@ -193,9 +196,9 @@ mock 구간에 세운 뒤 실서버로 전환하고([R-024](research.md#r-024-�
 - [x] T078 살아남는 파일 5곳의 KDoc이 가리키는 삭제된 계약 문서(`contracts/room-api-mock.md`와 그 시드)를 [contracts/room-api.md](./contracts/room-api.md) §3·§4로 바꾼다 — T073이 끝나면 그 문서가 없어 링크로 소유자를 지목한다는 규칙이 끊긴다([헌법 원칙 I](../../constitution.md)). `RoomDataSourceModule`의 KDoc은 mock 전제라 문장째 바꾼다. `RoomRepositoryImpl`의 "과도기" 문단은 T083이 지운다(T083 → T078) `core/data/src/main/java/team/mino/core/data/datasource/RoomRemoteDataSource.kt` `core/data/src/main/java/team/mino/core/data/repository/RoomRepositoryImpl.kt` `core/data/src/main/java/team/mino/core/data/repository/mapper/RoomMapper.kt` `core/data/src/main/java/team/mino/core/data/datasource/di/RoomDataSourceModule.kt` `feature/roomform/src/test/java/team/mino/feature/roomform/form/vm/RoomFormViewModelTest.kt`
 - [x] T067 [P] ADR 승격을 제안한다 — R-006(디자인 시스템 컴포넌트 판정) · R-022(DS 컴포넌트의 글자 수 단위)([blueprint.md](./blueprint.md) §헌법 준수 확인). R-002(mock 데이터 레이어 전략)는 전제("서버가 없다")가 사라져 후보에서 내려갔고([R-024](research.md#r-024-실서버가-붙었다--mock-데이터-레이어를-걷어낸다)), 봉투(R-025)는 승격 대상이 아니라 기존 ADR 준수다 `docs/adr/`
 - [x] T084 [quickstart.md](./quickstart.md) §3의 S-10(합병 회귀)을 확인한다 — T081~T083이 합친 경로를 무는 것은 이 폼이 아니라 `:feature:sharereceiver`의 방 선택 시트다. 시트를 열어 ① 방 목록이 그대로 그려지는지 ② 개인방이 최상단인지 ③ S-1로 만든 새 방이 목록에 나타나는지를 본다. 세션 배선 전이면 셋 다 401로 막히므로, 그때는 기존 `RoomApiServiceTest` 케이스가 무수정으로 통과하는지로 대신한다([R-032](research.md#r-032-방-리소스의-두-datasource를-하나로-합친다)) `docs/specs/group-room-form/quickstart.md`
-- [ ] T129 쓰지 않게 된 문구와 KDoc을 정리하고 경계를 확인한다. 다른 feature 의존이 없고 `setResult`는 한 곳이며 자체 스낵바 오버레이가 없다 `feature/roomform/`
-- [ ] T130 [quickstart.md](./quickstart.md) §2의 명령을 모두 통과시킨다 `docs/specs/group-room-form/quickstart.md`
-- [ ] T131 spec의 Figma 노드와 구현을 대조한다. 절차와 제출 형식은 [figma-design-fidelity.md](../../conventions/figma-design-fidelity.md)를 따른다 `feature/roomform/` `core/common/ui/` `core/design-system/`
+- [x] T129 쓰지 않게 된 문구와 KDoc을 정리하고 경계를 확인한다. 다른 feature 의존이 없고 `setResult`는 한 곳이며 자체 스낵바 오버레이가 없다 `feature/roomform/`
+- [x] T130 [quickstart.md](./quickstart.md) §2의 명령을 모두 통과시킨다 `docs/specs/group-room-form/quickstart.md`
+- [x] T131 spec의 Figma 노드와 구현을 대조한다. 절차와 제출 형식은 [figma-design-fidelity.md](../../conventions/figma-design-fidelity.md)를 따른다 `feature/roomform/` `core/common/ui/` `core/design-system/`
 - [ ] T132 [quickstart.md](./quickstart.md) §3의 S-1~S-8을 기기로 확인한다. onboarding-flow와 home-deck-exploration의 개정을 기다리는 항목은 미검증으로 보고한다 `docs/specs/group-room-form/quickstart.md`
 
 ---
@@ -360,6 +363,7 @@ mock 구간에 세운 뒤 실서버로 전환하고([R-024](research.md#r-024-�
 - ADR을 고치는 T089, T093, T100은 바로 앞의 코드 변경과 같은 변경에 담는다.
 - US1이 폼의 화면을 만들고 나머지가 그 위에 얹힌다. US2는 US1에, US3은 US1에, US4는 US3의 저장 처리에, US5는 US3의 확인창에 기댄다. US6은 기반만 있으면 시작할 수 있으나 안내를 확인하려면 US1이 있어야 한다.
 - US1~US5는 `RoomFormViewModel.kt`, `RoomFormScreen.kt`, `RoomFormViewModelTest.kt`를 차례로 넓히므로 나란히 진행하지 않는다.
+- T133~T135는 US2와 US3을 구현한 뒤에 더했다. US5가 시스템 뒤로가기까지 막으므로(T124) T135를 그 전에 끝낸다. T133과 T128은 `RoomFormShell.kt`를 함께 고치므로 나란히 진행하지 않는다.
 - 친구 초대에서 폼을 다시 여는 길(FR-029)과 홈의 보는 방 전환(FR-011)은 onboarding-flow와 home-deck-exploration이 만든다. 이 목록의 작업은 그것을 기다리지 않고 끝낼 수 있고, 기기 확인만 남는다. 온보딩은 반대로 이 목록의 뒤로가기(FR-022)와 재편집(FR-029)이 `develop`에 들어간 뒤에 구현한다.
 
 ---

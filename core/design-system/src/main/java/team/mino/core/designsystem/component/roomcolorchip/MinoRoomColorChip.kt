@@ -10,6 +10,7 @@ import androidx.compose.ui.semantics.Role
 import team.mino.core.designsystem.component.roomcolorchip.token.RoomColorChipTokens
 import team.mino.core.designsystem.foundation.icons.MinoIcons
 import team.mino.core.designsystem.foundation.icons.icons.CheckThick
+import team.mino.core.designsystem.foundation.shadow.token.value
 import team.mino.core.designsystem.util.modifier.selectable.rippleSingleSelectable
 import team.mino.core.designsystem.util.modifier.shadow.dropShadow
 import team.mino.core.designsystem.util.modifier.surface.surface
@@ -45,7 +46,7 @@ fun MinoRoomColorChip(
     Box(
         modifier = modifier
             .size(RoomColorChipTokens.Size)
-            .dropShadow(shape = shape, shadow = RoomColorChipTokens.ContainerShadow)
+            .dropShadow(shape = shape, shadow = RoomColorChipTokens.ContainerShadow.value)
             .surface(
                 shape = shape,
                 containerColor = containerColor,

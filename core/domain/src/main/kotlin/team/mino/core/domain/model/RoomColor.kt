@@ -8,8 +8,8 @@ package team.mino.core.domain.model
  *
  * 선언 순서는 색 선택 칩 그리드의 배치 순서를 그대로 따른다. 그리드는 이 순서로 순회한다.
  *
- * [GRAY]는 "값 없음"이 아니라 **색을 고르지 않은 방이 갖게 되는 색**이다. 사용자가 직접 고를 수 없으므로
- * [selectable]에서 빠진다. 미선택 상태는 `RoomDraft.color`의 `null`이 표현한다.
+ * [GRAY]는 "값 없음"이 아니라 예전에 만든 방과 개인방이 가진 색이다. 사용자가 고를 수 없으므로
+ * [selectable]에서 빠지지만, 이 색의 방을 편집해 저장하면 그대로 남는다.
  */
 enum class RoomColor {
     RED,
@@ -30,5 +30,8 @@ enum class RoomColor {
     companion object {
         /** 사용자가 고를 수 있는 색. 칩 그리드가 순회할 목록의 단일 출처다. */
         val selectable: List<RoomColor> = entries - GRAY
+
+        /** 새 공동방의 처음 색. */
+        val DEFAULT: RoomColor = RED
     }
 }

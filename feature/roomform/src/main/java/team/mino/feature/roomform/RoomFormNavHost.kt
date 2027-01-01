@@ -6,22 +6,16 @@ import androidx.navigation.NavHostController
 import team.mino.core.navigation.screen.MinoNavHost
 import team.mino.core.navigation.screen.Route
 import team.mino.core.navigation.screen.screen
-import team.mino.feature.roomform.entry.model.LoginNotice
 import team.mino.feature.roomform.form.screen.RoomFormRoute
 import team.mino.feature.roomform.form.vm.RoomFormOutcome
 
-/**
- * `:feature:roomform`의 화면 그래프. 현재 목적지는 폼 한 장뿐이지만,
- * 진입 인자 복원(`toRoute<RoomForm>`)과 화면 조회 로깅이 NavHost에 딸려 오므로 그래프를 둔다.
- *
- * [RoomForm]의 인자는 모두 primitive라 `typeMap`이 필요 없다.
- */
+/** 화면은 폼 하나지만, 진입 인자의 복원과 화면 조회 기록이 NavHost에 딸려 오므로 그래프를 둔다. */
 @Composable
 internal fun RoomFormNavHost(
     navController: NavHostController,
     startDestination: Route,
-    loginNotice: LoginNotice?,
     onFinish: (RoomFormOutcome) -> Unit,
+    onMoveToBackground: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     MinoNavHost(
@@ -31,8 +25,8 @@ internal fun RoomFormNavHost(
     ) {
         screen<RoomForm> {
             RoomFormRoute(
-                loginNotice = loginNotice,
                 onFinish = onFinish,
+                onMoveToBackground = onMoveToBackground,
             )
         }
     }
