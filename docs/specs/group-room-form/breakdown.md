@@ -112,14 +112,14 @@ mock 구간에 세운 뒤 실서버로 전환하고([R-024](research.md#r-024-�
 **독립 검증**: [quickstart.md](./quickstart.md) S-1과 `RoomFormViewModelTest`의 입력 케이스.
 
 - [x] T038 [P] [US1] `RoomColor` ↔ `MinoRoomColor` ↔ 썸네일 drawable 매핑을 만든다. 도메인 값과 UI 에셋을 잇는 자리는 feature다([방 색상 팔레트 ADR](../../adr/2026-08-14-room-color-palette-in-design-system.md) §결과). `GRAY`는 `my room` 에셋에 대응한다(FR-023·TS-029) `feature/roomform/src/main/java/team/mino/feature/roomform/form/model/RoomColorUiModel.kt`
-- [ ] T103 [P] [US1] 저장소의 Fake를 새로 쓴다. 조회, 생성, 편집의 성공과 실패, 끝나는 시점을 테스트가 정한다 `feature/roomform/src/test/java/team/mino/feature/roomform/fake/FakeRoomRepository.kt`
-- [ ] T104 [US1] [until:T105] ViewModel의 입력 테스트를 쓴다. 처음 상태와 빨강, 버튼의 활성, 자르지 않는 입력, 색의 교체를 본다(TS-001~TS-003, TS-005~TS-007, TS-037, TS-044) `feature/roomform/src/test/java/team/mino/feature/roomform/form/vm/RoomFormViewModelTest.kt`
-- [ ] T105 [US1] ViewModel이 입력 세 가지를 처리하고 이름을 판정하게 한다([room-form-ui.md](./contracts/room-form-ui.md) §2) `feature/roomform/src/main/java/team/mino/feature/roomform/form/vm/RoomFormViewModel.kt`
-- [ ] T106 [P] [US1] 미리보기 카드를 새로 쓴다. 입력한 값을 그대로 보이고 비면 안내 문구를 보인다([room-form-ui.md](./contracts/room-form-ui.md) §3) [공동방 만들기](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-460961) [입력 완료](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-461207) `feature/roomform/src/main/java/team/mino/feature/roomform/form/component/RoomPreviewCard.kt`
-- [ ] T107 [P] [US1] 색 칩 묶음을 새로 쓴다. 회색이면 아무 칩도 선택하지 않는다([room-form-ui.md](./contracts/room-form-ui.md) §3) [공동방 만들기](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-460961) `feature/roomform/src/main/java/team/mino/feature/roomform/form/component/RoomColorPalette.kt`
-- [ ] T108 [US1] 폼의 본문과 하단 버튼을 만든다. 입력 영역만 스크롤하고 버튼 영역에 `snackbarAnchor()`를 붙인다([room-form-ui.md](./contracts/room-form-ui.md) §3) [공동방 만들기](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-460961) [입력 완료](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-461207) `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormScreen.kt`
-- [ ] T109 [US1] Route가 설명의 `TextFieldState`를 갖고 바뀔 때마다 ViewModel에 보내게 한다([room-form-ui.md](./contracts/room-form-ui.md) §3, [R-042](research.md)) `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormRoute.kt`
-- [ ] T110 [US1] 처음 상태와 입력을 마친 상태의 프리뷰를 둔다 [공동방 만들기](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-460961) [입력 완료](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-461207) `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormScreenPreview.kt`
+- [x] T103 [P] [US1] 저장소의 Fake를 새로 쓴다. 조회, 생성, 편집의 성공과 실패, 끝나는 시점을 테스트가 정한다 `feature/roomform/src/test/java/team/mino/feature/roomform/fake/FakeRoomRepository.kt`
+- [x] T104 [US1] [until:T105] ViewModel의 입력 테스트를 쓴다. 처음 상태와 빨강, 버튼의 활성, 자르지 않는 입력, 색의 교체를 본다(TS-001~TS-003, TS-005~TS-007, TS-037, TS-044) `feature/roomform/src/test/java/team/mino/feature/roomform/form/vm/RoomFormViewModelTest.kt`
+- [x] T105 [US1] ViewModel이 입력 세 가지를 처리하고 이름을 판정하게 한다([room-form-ui.md](./contracts/room-form-ui.md) §2) `feature/roomform/src/main/java/team/mino/feature/roomform/form/vm/RoomFormViewModel.kt`
+- [x] T106 [P] [US1] 미리보기 카드를 새로 쓴다. 입력한 값을 그대로 보이고 비면 안내 문구를 보인다([room-form-ui.md](./contracts/room-form-ui.md) §3) [공동방 만들기](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-460961) [입력 완료](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-461207) `feature/roomform/src/main/java/team/mino/feature/roomform/form/component/RoomPreviewCard.kt`
+- [x] T107 [P] [US1] 색 칩 묶음을 새로 쓴다. 회색이면 아무 칩도 선택하지 않는다([room-form-ui.md](./contracts/room-form-ui.md) §3) [공동방 만들기](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-460961) `feature/roomform/src/main/java/team/mino/feature/roomform/form/component/RoomColorPalette.kt`
+- [x] T108 [US1] 폼의 본문과 하단 버튼을 만든다. 입력 영역만 스크롤하고 버튼 영역에 `snackbarAnchor()`를 붙인다([room-form-ui.md](./contracts/room-form-ui.md) §3) [공동방 만들기](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-460961) [입력 완료](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-461207) `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormScreen.kt`
+- [x] T109 [US1] Route가 설명의 `TextFieldState`를 갖고 바뀔 때마다 ViewModel에 보내게 한다([room-form-ui.md](./contracts/room-form-ui.md) §3, [R-042](research.md)) `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormRoute.kt`
+- [x] T110 [US1] 처음 상태와 입력을 마친 상태의 프리뷰를 둔다 [공동방 만들기](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-460961) [입력 완료](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-461207) `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormScreenPreview.kt`
 
 ---
 
@@ -129,9 +129,9 @@ mock 구간에 세운 뒤 실서버로 전환하고([R-024](research.md#r-024-�
 
 **독립 검증**: [quickstart.md](./quickstart.md) S-2와 `RoomFormViewModelTest`의 오류 케이스.
 
-- [ ] T111 [US2] [until:T112] 오류 테스트를 더한다. 이름이 오류이면 다른 입력을 채워도 버튼이 꺼져 있고, 설명은 31자에서 꺼지고 30자에서 켜진다(TS-004, TS-008~TS-010, TS-048, EC-001) `feature/roomform/src/test/java/team/mino/feature/roomform/form/vm/RoomFormViewModelTest.kt`
-- [ ] T112 [US2] ViewModel이 설명을 판정하고 버튼의 활성에 반영하게 한다([data-model.md](./data-model.md) §3) `feature/roomform/src/main/java/team/mino/feature/roomform/form/vm/RoomFormViewModel.kt`
-- [ ] T113 [US2] 두 칸의 오류 상태와 문구를 그리고 프리뷰를 둔다([room-form-ui.md](./contracts/room-form-ui.md) §3) `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormScreen.kt` `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormScreenPreview.kt`
+- [x] T111 [US2] [until:T112] 오류 테스트를 더한다. 이름이 오류이면 다른 입력을 채워도 버튼이 꺼져 있고, 설명은 31자에서 꺼지고 30자에서 켜진다(TS-004, TS-008~TS-010, TS-048, EC-001) `feature/roomform/src/test/java/team/mino/feature/roomform/form/vm/RoomFormViewModelTest.kt`
+- [x] T112 [US2] ViewModel이 설명을 판정하고 버튼의 활성에 반영하게 한다([data-model.md](./data-model.md) §3) `feature/roomform/src/main/java/team/mino/feature/roomform/form/vm/RoomFormViewModel.kt`
+- [x] T113 [US2] 두 칸의 오류 상태와 문구를 그리고 프리뷰를 둔다([room-form-ui.md](./contracts/room-form-ui.md) §3) `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormScreen.kt` `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormScreenPreview.kt`
 
 ---
 
