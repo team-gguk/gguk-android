@@ -160,8 +160,10 @@ private const val CLOSE_ACTION_DESCRIPTION = "닫기"
 // Figma base lg 변수 대응 — 토큰 미존재
 private val ContentPadding = 20.dp
 
+// Figma lg 변수 대응 — 토큰 미존재
 private val IllustrationGroupVerticalPadding = 24.dp
 
+// Figma xxl 변수 대응 — 토큰 미존재
 private val IllustrationDescriptionSpacing = 32.dp
 
 // MinoActionArea의 위쪽 여백과 같은 값. 그 토큰이 디자인 시스템 안에 닫혀 있어 여기에 따로 둔다.
