@@ -20,6 +20,7 @@ import team.mino.core.domain.usecase.RegisterPushTokenUseCase
 import team.mino.core.domain.usecase.ResolveLocalSplashEntryUseCase
 import team.mino.core.domain.usecase.ResolveSplashEntryUseCase
 import team.mino.core.errorhandling.DomainErrorEmitter
+import team.mino.core.errorhandling.MinoDomainException
 import team.mino.core.errorhandling.domainErrorEmitter
 import team.mino.core.errorhandling.onDomainFailure
 import team.mino.core.errorhandling.runCatchingDomain
@@ -116,10 +117,20 @@ internal class SplashViewModel @Inject constructor(
      * 보고, 열 수 있으면 판정을 그만둔다. 열 수 없으면 스피너를 켜고 계속 기다린다.
      *
      * 시간 제한은 기다리는 쪽에만 건다. 판정 자체를 감싸면 임계에서 판정과 재시도까지 취소된다.
+     *
+     * 스피너를 켜기 전의 실패는 마지막 것만 기억했다가 켤 때 알린다. 그 전에 도착지가 정해지면 알리지 않는다(EC-008).
+     * 기억은 이 호출 안에만 두어 다음 진입으로 넘어가지 않게 한다.
      */
     private suspend fun awaitEntry(): SplashEntry =
         coroutineScope {
-            val resolution = async { resolveUntilSettled() }
+            var canAnnounce = false
+            var heldFailure: MinoDomainException? = null
+            val resolution =
+                async {
+                    resolveUntilSettled { failure ->
+                        if (canAnnounce) announceFailure(failure) else heldFailure = failure
+                    }
+                }
             withTimeoutOrNull(ANSWER_WAIT) { resolution.await() }?.let { return@coroutineScope it }
 
             val localEntry = readOrNull { resolveLocalSplashEntry() }
@@ -129,7 +140,11 @@ internal class SplashViewModel @Inject constructor(
                 return@coroutineScope localEntry
             }
 
-            if (!resolution.isCompleted) updateState { copy(isSpinnerVisible = true) }
+            if (!resolution.isCompleted) {
+                updateState { copy(isSpinnerVisible = true) }
+                canAnnounce = true
+                heldFailure?.let { announceFailure(it) }
+            }
             resolution.await()
         }
 
@@ -140,16 +155,16 @@ internal class SplashViewModel @Inject constructor(
      * 끝나므로, 그런 실패에도 반복이 끊기지 않는다(`docs/specs/splash-screen/research.md` R-013).
      * 시도는 이 코루틴의 자식이 아니므로 취소될 때 직접 접는다. 남겨 두면 늦은 답이 온보딩 기록을 바꾼다.
      *
-     * 실패한 리프는 문구가 아니라 그대로 방출하고, 사용자 문구는 Route가 고른다(에러 처리 규약 §5).
+     * @param onFailure 시도가 도메인 예외로 실패할 때마다 불린다. 알릴 시점은 부르는 쪽이 정한다.
      */
-    private suspend fun resolveUntilSettled(): SplashEntry {
+    private suspend fun resolveUntilSettled(onFailure: (MinoDomainException) -> Unit): SplashEntry {
         while (true) {
             var resolved: SplashEntry? = null
             val attempt =
                 launchSafely {
                     runCatchingDomain { resolveSplashEntry() }
                         .onSuccess { resolved = it }
-                        .onDomainFailure { if (claimNoticeSlot()) emitDomainError(it) }
+                        .onDomainFailure { onFailure(it) }
                 }
             try {
                 attempt.join()
@@ -201,12 +216,16 @@ internal class SplashViewModel @Inject constructor(
         pushTokenRegistration = null
     }
 
-    /** 안내를 지금 발행해도 되는지 묻고, 되면 다음 [NOTICE_INTERVAL]을 예약한다(UX-006). */
-    private fun claimNoticeSlot(): Boolean {
-        if (noticeCooldown?.isActive == true) return false
+    /**
+     * 실패를 알린다. 직전 안내로부터 [NOTICE_INTERVAL]이 지나지 않았으면 알리지 않는다(UX-006).
+     *
+     * 실패한 리프는 문구가 아니라 그대로 방출하고, 사용자 문구는 Route가 고른다(에러 처리 규약 §5).
+     */
+    private fun announceFailure(failure: MinoDomainException) {
+        if (noticeCooldown?.isActive == true) return
 
         noticeCooldown = launchSafely { delay(NOTICE_INTERVAL) }
-        return true
+        emitDomainError(failure)
     }
 
     private companion object {
