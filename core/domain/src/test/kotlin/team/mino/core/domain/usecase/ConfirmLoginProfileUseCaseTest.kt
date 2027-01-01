@@ -88,6 +88,20 @@ class ConfirmLoginProfileUseCaseTest {
         }
 
     @Test
+    fun `FR-022 FR-028 서버에 프로필이 있으면 이전 세션의 기록은 남지 않고 새 세션의 완료만 남는다`() =
+        runTest {
+            onboardingProgressRepository.progress = previousSessionProgress
+            onboardingProgressRepository.activeSessionId = "session-2"
+            profileRepository.remote = profile
+
+            assertTrue(confirmLoginProfile())
+            assertEquals(
+                OnboardingProgress(isCompleted = true, sessionId = "session-2"),
+                onboardingProgressRepository.progress,
+            )
+        }
+
+    @Test
     fun `FR-022 FR-028 프로필을 확인하지 못하면 온보딩 기록을 그대로 둔다`() =
         runTest {
             val failure = IOException("프로필 확인 실패")
