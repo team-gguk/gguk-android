@@ -20,7 +20,7 @@ onboardingLauncher.launch(
 
 - 어느 때 참을 싣는지는 [splash-entry-decision.md](../../splash-screen/contracts/splash-entry-decision.md) §1이 정한다.
 - `OnboardingActivity`가 처음 만들어졌을 때만 읽는다. 시스템이 되살렸으면 거짓으로 다룬다. 앱을 다시 켠 경우의 규칙(FR-036)을 따르기 위해서다([R-043](../research.md)).
-- 그 밖의 진입 인자는 없다. 시작할 단계는 온보딩 기록이, 초대는 `PendingInvitationRepository`가 정한다. `EXTRA_ONBOARDING_INVITE_CODE`를 지운다. 스플래시가 이 값을 싣지 않게 된 뒤에 지울 수 있다([R-029](../research.md)).
+- 그 밖의 진입 인자는 없다. 시작할 단계는 온보딩 기록이, 초대는 `PendingInvitationRepository`가 정한다. 근거는 [R-029](../research.md)다.
 - 결과를 돌려주지 않는다. `OnboardingActivity`는 `exported = false`다.
 - 세션이 `Active`일 때만 연다(spec §4).
 

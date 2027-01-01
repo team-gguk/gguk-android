@@ -49,9 +49,6 @@ const val EXTRA_MAIN_START_TAB = "main_start_tab"
  */
 const val EXTRA_MAIN_UNAVAILABLE_INVITE_CODE = "main_unavailable_invite_code"
 
-/** 온보딩의 프로필 저장이 끝나는 시점에 이 코드로 자동 참여해야 할 때. */
-const val EXTRA_ONBOARDING_INVITE_CODE = "onboarding_invite_code"
-
 /** 온보딩을 멈춘 회원이 초대 링크로 들어왔는지(`Boolean`, 기본 `false`). */
 const val EXTRA_ONBOARDING_FROM_INVITE_LINK = "onboarding_from_invite_link"
 
