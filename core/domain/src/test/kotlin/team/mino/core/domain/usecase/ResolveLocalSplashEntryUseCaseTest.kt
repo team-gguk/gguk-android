@@ -14,16 +14,19 @@ import team.mino.core.domain.model.SessionType
 import team.mino.core.domain.model.SocialCredential
 import team.mino.core.domain.model.SplashEntry
 import team.mino.core.domain.repository.OnboardingProgressRepository
+import team.mino.core.domain.repository.PendingInvitationRepository
 import team.mino.core.domain.repository.SessionRepository
 
 /** 조건은 `docs/specs/splash-screen/contracts/splash-entry-decision.md` §4가 소유한다. */
 class ResolveLocalSplashEntryUseCaseTest {
     private val sessionRepository = FakeSessionRepository()
     private val onboardingProgressRepository = FakeOnboardingProgressRepository()
+    private val pendingInvitationRepository = FakePendingInvitationRepository()
     private val resolveLocalSplashEntry =
         ResolveLocalSplashEntryUseCase(
             sessionRepository = sessionRepository,
             onboardingProgressRepository = onboardingProgressRepository,
+            pendingInvitationRepository = pendingInvitationRepository,
         )
 
     @Test
@@ -34,7 +37,7 @@ class ResolveLocalSplashEntryUseCaseTest {
                 progress = completedBy(CURRENT_SESSION_ID),
             )
 
-            assertEquals(SplashEntry.Main, resolveLocalSplashEntry())
+            assertEquals(SplashEntry.Main, resolveLocalSplashEntry(isInviteLinkEntry = false))
         }
 
     @Test
@@ -45,7 +48,7 @@ class ResolveLocalSplashEntryUseCaseTest {
                 progress = completedBy(CURRENT_SESSION_ID),
             )
 
-            assertEquals(SplashEntry.Main, resolveLocalSplashEntry())
+            assertEquals(SplashEntry.Main, resolveLocalSplashEntry(isInviteLinkEntry = false))
         }
 
     @Test
@@ -53,7 +56,7 @@ class ResolveLocalSplashEntryUseCaseTest {
         runTest {
             arrange(progress = completedBy("session-previous"))
 
-            assertNull(resolveLocalSplashEntry())
+            assertNull(resolveLocalSplashEntry(isInviteLinkEntry = false))
         }
 
     @Test
@@ -61,7 +64,7 @@ class ResolveLocalSplashEntryUseCaseTest {
         runTest {
             arrange(progress = completedBy(null))
 
-            assertNull(resolveLocalSplashEntry())
+            assertNull(resolveLocalSplashEntry(isInviteLinkEntry = false))
         }
 
     @Test
@@ -76,7 +79,7 @@ class ResolveLocalSplashEntryUseCaseTest {
                     ),
             )
 
-            assertNull(resolveLocalSplashEntry())
+            assertNull(resolveLocalSplashEntry(isInviteLinkEntry = false))
         }
 
     @Test
@@ -85,7 +88,7 @@ class ResolveLocalSplashEntryUseCaseTest {
             for (sessionId in listOf(CURRENT_SESSION_ID, null)) {
                 arrange(state = SessionState.None, progress = completedBy(sessionId))
 
-                assertNull("sessionId=$sessionId", resolveLocalSplashEntry())
+                assertNull("sessionId=$sessionId", resolveLocalSplashEntry(isInviteLinkEntry = false))
             }
         }
 
@@ -95,16 +98,52 @@ class ResolveLocalSplashEntryUseCaseTest {
             for (sessionId in listOf(CURRENT_SESSION_ID, null)) {
                 arrange(state = SessionState.LegacyPending, progress = completedBy(sessionId))
 
-                assertNull("sessionId=$sessionId", resolveLocalSplashEntry())
+                assertNull("sessionId=$sessionId", resolveLocalSplashEntry(isInviteLinkEntry = false))
             }
+        }
+
+    @Test
+    fun `FR-016 FR-018 초대 링크로 들어왔으면 온보딩을 마친 회원과 비회원 모두 null이다`() =
+        runTest {
+            SessionType.entries.forEach { type ->
+                arrange(
+                    state = SessionState.Active(type = type, id = CURRENT_SESSION_ID),
+                    progress = completedBy(CURRENT_SESSION_ID),
+                    inviteCode = INVITE_CODE,
+                )
+
+                assertNull("$type", resolveLocalSplashEntry(isInviteLinkEntry = true))
+            }
+        }
+
+    @Test
+    fun `TS-030 온보딩을 마친 회원이라도 기억한 초대가 있으면 null이다`() =
+        runTest {
+            arrange(progress = completedBy(CURRENT_SESSION_ID), inviteCode = INVITE_CODE)
+
+            assertNull(resolveLocalSplashEntry(isInviteLinkEntry = false))
+        }
+
+    @Test
+    fun `EC-013 온보딩을 마친 비회원은 기억한 초대가 있어도 초대를 지우지 않고 Main이다`() =
+        runTest {
+            arrange(
+                state = SessionState.Active(type = SessionType.GUEST, id = CURRENT_SESSION_ID),
+                progress = completedBy(CURRENT_SESSION_ID),
+                inviteCode = INVITE_CODE,
+            )
+
+            assertEquals(SplashEntry.Main, resolveLocalSplashEntry(isInviteLinkEntry = false))
         }
 
     private fun arrange(
         state: SessionState = SessionState.Active(type = SessionType.MEMBER, id = CURRENT_SESSION_ID),
         progress: OnboardingProgress,
+        inviteCode: String? = null,
     ) {
         sessionRepository.state = state
         onboardingProgressRepository.progress = progress
+        pendingInvitationRepository.code = inviteCode
     }
 
     private fun completedBy(sessionId: String?) =
@@ -152,8 +191,22 @@ class ResolveLocalSplashEntryUseCaseTest {
         override suspend fun reset(): Unit = notExpected()
     }
 
+    /** 초대를 지우는 것은 호출자의 일이다. 판정이 초대를 바꾸면 테스트가 실패한다. */
+    private class FakePendingInvitationRepository : PendingInvitationRepository {
+        var code: String? = null
+
+        override suspend fun getInviteCode(): String? = code
+
+        override suspend fun remember(inviteCode: String): Unit = notExpected()
+
+        override suspend fun forget(inviteCode: String): Unit = notExpected()
+
+        override suspend fun clear(): Unit = notExpected()
+    }
+
     private companion object {
         const val CURRENT_SESSION_ID = "session-current"
+        const val INVITE_CODE = "invite-code"
 
         fun notExpected(): Nothing = throw AssertionError("로컬 판정은 값을 읽기만 해야 한다")
     }

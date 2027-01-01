@@ -3,15 +3,11 @@ package team.mino.core.designsystem.component.roomcolorchip.token
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.shadow.Shadow
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import team.mino.core.designsystem.component.roomcolorchip.MinoRoomColor
 import team.mino.core.designsystem.foundation.color.token.AtomicColorToken
 import team.mino.core.designsystem.foundation.color.token.ColorAccessKeyToken
-import team.mino.core.designsystem.foundation.shadow.MinoShadow
-import team.mino.core.designsystem.foundation.shadow.token.AtomicShadowToken
+import team.mino.core.designsystem.foundation.shadow.token.ShadowAccessKeyToken
 
 /**
  * Room Color Chip 컴포넌트 슬롯 → 디자인 토큰 키 매핑.
@@ -31,26 +27,8 @@ internal object RoomColorChipTokens {
     val SelectedContentColor = ColorAccessKeyToken.StaticWhite
 
     /** 선택 여부와 무관하게 같은 그림자가 깔린다. */
-    val ContainerShadow = MinoShadow(
-        layers = listOf(
-            shadowLayer(offsetY = 4.667.dp, blurRadius = 7.dp, spread = (-2.333).dp),
-            shadowLayer(offsetY = 11.667.dp, blurRadius = 17.5.dp, spread = (-3.5).dp),
-        ),
-    )
+    val ContainerShadow = ShadowAccessKeyToken.NormalMedium
 }
-
-private fun shadowLayer(
-    offsetY: Dp,
-    blurRadius: Dp,
-    spread: Dp,
-): Shadow =
-    Shadow(
-        radius = blurRadius,
-        color = AtomicShadowToken.ShadowColor,
-        spread = spread,
-        offset = DpOffset(x = 0.dp, y = offsetY),
-        alpha = AtomicShadowToken.Alpha7,
-    )
 
 // 색당 한 번만 만들어 재사용한다. when으로 매 호출마다 새로 만들지 않는다.
 private val ContainerColorByRoomColor = mapOf(
@@ -63,7 +41,7 @@ private val ContainerColorByRoomColor = mapOf(
     MinoRoomColor.Violet to AtomicColorToken.Violet80,
     MinoRoomColor.Pink to AtomicColorToken.Pink90,
     MinoRoomColor.Blue to AtomicColorToken.Blue65,
-    MinoRoomColor.Brown to Color(0xFFDBA679),
+    MinoRoomColor.Brown to AtomicColorToken.Brown80,
     MinoRoomColor.LightBlue to AtomicColorToken.LightBlue60,
     MinoRoomColor.Purple to AtomicColorToken.Purple70,
 )
@@ -78,7 +56,7 @@ private val BorderColorByRoomColor = mapOf(
     MinoRoomColor.Violet to AtomicColorToken.Violet50,
     MinoRoomColor.Pink to AtomicColorToken.Pink60,
     MinoRoomColor.Blue to AtomicColorToken.Blue40,
-    MinoRoomColor.Brown to Color(0xFFB96013),
+    MinoRoomColor.Brown to AtomicColorToken.Brown50,
     MinoRoomColor.LightBlue to AtomicColorToken.LightBlue40,
     MinoRoomColor.Purple to AtomicColorToken.Purple40,
 )

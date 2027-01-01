@@ -43,6 +43,8 @@ suspend operator fun invoke(): SplashEntry =
 
 3. **호출 순서를 규칙으로 못박는다.** `isRegistered()`를 **먼저** 부른다. 그 판정이 미등록일 때 프로필 로컬 캐시를 비우는 부수 효과를 갖고, 온보딩의 프로필 스텝이 "캐시는 비어 있다"에 기대어 등록/수정 분기를 정하기 때문이다(`ProfileEntryPoint.needsRefresh`). 완료 표시를 먼저 읽고 단축 평가로 이 호출을 건너뛰면 그 보장이 깨진다.
 
+- **결정 2의 판정표와 결정 3의 근거의 상태**: Superseded by [앱 진입은 세션부터 보고, 온보딩은 멈춘 기록이 있을 때만 연다](2026-12-31-splash-entry-table-by-stopped-onboarding.md). 소유권(결정 1), 판정을 UseCase 하나에 두는 것, `isRegistered()`를 먼저 부르는 순서는 유효하다.
+
 `:feature:splash`의 화면 코드(`SplashViewModel`·`SplashRoute`)는 바뀌지 않는다. 반환 타입 `SplashEntry`도 그대로다.
 
 ## 근거

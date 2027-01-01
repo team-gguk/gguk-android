@@ -1,38 +1,56 @@
 package team.mino.feature.splash.main.vm
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.selects.select
 import team.mino.core.common.android.architecture.MviContainer
 import team.mino.core.common.android.architecture.mviContainer
 import team.mino.core.common.android.extension.launchSafely
+import team.mino.core.domain.model.InvitationAcceptance
 import team.mino.core.domain.model.SessionState
-import team.mino.core.domain.model.SessionType
 import team.mino.core.domain.model.SplashEntry
+import team.mino.core.domain.repository.LastMainTabRepository
+import team.mino.core.domain.repository.OnboardingProgressRepository
+import team.mino.core.domain.repository.PendingInvitationRepository
 import team.mino.core.domain.repository.SessionRepository
-import team.mino.core.domain.usecase.JoinRoomByInviteCodeUseCase
+import team.mino.core.domain.usecase.AcceptInvitationUseCase
 import team.mino.core.domain.usecase.RegisterPushTokenUseCase
+import team.mino.core.domain.usecase.ResolveLocalSplashEntryUseCase
 import team.mino.core.domain.usecase.ResolveSplashEntryUseCase
-import team.mino.core.domain.usecase.ResumeLegacySessionUseCase
 import team.mino.core.errorhandling.DomainErrorEmitter
+import team.mino.core.errorhandling.MinoDomainException
 import team.mino.core.errorhandling.domainErrorEmitter
 import team.mino.core.errorhandling.onDomainFailure
 import team.mino.core.errorhandling.runCatchingDomain
 import javax.inject.Inject
-import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
+/**
+ * 최소 노출과 도착지 판정을 함께 돌리고, 둘 다 끝나면 전환을 알린다. 판정이 초대를 가리키면 참여까지 마친 뒤에 알린다.
+ *
+ * 도착지의 규칙은 `:core:domain`의 [ResolveSplashEntryUseCase]와 [ResolveLocalSplashEntryUseCase]가,
+ * 시간의 규칙은 `docs/specs/splash-screen/contracts/splash-ui.md` §3이,
+ * 참여한 뒤의 기록과 초대 삭제는 `docs/specs/splash-screen/contracts/invitation-acceptance.md` §2가 소유한다.
+ */
 @HiltViewModel
 internal class SplashViewModel @Inject constructor(
+    private val savedStateHandle: SavedStateHandle,
     private val sessionRepository: SessionRepository,
-    private val resumeLegacySession: ResumeLegacySessionUseCase,
     private val resolveSplashEntry: ResolveSplashEntryUseCase,
-    private val joinRoomByInviteCode: JoinRoomByInviteCodeUseCase,
+    private val resolveLocalSplashEntry: ResolveLocalSplashEntryUseCase,
+    private val lastMainTabRepository: LastMainTabRepository,
     private val registerPushToken: RegisterPushTokenUseCase,
+    private val onboardingProgressRepository: OnboardingProgressRepository,
+    private val pendingInvitationRepository: PendingInvitationRepository,
+    private val acceptInvitation: AcceptInvitationUseCase,
 ) : ViewModel(),
     MviContainer<SplashUiState, SplashSideEffect> by mviContainer(SplashUiState()),
     DomainErrorEmitter by domainErrorEmitter() {
@@ -40,226 +58,359 @@ internal class SplashViewModel @Inject constructor(
      * 진입 작업은 화면당 한 번만 돈다. 구성 변경으로 컴포지션이 다시 만들어지면 [SplashIntent.Start]가
      * 다시 오는데, 그때 두 번째 작업을 띄우면 전환도 두 번 발행된다.
      */
-    private var startJob: Job? = null
+    private var entryJob: Job? = null
 
     /** 직전 안내로부터 [NOTICE_INTERVAL]이 지날 때까지 살아 있는 작업. 살아 있는 동안은 발행하지 않는다. */
     private var noticeCooldown: Job? = null
 
     /**
-     * 토큰 등록은 앱 시작마다 한 번이다(spec §4 가정). 진입 판정이 실패해 재시도가 돌아도 두 번째 등록을
-     * 띄우지 않도록 여기 붙잡아 둔다. 세션이 끝나면 비운다 — 로그인에서 돌아온 새 세션은 다시 등록해야 한다.
+     * 토큰 등록은 세션마다 한 번이다. 판정을 다시 시도해도 두 번째 등록을 띄우지 않도록 여기 붙잡아 둔다.
+     * 로그인 화면으로 보낼 때 비운다. 로그인에서 돌아온 세션은 다시 등록해야 한다.
      */
     private var pushTokenRegistration: Job? = null
+
+    /** 확인창이 가리키는 초대. [다시 시도]가 쓴다. */
+    private var failedInviteCode: String? = null
 
     fun processIntent(intent: SplashIntent) {
         when (intent) {
             is SplashIntent.Start -> start(intent.inviteCode, intent.skipsMinimumExposure)
-            is SplashIntent.LoginFinished -> onLoginFinished(intent.inviteCode)
+            SplashIntent.LoginFinished -> onLoginFinished()
+            SplashIntent.JoinRetryClicked -> retryJoin()
+            SplashIntent.JoinLaterClicked -> postponeJoin()
         }
     }
 
-    /**
-     * **세션이 없으면 확보하지 않고 로그인 화면으로 보낸다**(PRD SYS-012·SCR-001 Flow A). 세션은 로그인
-     * 화면이 확보하고, 돌아오면 [onLoginFinished]가 판정을 이어간다. 세션이 있으면 온보딩을 마치지
-     * 않았어도 로그인을 다시 보이지 않는다 — 둘러보기 뒤 앱을 껐다 켜면 온보딩부터 이어진다.
-     * 초대로 들어온 비회원만 예외로, 세션이 있어도 로그인 화면으로 보낸다.
-     */
     private fun start(
         inviteCode: String?,
         skipsMinimumExposure: Boolean,
     ) {
-        if (startJob != null) return
+        if (entryJob != null) return
+        // 로그인 화면 아래에서 되살아났다. 곧 올 LoginFinished가 판정을 시작한다.
+        if (savedStateHandle.get<Boolean>(KEY_LOGIN_OPEN) == true) return
 
-        startJob = launchSafely {
-            enter(
-                inviteCode = inviteCode,
-                minimumExposureDuration = MINIMUM_EXPOSURE,
-                loginExposureDuration = if (skipsMinimumExposure) Duration.ZERO else MINIMUM_EXPOSURE,
-                requiresMemberForInvite = true,
-            )
-        }
+        val isLinkUsed = savedStateHandle.get<Boolean>(KEY_LINK_USED) == true
+        entryJob =
+            launchSafely {
+                enter(
+                    linkInviteCode = inviteCode.takeUnless { isLinkUsed },
+                    isAfterLogin = false,
+                    skipsExposureForLogin = skipsMinimumExposure,
+                )
+            }
     }
 
     /**
-     * 로그인 화면에서 돌아왔다. 브랜드 화면은 이미 한 번 보였으므로 최소 노출 없이 판정을 이어간다.
-     *
-     * 초대로 왔는데 여전히 비회원이면 둘러보기를 고른 것이므로 로그인을 다시 묻지 않고 참여 없이 진행한다.
-     *
-     * 진입 작업이 아직 돌고 있으면 접고 이 진입으로 바꾼다 — 로그인 화면 아래에서 프로세스가 죽었다 살아나면
-     * 새 ViewModel에 [SplashIntent.Start]와 이 Intent가 함께 온다. 둘 다 돌면 전환이 두 번 나가고, [start]만
-     * 남기면 방금 둘러보기를 고른 비회원에게 로그인 화면을 또 연다.
+     * 진입 작업이 아직 돌고 있으면 접고 이 진입으로 바꾼다. 로그인 화면 아래에서 프로세스가 죽었다 살아나면
+     * 새 ViewModel에 [SplashIntent.Start]와 이 Intent가 함께 오는데, 둘 다 돌면 전환이 두 번 나간다.
      */
-    private fun onLoginFinished(inviteCode: String?) {
-        startJob?.cancel()
-        startJob = launchSafely {
-            enter(
-                inviteCode = inviteCode,
-                minimumExposureDuration = Duration.ZERO,
-                loginExposureDuration = Duration.ZERO,
-                requiresMemberForInvite = false,
-            )
-        }
+    private fun onLoginFinished() {
+        savedStateHandle[KEY_LOGIN_OPEN] = false
+        entryJob?.cancel()
+        entryJob =
+            launchSafely { enter(linkInviteCode = null, isAfterLogin = true, skipsExposureForLogin = true) }
+    }
+
+    /** 확인창이 이미 닫혔으면 무시한다. 두 버튼이 잇따라 눌려도 한 번만 처리한다. */
+    private fun retryJoin() {
+        val inviteCode = failedInviteCode ?: return
+        failedInviteCode = null
+
+        updateState { copy(isSpinnerVisible = true, joinFailure = null) }
+        entryJob = launchSafely { join(inviteCode)?.let { leave(it) } }
+    }
+
+    /** 초대를 남긴 채 홈을 연다. 남은 초대는 다음 실행에서 다시 처리한다. */
+    private fun postponeJoin() {
+        if (failedInviteCode == null) return
+        failedInviteCode = null
+
+        updateState { copy(joinFailure = null) }
+        entryJob =
+            launchSafely {
+                runIsolated { onboardingProgressRepository.markCompleted() }
+                leave(SplashSideEffect.OpenMain(startTab = null))
+            }
     }
 
     /**
-     * 최소 노출과 진입 지점 확보를 **독립 작업으로 띄우고 둘 다 끝났을 때** 전환한다
-     * (research.md R-004). 순서대로 이으면 둘 중 느린 쪽이 아니라 합이 대기 시간이 된다.
+     * 최소 노출과 판정을 **동시에 시작하고 둘 다 끝났을 때** 전환한다. 순서대로 이으면 둘의 합이 대기 시간이 된다.
      *
-     * 지연 안내([indicateProgress])는 확보되는 순간 취소되므로, 정상 속도에서는 스피너도 안내도
-     * 한 번 뜨지 않는다. 전환은 [awaitEntry]가 끝난 뒤에만 일어난다. 로그인이 필요하면 로그인 화면으로 보낸다.
-     *
-     * 로그인 화면으로 갈 때의 최소 노출은 [loginExposureDuration]이 따로 정한다. 세션이 끝나 다시 열린
-     * 스플래시는 브랜드 화면을 또 보이지 않고 바로 로그인으로 잇는다(세션 research.md R-023).
-     *
-     * [inviteCode]가 있고 진입 지점이 [SplashEntry.Main]이면(PRD SYS-010 Flow A, 기존 회원) 참여까지
-     * 자동으로 마치고 그 방으로 바로 들어간다([resolveDestination]). 이 자동 참여는 실패해도 삼킨다 —
-     * 딥링크가 앱을 여는 것을 막지 않는 것이 우선이고, 별도 에러 UI 요구사항도 아직 없다.
+     * @param linkInviteCode 이 진입을 연 초대 링크의 코드. 로그인 화면을 거친 뒤에는 링크로 들어온 것으로
+     *  다루지 않아 `null`이다.
+     * @param isAfterLogin 로그인 화면에서 돌아왔는지. 브랜드 화면은 이미 보였으므로 최소 노출이 없고, 메인은 홈에서 시작한다.
+     * @param skipsExposureForLogin 도착지가 로그인 화면이면 최소 노출을 생략한다
+     *  (`docs/specs/anonymous-auth-session/research.md` R-023).
      */
     private suspend fun enter(
-        inviteCode: String?,
-        minimumExposureDuration: Duration,
-        loginExposureDuration: Duration,
-        requiresMemberForInvite: Boolean,
+        linkInviteCode: String?,
+        isAfterLogin: Boolean,
+        skipsExposureForLogin: Boolean,
     ) = coroutineScope {
-        val minimumExposure = launch { delay(minimumExposureDuration) }
-        val loginExposure = launch { delay(loginExposureDuration) }
-        val progress = launch { indicateProgress() }
-        val entry = async { awaitEntry(requiresMember = requiresMemberForInvite && inviteCode != null) }
+        val minimumExposure = launch { if (!isAfterLogin) delay(MINIMUM_EXPOSURE) }
+        val answerWait = launch { delay(ANSWER_WAIT) }
+        registerPushTokenOnce()
 
-        val resolvedEntry = entry.await()
-        // 지연 안내는 진입 지점 확보를 기다리는 동안의 것이라 확보 직후 거둔다.
-        progress.cancel()
         val effect =
-            if (resolvedEntry == null) {
-                SplashSideEffect.NavigateToLogin
-            } else {
-                SplashSideEffect.NavigateTo(resolveDestination(resolvedEntry, inviteCode))
+            when (val entry = awaitEntry(linkInviteCode, answerWait)) {
+                is SplashEntry.Login -> SplashSideEffect.OpenLogin(entry.hasInvite)
+                is SplashEntry.Onboarding -> SplashSideEffect.OpenOnboarding(entry.fromInviteLink)
+                SplashEntry.Main -> SplashSideEffect.OpenMain(startTab = if (isAfterLogin) null else lastTab())
+                is SplashEntry.JoinInvitation -> join(entry.inviteCode, minimumExposure, answerWait)
             }
-        if (resolvedEntry == null) {
-            loginExposure.join()
-            minimumExposure.cancel()
-        } else {
-            minimumExposure.join()
-        }
+        answerWait.cancel()
+        if (effect == null) return@coroutineScope
 
+        if (effect is SplashSideEffect.OpenLogin && skipsExposureForLogin) minimumExposure.cancel()
+        minimumExposure.join()
+        leave(effect)
+    }
+
+    private suspend fun leave(effect: SplashSideEffect) {
+        if (effect is SplashSideEffect.OpenLogin) {
+            clearPushTokenRegistration()
+            savedStateHandle[KEY_LOGIN_OPEN] = true
+        }
         updateState { copy(isSpinnerVisible = false) }
         postSideEffect(effect)
     }
 
     /**
-     * [entry]가 [SplashEntry.Main]이고 [inviteCode]가 있는 회원만 자동 참여를 시도한다. 비회원은 참여할 수
-     * 없어 평소 진입으로 간다. 온보딩으로 갈 신규 유저의 참여는 온보딩의 프로필 저장 시점(`OnboardingFlowViewModel`)이 맡는다.
+     * 초대에 참여하고 이어서 열 곳을 돌려준다. 확인창을 띄웠으면 `null`이다. 자동으로 다시 시도하지 않는다.
      *
-     * 실패(만료·잘못된 코드 등)는 값으로도 예외로도 위로 전파하지 않고 원래 [entry]로 폴백한다 —
-     * 이 화면에서 딥링크 실패를 따로 안내하지 않는다(브리프 배경 1번).
+     * 매핑되지 않은 실패에도 확인창을 먼저 띄운다. 그대로 던지기만 하면 화면이 멈춘 채 남는다
+     * (`docs/specs/splash-screen/contracts/splash-ui.md` §3).
+     *
+     * @param minimumExposure 확인창을 띄우기 전에 끝나야 하는 최소 노출. 이미 끝났으면 `null`이다.
+     * @param answerWait 스피너를 켜기 전에 기다리는 시간. 이미 끝났으면 `null`이다.
      */
-    private suspend fun resolveDestination(
-        entry: SplashEntry,
-        inviteCode: String?,
-    ): SplashEntry {
-        if (entry != SplashEntry.Main || inviteCode == null) return entry
-        if (!isMember()) return entry
+    private suspend fun join(
+        inviteCode: String,
+        minimumExposure: Job? = null,
+        answerWait: Job? = null,
+    ): SplashSideEffect? {
+        val acceptance =
+            try {
+                withSpinnerAfter(answerWait) { acceptInvitation(inviteCode) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (e is MinoDomainException && hasSessionEnded()) return SplashSideEffect.OpenLogin(hasInvite = true)
 
-        val roomId = runCatching { joinRoomByInviteCode(inviteCode) }.getOrNull() ?: return entry
-        return SplashEntry.InvitedRoom(roomId)
-    }
-
-    private suspend fun isMember(): Boolean =
-        (sessionRepository.currentState() as? SessionState.Active)?.type == SessionType.MEMBER
-
-    /**
-     * 최소 노출이 끝나는 시점에도 확보되지 않았으면 스피너를 올리고, 거기서 [SPINNER_TIMEOUT]을 더
-     * 기다려도 끝나지 않으면 스피너를 내리고 대기를 접었음을 알린다.
-     *
-     * 이 안내는 도메인 예외 없이 시간만으로 나므로 SideEffect로 흘린다(에러 처리 규약 §5).
-     *
-     * `withTimeout`으로 임계를 걸지 않는다 — `TimeoutCancellationException`은 `CancellationException`이라
-     * 도메인 예외 경로를 타지 않고 CEH로 새며, 확보 작업까지 취소해 재시도를 끊는다(research.md R-004·R-013).
-     */
-    private suspend fun indicateProgress() {
-        delay(MINIMUM_EXPOSURE)
-        updateState { copy(isSpinnerVisible = true) }
-
-        delay(SPINNER_TIMEOUT)
-        updateState { copy(isSpinnerVisible = false) }
-        if (claimNoticeSlot()) postSideEffect(SplashSideEffect.EntryTimedOut)
-    }
-
-    /**
-     * 진입 지점이 확보될 때까지 자동으로 재시도한다. 횟수 상한은 두지 않는다. 세션이 없거나 도중에
-     * 끝났으면 재시도하지 않고 `null`을 돌려준다(세션 계약 S-2~S-4). [requiresMember]면 비회원도 `null`이다.
-     *
-     * 시도를 [launchSafely]로 띄우고 **그 완료만** 기다리는 이유는 루프를 도메인 예외 수신에
-     * 종속시키지 않기 위해서다(세션 계약 S-3). 매핑되지 않은 실패는 CEH가 받고 시도 작업은
-     * 그대로 완료되므로, 그런 실패에도 루프가 조용히 끝나지 않는다.
-     *
-     * 실패한 리프는 문구가 아니라 그대로 방출하고, 사용자 문구는 Route가 고른다(에러 처리 규약 §5).
-     * 세션이 끝나서 난 실패는 방출하지 않는다 — 끝난 이유는 로그인 화면이 안내한다.
-     */
-    private suspend fun awaitEntry(requiresMember: Boolean): SplashEntry? {
-        while (true) {
-            var resolved: SplashEntry? = null
-            var needsLogin = false
-            launchSafely {
-                runCatchingDomain { resolveEntry(requiresMember) }
-                    .onSuccess {
-                        resolved = it
-                        needsLogin = it == null
-                    }.onDomainFailure {
-                        needsLogin = sessionRepository.currentState() == SessionState.None
-                        if (!needsLogin && claimNoticeSlot()) emitDomainError(it)
-                    }
-            }.join()
-
-            if (needsLogin) {
-                pushTokenRegistration = null
+                minimumExposure?.join()
+                askToRetryJoin(inviteCode, e)
+                if (e !is MinoDomainException) throw e
                 return null
             }
+
+        return when (acceptance) {
+            is InvitationAcceptance.Joined -> {
+                // 기록이 먼저다. 그 사이에 앱이 꺼져도 초대가 남아 다시 처리된다.
+                runIsolated {
+                    onboardingProgressRepository.markCompleted()
+                    pendingInvitationRepository.forget(inviteCode)
+                }
+                SplashSideEffect.OpenInvitedRoom(acceptance.roomId)
+            }
+
+            InvitationAcceptance.Unavailable -> {
+                runIsolated { onboardingProgressRepository.markCompleted() }
+                SplashSideEffect.OpenHomeWithUnavailableInvite(inviteCode)
+            }
+        }
+    }
+
+    /** [block]이 [wait]보다 오래 걸리면 스피너를 켠다. 켠 스피너는 끄지 않는다. */
+    private suspend fun <T> withSpinnerAfter(
+        wait: Job?,
+        block: suspend () -> T,
+    ): T =
+        coroutineScope {
+            val spinner =
+                launch {
+                    wait?.join()
+                    updateState { copy(isSpinnerVisible = true) }
+                }
+            try {
+                block()
+            } finally {
+                spinner.cancel()
+            }
+        }
+
+    private fun askToRetryJoin(
+        inviteCode: String,
+        cause: Exception,
+    ) {
+        failedInviteCode = inviteCode
+        val failure = if (cause is MinoDomainException.Network) JoinFailure.NETWORK else JoinFailure.TEMPORARY
+        updateState { copy(isSpinnerVisible = false, joinFailure = failure) }
+    }
+
+    private suspend fun hasSessionEnded(): Boolean =
+        readOrNull { sessionRepository.currentState() } == SessionState.None
+
+    /**
+     * 링크의 초대를 기억한 뒤 도착지가 정해질 때까지 기다린다. [answerWait]이 끝날 때까지 정해지지 않으면 기기의
+     * 기록만으로 메인을 열 수 있는지 보고, 열 수 있으면 판정을 그만둔다. 열 수 없으면 스피너를 켜고 계속 기다린다.
+     *
+     * 시간 제한은 기다리는 쪽에만 건다. 판정 자체를 감싸면 임계에서 판정과 재시도까지 취소된다.
+     *
+     * 스피너를 켜기 전의 실패는 마지막 것만 기억했다가 켤 때 알린다. 그 전에 도착지가 정해지면 알리지 않는다(EC-008).
+     * 기억은 이 호출 안에만 두어 다음 진입으로 넘어가지 않게 한다.
+     */
+    private suspend fun awaitEntry(
+        linkInviteCode: String?,
+        answerWait: Job,
+    ): SplashEntry =
+        coroutineScope {
+            val isInviteLinkEntry = linkInviteCode != null
+            var canAnnounce = false
+            var heldFailure: MinoDomainException? = null
+            val resolution =
+                async {
+                    linkInviteCode?.let { rememberLinkInvitation(it) }
+                    resolveUntilSettled(isInviteLinkEntry) { failure ->
+                        if (canAnnounce) announceFailure(failure) else heldFailure = failure
+                    }
+                }
+            val answer =
+                select {
+                    resolution.onAwait { it }
+                    answerWait.onJoin { null }
+                }
+            if (answer != null) return@coroutineScope answer
+
+            val localEntry = readOrNull { resolveLocalSplashEntry(isInviteLinkEntry) }
+            // 기록을 읽는 사이에 판정이 끝났으면 서버의 답을 따른다.
+            if (localEntry != null && !resolution.isCompleted) {
+                resolution.cancel()
+                runIsolated { forgetGuestInvitation() }
+                return@coroutineScope localEntry
+            }
+
+            if (!resolution.isCompleted) {
+                updateState { copy(isSpinnerVisible = true) }
+                canAnnounce = true
+                heldFailure?.let { announceFailure(it) }
+            }
+            resolution.await()
+        }
+
+    /**
+     * 도착지가 정해질 때까지 상한 없이 다시 판정한다.
+     *
+     * 시도를 [launchSafely]로 띄우고 **그 완료만** 기다린다. 매핑되지 않은 실패는 CEH가 받고 시도는 그대로
+     * 끝나므로, 그런 실패에도 반복이 끊기지 않는다(`docs/specs/splash-screen/research.md` R-013).
+     * 시도는 이 코루틴의 자식이 아니므로 취소될 때 직접 접는다. 남겨 두면 늦은 답이 온보딩 기록을 바꾼다.
+     *
+     * @param onFailure 시도가 도메인 예외로 실패할 때마다 불린다. 알릴 시점은 부르는 쪽이 정한다.
+     */
+    private suspend fun resolveUntilSettled(
+        isInviteLinkEntry: Boolean,
+        onFailure: (MinoDomainException) -> Unit,
+    ): SplashEntry {
+        while (true) {
+            var resolved: SplashEntry? = null
+            val attempt =
+                launchSafely {
+                    runCatchingDomain { resolveSplashEntry(isInviteLinkEntry) }
+                        .onSuccess { resolved = it }
+                        .onDomainFailure { onFailure(it) }
+                }
+            try {
+                attempt.join()
+            } finally {
+                attempt.cancel()
+            }
+
             resolved?.let { return it }
             delay(RETRY_INTERVAL)
         }
     }
 
-    /** 예전 세션이 남아 있으면 이어받은 뒤 진입 지점을 판정한다. 로그인이 필요하면 판정하지 않고 `null`이다. */
-    private suspend fun resolveEntry(requiresMember: Boolean): SplashEntry? {
-        if (sessionRepository.currentState() == SessionState.LegacyPending) resumeLegacySession()
-        // 이어받기가 최종 거부되면 예외 없이 세션이 없는 상태가 되므로 다시 읽는다.
-        if (sessionRepository.currentState() == SessionState.None) return null
-        if (requiresMember && !isMember()) return null
+    /** 저장한 뒤에 링크를 쓴 것으로 적는다. 그 사이에 앱이 꺼지면 다시 만들어진 화면이 링크를 다시 읽는다. */
+    private suspend fun rememberLinkInvitation(inviteCode: String) =
+        runIsolated {
+            pendingInvitationRepository.remember(inviteCode)
+            savedStateHandle[KEY_LINK_USED] = true
+        }
 
-        registerPushTokenOnce()
-        return resolveSplashEntry()
+    /**
+     * 서버의 답 없이 메인을 여는 비회원의 초대를 지운다(`docs/specs/splash-screen/contracts/splash-entry-decision.md` §4).
+     * 회원은 기억한 초대가 있으면 그렇게 메인을 열지 않으므로 여기서 지워질 초대가 없다.
+     */
+    private suspend fun forgetGuestInvitation() {
+        pendingInvitationRepository.getInviteCode()?.let { pendingInvitationRepository.forget(it) }
+    }
+
+    /** 읽지 못하면 알 수 없는 것으로 보고 홈을 연다(EC-001). 탭 하나 때문에 전환이 멈추지 않게 한다. */
+    private suspend fun lastTab(): String? = readOrNull { lastMainTabRepository.getLastTab() }
+
+    /** 기기의 기록을 읽는다. 읽지 못하면 `null`이다. */
+    private suspend fun <T : Any> readOrNull(read: suspend () -> T?): T? {
+        var value: T? = null
+        runIsolated { value = read() }
+        return value
     }
 
     /**
-     * 세션이 확보된 직후에만 불린다(EC-003). 진입 판정과 별개 작업으로 띄우고 기다리지 않는다 —
-     * 등록이 스플래시 대기 시간에 더해지지 않게 하기 위해서다(research.md D5).
+     * 기기의 기록을 읽거나 쓰는 [block]이 끝나기를 기다린다. 실패가 기다리는 쪽의 진입 작업까지 끝내지 않는다.
      *
-     * 실패는 Repository가 삼키므로 여기서 `runCatchingDomain`을 다시 두지 않는다(UX-002). 매핑되지 않은
-     * 실패만 CEH로 간다.
+     * [resolveUntilSettled]처럼 [launchSafely]로 띄우고 완료만 기다린다. 실패는 CEH가 받는다.
+     */
+    private suspend fun runIsolated(block: suspend () -> Unit) {
+        val work = launchSafely { block() }
+        try {
+            work.join()
+        } finally {
+            work.cancel()
+        }
+    }
+
+    /**
+     * 세션이 `Active`가 되는 대로 토큰을 등록한다. 예전 세션의 이어받기는 판정 안에서 끝나므로 상태를 지켜본다.
+     * 판정과 별개 작업이라 등록이 스플래시의 대기 시간에 더해지지 않는다.
+     *
+     * 실패는 Repository가 삼키므로 여기서 `runCatchingDomain`을 다시 두지 않는다.
      */
     private fun registerPushTokenOnce() {
         if (pushTokenRegistration != null) return
 
-        pushTokenRegistration = launchSafely { registerPushToken() }
+        pushTokenRegistration = launchSafely {
+            sessionRepository.observeState().first { it is SessionState.Active }
+            registerPushToken()
+        }
+    }
+
+    private fun clearPushTokenRegistration() {
+        pushTokenRegistration?.cancel()
+        pushTokenRegistration = null
     }
 
     /**
-     * 안내를 지금 발행해도 되는지 묻고, 되면 다음 [NOTICE_INTERVAL]을 예약한다(UX-006).
+     * 실패를 알린다. 직전 안내로부터 [NOTICE_INTERVAL]이 지나지 않았으면 알리지 않는다(UX-006).
      *
-     * 통로가 둘(SideEffect·[DomainErrorEmitter])이어도 사용자가 보는 자리는 하나이므로 간격은
-     * 통로를 가리지 않고 함께 센다. 억제는 각 통로로 나가기 **전에** 걸린다.
+     * 실패한 리프는 문구가 아니라 그대로 방출하고, 사용자 문구는 Route가 고른다(에러 처리 규약 §5).
      */
-    private fun claimNoticeSlot(): Boolean {
-        if (noticeCooldown?.isActive == true) return false
+    private fun announceFailure(failure: MinoDomainException) {
+        if (noticeCooldown?.isActive == true) return
 
         noticeCooldown = launchSafely { delay(NOTICE_INTERVAL) }
-        return true
+        emitDomainError(failure)
     }
 
     private companion object {
+        /** 이 화면을 연 초대 링크를 이미 썼는지. 화면이 다시 만들어져도 새로 받은 링크로 다루지 않게 한다. */
+        const val KEY_LINK_USED = "link_used"
+
+        /** 로그인 화면을 열고 아직 결과를 받지 않았는지. */
+        const val KEY_LOGIN_OPEN = "login_open"
+
         val MINIMUM_EXPOSURE = 3.seconds
-        val SPINNER_TIMEOUT = 10.seconds
+
+        /** 스피너 없이 서버의 답을 기다리는 시간. 최소 노출이 없는 로그인 직후에도 같다. */
+        val ANSWER_WAIT = 3.seconds
         val NOTICE_INTERVAL = 10.seconds
 
         /** 상한 없는 루프라 고정 간격으로 둔다. 백오프는 서버 부하가 실제로 문제가 될 때 넣는다. */

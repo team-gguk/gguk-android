@@ -34,7 +34,7 @@ import team.mino.core.common.ui.error.CollectUncaughtError
 import team.mino.core.designsystem.component.snackbar.MinoSnackbar
 import team.mino.core.designsystem.foundation.icons.MinoIcons
 import team.mino.core.designsystem.foundation.icons.icons.Check
-import team.mino.core.designsystem.foundation.icons.icons.CircleExclamationFill
+import team.mino.core.designsystem.foundation.icons.icons.CircleExclamation
 
 /**
  * 네비게이션 셸(`XShell`)이 여는 프로젝트 표준 [Scaffold]. **Activity당 하나만** 연다.
@@ -130,7 +130,7 @@ private val MinoSnackbarIcon.imageVector: ImageVector?
         when (this) {
             MinoSnackbarIcon.None -> null
             MinoSnackbarIcon.Check -> MinoIcons.Check
-            MinoSnackbarIcon.Error -> MinoIcons.CircleExclamationFill
+            MinoSnackbarIcon.Error -> MinoIcons.CircleExclamation
         }
 
 /** [snackbarAnchor]가 붙은 영역이 있으면 그 위로, 없으면 [default]만큼 하단에서 띄운다. */

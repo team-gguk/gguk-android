@@ -8,11 +8,12 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.compose.rememberNavController
 import team.mino.core.analytics.screen.TrackScreenViews
 import team.mino.core.common.ui.scaffold.MinoScaffold
+import team.mino.core.designsystem.theme.MinoAndroidTheme
 
 /**
  * `:feature:splash`의 진입 컴포저블. Activity가 여는 것은 이 셸이다.
  *
- * 화면이 하나뿐이고 내부 전환·진입 인자가 없어도 `navController`와 그래프를 둔다 — 화면 조회
+ * 화면이 하나뿐이고 내부 전환이 없어도 `navController`와 그래프를 둔다 — 화면 조회
  * 로깅이 거기 딸려 온다(feature-module.md 4장). 시작 목적지는 하나뿐이라 Activity에서 받지 않고
  * 그래프가 갖는다.
  *
@@ -26,23 +27,28 @@ import team.mino.core.common.ui.scaffold.MinoScaffold
 internal fun SplashShell(
     inviteCode: String?,
     skipsMinimumExposure: Boolean,
-    onNavigateToMain: () -> Unit,
-    onNavigateToInvitedRoom: (String) -> Unit,
-    onNavigateToOnboarding: () -> Unit,
-    onNavigateToLogin: (ActivityResultLauncher<Intent>) -> Unit,
+    onNavigateToMain: (startTab: String?) -> Unit,
+    onNavigateToInvitedRoom: (roomId: String) -> Unit,
+    onNavigateToHomeWithUnavailableInvite: (inviteCode: String) -> Unit,
+    onNavigateToOnboarding: (fromInviteLink: Boolean) -> Unit,
+    onNavigateToLogin: (resultLauncher: ActivityResultLauncher<Intent>, hasInvite: Boolean) -> Unit,
     onLoginCanceled: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val navController = rememberNavController()
     TrackScreenViews(navController)
 
-    MinoScaffold(modifier = modifier) { _ ->
+    MinoScaffold(
+        modifier = modifier,
+        containerColor = MinoAndroidTheme.colors.backgroundNormalAlternative,
+    ) { _ ->
         SplashNavHost(
             navController = navController,
             inviteCode = inviteCode,
             skipsMinimumExposure = skipsMinimumExposure,
             onNavigateToMain = onNavigateToMain,
             onNavigateToInvitedRoom = onNavigateToInvitedRoom,
+            onNavigateToHomeWithUnavailableInvite = onNavigateToHomeWithUnavailableInvite,
             onNavigateToOnboarding = onNavigateToOnboarding,
             onNavigateToLogin = onNavigateToLogin,
             onLoginCanceled = onLoginCanceled,

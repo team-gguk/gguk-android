@@ -1,19 +1,19 @@
 package team.mino.feature.splash.main.vm
 
 import team.mino.core.common.android.architecture.SideEffect
-import team.mino.core.domain.model.SplashEntry
 
 internal sealed interface SplashSideEffect : SideEffect {
-    data class NavigateTo(val entry: SplashEntry) : SplashSideEffect
+    /** 로그인 화면을 결과 받는 형태로 연다. 세션을 확보하고 돌아오면 [SplashIntent.LoginFinished]로 판정을 이어간다. */
+    data class OpenLogin(val hasInvite: Boolean) : SplashSideEffect
 
-    /** 세션이 없거나, 초대로 왔는데 회원이 아니다. 로그인 화면을 결과 받는 형태로 연다 — 세션을 확보하고 돌아오면 판정을 이어간다. */
-    data object NavigateToLogin : SplashSideEffect
+    data class OpenOnboarding(val fromInviteLink: Boolean) : SplashSideEffect
 
-    /**
-     * 확보를 기다리는 시간이 임계를 넘겨 대기를 접었다.
-     *
-     * 도메인 예외 없이 시간만으로 나는 이 화면 고유의 사건이라 여기로 흘린다 — 도메인 예외의
-     * 일회성 안내는 `DomainErrorEmitter`가 맡는다(에러 처리 규약 §5).
-     */
-    data object EntryTimedOut : SplashSideEffect
+    /** [startTab]은 메인만 뜻을 아는 탭 이름이다. `null`이면 홈에서 시작한다. */
+    data class OpenMain(val startTab: String?) : SplashSideEffect
+
+    /** 초대로 참여한 방의 상세를 연다. */
+    data class OpenInvitedRoom(val roomId: String) : SplashSideEffect
+
+    /** 홈을 열고 참여할 수 없는 초대라고 알린다. 기억한 초대는 메인이 안내할 때 지운다. */
+    data class OpenHomeWithUnavailableInvite(val inviteCode: String) : SplashSideEffect
 }
