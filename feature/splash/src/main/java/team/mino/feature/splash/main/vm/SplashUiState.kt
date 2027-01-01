@@ -7,4 +7,6 @@ import team.mino.core.common.android.architecture.UiState
  */
 internal data class SplashUiState(
     val isSpinnerVisible: Boolean = false,
+    /** 참여하지 못했다는 확인창. `null`이면 띄우지 않는다. */
+    val joinFailure: JoinFailure? = null,
 ) : UiState

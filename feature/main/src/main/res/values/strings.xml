@@ -4,4 +4,7 @@
     <string name="main_tab_saved">저장</string>
     <string name="main_tab_notification">알림</string>
     <string name="main_tab_my_page">마이페이지</string>
+    <string name="main_unavailable_invite_title">이 방에 참여할 수 없어요</string>
+    <string name="main_unavailable_invite_message">방이 없어졌거나 초대가 끝났어요.</string>
+    <string name="main_unavailable_invite_confirm">확인</string>
 </resources>
