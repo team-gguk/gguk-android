@@ -1,5 +1,5 @@
 ---
-version: 2.7.1
+version: 2.7.2
 status: created
 based_on:
   blueprint: { version: 3.1.0 }
@@ -119,7 +119,7 @@ updated: 2027-01-01
 
 **목적**: 세 스토리에 걸친 디자인 대조와 기기 확인.
 
-- [ ] T071 spec의 화면 다섯을 Figma와 대조하고 어긋난 값을 고친다. 절차는 [figma-design-fidelity.md](../../conventions/figma-design-fidelity.md) [스플래시](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-292348) [늦어질 때](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-292368) [인터넷 끊김](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-292396) [불러오지 못함](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-292459) [참여할 수 없는 초대](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-299152) `feature/splash/src/main/java/team/mino/feature/splash/main/screen/`
+- [x] T071 spec의 화면 다섯을 Figma와 대조하고 어긋난 값을 고친다. 절차는 [figma-design-fidelity.md](../../conventions/figma-design-fidelity.md) [스플래시](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-292348) [늦어질 때](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-292368) [인터넷 끊김](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-292396) [불러오지 못함](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-292459) [참여할 수 없는 초대](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-299152) `feature/splash/src/main/java/team/mino/feature/splash/main/screen/` `app/src/main/res/`
 - [ ] T072 [quickstart.md](quickstart.md)를 처음부터 끝까지 실행한다 `docs/specs/splash-screen/quickstart.md`
 
 ---
