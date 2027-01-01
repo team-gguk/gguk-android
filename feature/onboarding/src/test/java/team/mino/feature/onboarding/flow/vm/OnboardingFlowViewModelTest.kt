@@ -3,6 +3,7 @@ package team.mino.feature.onboarding.flow.vm
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
@@ -69,6 +70,8 @@ class OnboardingFlowViewModelTest {
     fun setUp() {
         // viewModelScope가 Main에서 돌아 인텐트 처리가 즉시 실행되도록 한다.
         Dispatchers.setMain(UnconfinedTestDispatcher())
+        // 전역 통로라 앞 테스트가 남긴 예외가 섞이지 않게 비운다.
+        takeUncaughtErrors()
     }
 
     @After
@@ -1593,6 +1596,206 @@ class OnboardingFlowViewModelTest {
             assertTrue(unavailable.effects.isEmpty())
         }
 
+    @Test
+    fun `참여한 방을 적지 못해도 초대를 남긴 채 튜토리얼을 열고 마치면 그 방을 연다`() =
+        runTest {
+            pendingInvitationRepository.inviteCode = INVITE_CODE
+            progressRepository.writeFailures[Call.SetInvitedRoomId(INVITED_ROOM_ID)] = WRITE_FAILURE
+            val run = advancedTo(OnboardingStep.PROFILE)
+
+            run.send(OnboardingFlowIntent.ProfileSaved, OnboardingFlowIntent.ProfileSaved)
+
+            assertEquals(JOINED_BEFORE_TUTORIAL - Call.ForgetInvitation(INVITE_CODE), callLog.calls)
+            assertEquals(INVITE_CODE, pendingInvitationRepository.inviteCode)
+            assertEquals(InvitationStatus.Idle, run.state.invitation)
+            assertEquals(INVITED_ROOM_ID, run.state.invitedRoomId)
+            run.assertMovedDespiteWriteFailure(OnboardingFlowSideEffect.NavigateToTutorial)
+
+            run.settle()
+            run.send(OnboardingFlowIntent.TutorialFinished)
+
+            assertEquals(listOf(OnboardingFlowSideEffect.NavigateToHomeWithRoom(INVITED_ROOM_ID)), run.effects)
+        }
+
+    @Test
+    fun `참여한 방을 적지 못한 채 껐다 켜면 다시 참여한다`() =
+        runTest {
+            pendingInvitationRepository.inviteCode = INVITE_CODE
+            progressRepository.writeFailures[Call.SetInvitedRoomId(INVITED_ROOM_ID)] = WRITE_FAILURE
+            val run = advancedTo(OnboardingStep.PROFILE)
+            run.send(OnboardingFlowIntent.ProfileSaved)
+            progressRepository.writeFailures.clear()
+
+            val reopened = reopen(run)
+
+            assertEquals(JOINED_BEFORE_TUTORIAL, callLog.calls)
+            assertEquals(listOf(OnboardingFlowSideEffect.NavigateToTutorial), reopened.effects)
+        }
+
+    @Test
+    fun `참여한 방을 적고 초대를 지우지 못해도 튜토리얼을 연다`() =
+        runTest {
+            pendingInvitationRepository.inviteCode = INVITE_CODE
+            pendingInvitationRepository.forgetFailure = WRITE_FAILURE
+            val run = advancedTo(OnboardingStep.PROFILE)
+
+            run.send(OnboardingFlowIntent.ProfileSaved)
+
+            assertEquals(JOINED_BEFORE_TUTORIAL, callLog.calls)
+            assertEquals(INVITED_ROOM_ID, progressRepository.progress.invitedRoomId)
+            assertEquals(InvitationStatus.Idle, run.state.invitation)
+            run.assertMovedDespiteWriteFailure(OnboardingFlowSideEffect.NavigateToTutorial)
+        }
+
+    @Test
+    fun `로그인한 뒤 참여하고 완료를 적지 못해도 초대를 남긴 채 그 방을 연다`() =
+        runTest {
+            val run = loggedInWithInvitation()
+            failMarkCompleted()
+
+            run.send(OnboardingFlowIntent.ProfileSignedIn)
+
+            assertEquals(JOIN + Call.MarkCompleted, callLog.calls)
+            assertEquals(INVITE_CODE, pendingInvitationRepository.inviteCode)
+            run.assertMovedDespiteWriteFailure(OnboardingFlowSideEffect.NavigateToHomeWithRoom(INVITED_ROOM_ID))
+        }
+
+    @Test
+    fun `로그인한 뒤 참여하고 초대를 지우지 못해도 그 방을 연다`() =
+        runTest {
+            val run = loggedInWithInvitation()
+            pendingInvitationRepository.forgetFailure = WRITE_FAILURE
+
+            run.send(OnboardingFlowIntent.ProfileSignedIn)
+
+            assertEquals(JOIN + Call.MarkCompleted + Call.ForgetInvitation(INVITE_CODE), callLog.calls)
+            run.assertMovedDespiteWriteFailure(OnboardingFlowSideEffect.NavigateToHomeWithRoom(INVITED_ROOM_ID))
+        }
+
+    @Test
+    fun `FR-033 로그인한 뒤 참여할 수 없고 완료를 적지 못해도 초대를 남긴 채 코드를 실어 홈을 연다`() =
+        runTest {
+            val run = loggedInWithInvitation(failure = http(404))
+            failMarkCompleted()
+
+            run.send(OnboardingFlowIntent.ProfileSignedIn)
+
+            assertEquals(INVITE_CODE, pendingInvitationRepository.inviteCode)
+            run.assertMovedDespiteWriteFailure(
+                OnboardingFlowSideEffect.NavigateToHomeWithUnavailableInvite(INVITE_CODE),
+            )
+        }
+
+    @Test
+    fun `FR-034 로그인한 사용자가 나중에 하기를 눌렀는데 완료를 적지 못해도 초대를 남긴 채 홈을 연다`() =
+        runTest {
+            val run = signedInWithInvitation(failure = NETWORK_FAILURE)
+            failMarkCompleted()
+
+            run.send(OnboardingFlowIntent.InvitationLaterClicked)
+
+            assertEquals(INVITE_CODE, pendingInvitationRepository.inviteCode)
+            run.assertMovedDespiteWriteFailure(OnboardingFlowSideEffect.NavigateToHome)
+        }
+
+    @Test
+    fun `초대 없이 로그인한 뒤 완료를 적지 못해도 홈을 연다`() =
+        runTest {
+            val run = loggedInWithInvitation()
+            pendingInvitationRepository.inviteCode = null
+            failMarkCompleted()
+
+            run.send(OnboardingFlowIntent.ProfileSignedIn)
+
+            assertEquals(listOf(Call.MarkCompleted), callLog.calls)
+            run.assertMovedDespiteWriteFailure(OnboardingFlowSideEffect.NavigateToHome)
+        }
+
+    @Test
+    fun `FR-031 EC-025 튜토리얼을 마치며 방을 확인한 뒤 완료를 적지 못해도 정해진 곳을 연다`() =
+        runTest {
+            listOf(
+                null to OnboardingFlowSideEffect.NavigateToHomeWithRoom(INVITED_ROOM_ID),
+                http(404) to OnboardingFlowSideEffect.NavigateToHomeWithUnavailableInvite(inviteCode = ""),
+            ).forEach { (roomFailure, destination) ->
+                val run = openTutorialWithInvitedRoom(roomFailure)
+                failMarkCompleted()
+
+                run.send(OnboardingFlowIntent.TutorialFinished)
+
+                assertEquals(listOf(Call.GetRoom(INVITED_ROOM_ID), Call.MarkCompleted), callLog.calls)
+                run.assertMovedDespiteWriteFailure(destination)
+            }
+        }
+
+    @Test
+    fun `방 확인과 완료 기록이 모두 버그로 끝나도 그 방을 열고 두 예외를 함께 전파한다`() =
+        runTest {
+            val bug = IllegalStateException("매핑되지 않은 실패")
+            val run = openTutorialWithInvitedRoom(roomFailure = bug)
+            failMarkCompleted()
+
+            run.send(OnboardingFlowIntent.TutorialFinished)
+
+            assertEquals(InvitationStatus.Idle, run.state.invitation)
+            assertEquals(listOf(OnboardingFlowSideEffect.NavigateToHomeWithRoom(INVITED_ROOM_ID)), run.effects)
+            assertEquals(listOf(bug), takeUncaughtErrors())
+            assertEquals(listOf(WRITE_FAILURE), bug.suppressed.toList())
+        }
+
+    @Test
+    fun `EC-028 초대 링크로 열려 참여하고 완료를 적지 못해도 튜토리얼 없이 그 방을 연다`() =
+        runTest {
+            pendingInvitationRepository.inviteCode = INVITE_CODE
+            givenStopped(OnboardingStep.ROOM_FORM)
+            failMarkCompleted()
+
+            val run = open(fromInviteLink = true)
+
+            assertEquals(INVITE_CODE, pendingInvitationRepository.inviteCode)
+            run.assertMovedDespiteWriteFailure(OnboardingFlowSideEffect.NavigateToHomeWithRoom(INVITED_ROOM_ID))
+        }
+
+    @Test
+    fun `참여할 수 없는 초대를 지우지 못해도 확인창을 그대로 두고 확인을 누르면 튜토리얼을 연다`() =
+        runTest {
+            pendingInvitationRepository.forgetFailure = WRITE_FAILURE
+
+            val run = openStoppedAtRoomForm(failure = http(404))
+
+            assertEquals(InvitationStatus.Unavailable, run.state.invitation)
+            assertTrue(run.effects.isEmpty())
+            assertWriteFailureReported()
+
+            run.send(
+                OnboardingFlowIntent.InvitationUnavailableConfirmed,
+                OnboardingFlowIntent.InvitationUnavailableConfirmed,
+            )
+
+            assertEquals(InvitationStatus.Idle, run.state.invitation)
+            assertEquals(OnboardingStep.TUTORIAL, run.state.step)
+            assertEquals(listOf(OnboardingFlowSideEffect.NavigateToTutorial), run.effects)
+        }
+
+    @Test
+    fun `UX-005 적지 못한 채 홈으로 나간 뒤에 온 조작은 다시 처리하지 않는다`() =
+        runTest {
+            val signedIn = loggedInWithInvitation()
+            failMarkCompleted()
+            signedIn.send(OnboardingFlowIntent.ProfileSignedIn)
+            signedIn.assertIgnoresInputAfterLeaving()
+
+            progressRepository.writeFailures.clear()
+            val postponed = signedInWithInvitation(failure = NETWORK_FAILURE)
+            failMarkCompleted()
+            postponed.send(OnboardingFlowIntent.InvitationLaterClicked)
+            postponed.assertIgnoresInputAfterLeaving()
+
+            val finished = openTutorialWithInvitedRoom()
+            finished.send(OnboardingFlowIntent.TutorialFinished)
+            finished.assertIgnoresInputAfterLeaving()
+        }
+
     // endregion
 
     private fun givenStopped(
@@ -1618,6 +1821,10 @@ class OnboardingFlowViewModelTest {
     }
 
     private fun holdWrites() = CompletableDeferred<Unit>().also { progressRepository.writeGate = it }
+
+    private fun failMarkCompleted() {
+        progressRepository.writeFailures[Call.MarkCompleted] = WRITE_FAILURE
+    }
 
     private fun holdJoin() = CompletableDeferred<Unit>().also { roomInvitationRepository.gate = it }
 
@@ -1700,15 +1907,26 @@ class OnboardingFlowViewModelTest {
         return open(fromInviteLink)
     }
 
+    /** 초대로 참여한 회원이 튜토리얼에 있다. 방 확인은 [roomFailure]로 끝난다. */
+    private fun TestScope.openTutorialWithInvitedRoom(roomFailure: Throwable? = null): OnboardingRun {
+        pendingInvitationRepository.inviteCode = null
+        roomRepository.failure = roomFailure
+        givenStopped(OnboardingStep.TUTORIAL, invitedRoomId = INVITED_ROOM_ID)
+        return open().apply { settle() }
+    }
+
     /** 초대를 기억한 비회원이 프로필이 있는 계정으로 로그인했고, 참여가 [failure]로 끝난다. */
-    private suspend fun TestScope.signedInWithInvitation(failure: Throwable): OnboardingRun {
+    private suspend fun TestScope.signedInWithInvitation(failure: Throwable): OnboardingRun =
+        loggedInWithInvitation(failure).apply { send(OnboardingFlowIntent.ProfileSignedIn) }
+
+    /** [signedInWithInvitation]에서 로그인만 마치고 그 결과는 아직 온보딩에 오지 않았다. */
+    private suspend fun TestScope.loggedInWithInvitation(failure: Throwable? = null): OnboardingRun {
         sessionRepository.state = GUEST
         pendingInvitationRepository.inviteCode = INVITE_CODE
         roomInvitationRepository.failure = failure
         val run = advancedTo(OnboardingStep.PROFILE)
         login(PROFILE)
         callLog.clear()
-        run.send(OnboardingFlowIntent.ProfileSignedIn)
         return run
     }
 
@@ -1724,6 +1942,43 @@ class OnboardingFlowViewModelTest {
 
     private fun OnboardingRun.assertUntouched(step: OnboardingStep) {
         assertEquals(step, state.step)
+        assertTrue("남긴 기록: ${callLog.calls}", callLog.calls.isEmpty())
+        assertTrue("나간 사이드 이펙트: $effects", effects.isEmpty())
+    }
+
+    /** 기기에 적지 못했어도 [destination]을 한 번 열고, 진행 표시를 거두고, 그 예외를 전역 핸들러로 보냈다. */
+    private fun OnboardingRun.assertMovedDespiteWriteFailure(destination: OnboardingFlowSideEffect) {
+        assertEquals(listOf(destination), effects)
+        assertFalse("진행 상태가 남았다: ${state.invitation}", state.invitation is InvitationStatus.InProgress)
+        assertWriteFailureReported()
+    }
+
+    private fun assertWriteFailureReported() {
+        val errors = takeUncaughtErrors()
+        assertEquals("전역 핸들러에 닿은 예외: $errors", 1, errors.size)
+        assertSame(WRITE_FAILURE, errors.single())
+    }
+
+    /** 전역 핸들러에 쌓인 예외를 모두 꺼낸다. 없으면 기다리지 않고 빈 목록을 준다. */
+    private fun takeUncaughtErrors(): List<Throwable> {
+        val errors = mutableListOf<Throwable>()
+        CoroutineScope(Dispatchers.Unconfined).launch { UncaughtErrorHandler.errors.toList(errors) }.cancel()
+        return errors
+    }
+
+    /** 홈을 연 데서 시작해, 그 뒤에 온 조작이 기록도 화면 이동도 만들지 않는지 본다. */
+    private fun OnboardingRun.assertIgnoresInputAfterLeaving() {
+        assertEquals("나간 사이드 이펙트: $effects", 1, effects.size)
+        settle()
+
+        send(
+            OnboardingFlowIntent.ProfileSignedIn,
+            OnboardingFlowIntent.ProfileSaved,
+            OnboardingFlowIntent.InvitationRetryClicked,
+            OnboardingFlowIntent.InvitationLaterClicked,
+            OnboardingFlowIntent.TutorialFinished,
+        )
+
         assertTrue("남긴 기록: ${callLog.calls}", callLog.calls.isEmpty())
         assertTrue("나간 사이드 이펙트: $effects", effects.isEmpty())
     }
@@ -1802,6 +2057,9 @@ class OnboardingFlowViewModelTest {
                 JOIN +
                 Call.SetInvitedRoomId(INVITED_ROOM_ID) +
                 Call.ForgetInvitation(INVITE_CODE)
+
+        /** 기기에 적거나 지우지 못한 실패. */
+        val WRITE_FAILURE = IOException("기기에 쓰지 못했다")
 
         val NETWORK_FAILURE = MinoDomainException.Network(IOException())
 
