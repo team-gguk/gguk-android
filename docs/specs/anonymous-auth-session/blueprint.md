@@ -1,11 +1,11 @@
 ---
-version: 2.0.0
+version: 2.1.0
 status: created
 based_on:
   spec: { version: 2.1.0 }
   constitution: { version: 1.2.0 }
 created: 2026-11-22
-updated: 2026-12-29
+updated: 2027-01-01
 ---
 # 설계: 인증 세션
 
@@ -92,7 +92,7 @@ feature 네 곳은 기존 표면이 사라져 함께 고쳐야 컴파일된다. 
 | `SessionState` · `SessionType` · `SessionEndReason` · `SocialCredential` | `core/domain/.../model/Session.kt` | 세션의 상태와 입력 값([data-model.md](./data-model.md) §1) | FR-015, FR-020 |
 | `SessionRepository` | `core/domain/.../repository/SessionRepository.kt` | 세션을 읽고 바꾸는 유일한 표면. 동작과 호출자 조건은 [계약](./contracts/session-repository.md) | FR-001, FR-002, FR-004, FR-013, FR-014, FR-022 ~ FR-025 |
 | `StartGuestSessionUseCase` · `ResumeLegacySessionUseCase` | `core/domain/.../usecase/` | Repository에 위임한다 | FR-001, FR-022 |
-| `SessionManager` | `core/data/.../session/SessionManager.kt` | `internal`, `@Singleton`. `SessionTokenProvider`를 구현하고 `SessionRepositoryImpl`이 위임한다. `Mutex` 하나로 세션을 바꾸는 일을 직렬화하고, 요청과 저장은 취소되지 않게 감싼다. 최종 거부와 일시적 실패를 [계약](./contracts/auth-api.md)의 표로 판정한다. 세션을 바꾸거나 끝낼 때 로컬 캐시를 먼저 지운다 | FR-004, FR-006, FR-012, FR-014, FR-020 ~ FR-027 |
+| `SessionManager` | `core/data/.../session/SessionManager.kt` | `internal`, `@Singleton`. `SessionTokenProvider`를 구현하고 `SessionRepositoryImpl`이 위임한다. `Mutex` 하나로 세션을 바꾸는 일을 직렬화하고, 요청과 저장은 취소되지 않게 감싼다. 최종 거부와 일시적 실패를 [계약](./contracts/auth-api.md)의 표로 판정한다. 세션을 바꾸거나 끝낼 때 로컬 캐시를 먼저 지운다. 로그아웃과 탈퇴로 끝낼 때는 기억한 초대도 먼저 지운다([data-model.md](./data-model.md) §4) | FR-004, FR-006, FR-012, FR-014, FR-020 ~ FR-027 |
 | `SessionStore` | `core/data/.../session/SessionStore.kt` | 세션 전용 DataStore. 세션과 끝난 이유를 한 번에 쓰고 읽는다 | FR-002, FR-006, FR-007, FR-024 |
 | `LegacyAuthProvider` | `core/data/.../auth/` | 남아 있는 Firebase 세션의 유무, ID 토큰, 로그아웃([계약](./contracts/identity-proof-attachment.md) §3) | FR-015, FR-022, FR-023 |
 | `AuthApiService` | `core/data/.../network/service/AuthApiService.kt` | 서버 인증 API 다섯 개. 토큰을 인자로 받는다. 탈퇴는 `user` 태그지만 세션 잠금 안에서 불러야 해 여기 둔다 | FR-001, FR-010, FR-012, FR-024, FR-025 |
@@ -144,7 +144,7 @@ feature 네 곳은 기존 표면이 사라져 함께 고쳐야 컴파일된다. 
 **US6. 로그인, 로그아웃, 탈퇴**
 
 1. `login`: 잠금을 잡고 비회원의 access 토큰과 소셜 ID 토큰을 보낸다. 서버가 기록 이전까지 마치고 응답하면 캐시를 지우고 새 `id`의 `MEMBER` 세션을 저장한다. 실패하면 비회원 세션이 남는다.
-2. `logout`·`withdraw`: 잠금을 잡고 서버에 요청한다. 성공하면 Firebase 로그아웃, 캐시 삭제, 세션 삭제와 이유 기록 순으로 마친다. 이후 이동은 US4의 2단계와 같다.
+2. `logout`·`withdraw`: 잠금을 잡고 서버에 요청한다. 성공하면 Firebase 로그아웃, 캐시 삭제, 기억한 초대 삭제, 세션 삭제와 이유 기록 순으로 마친다. 이후 이동은 US4의 2단계와 같다.
 3. 로그인 뒤에도 남는 화면은 `Active.id`의 변화를 보고 다시 조회한다(S-7). 어느 화면이 해당하는지는 `login`이 정한다.
 
 ## 인터페이스 계약
