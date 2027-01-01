@@ -16,7 +16,10 @@ import team.mino.core.domain.repository.OnboardingProgressRepository
 import team.mino.core.domain.repository.ProfileRepository
 import java.io.IOException
 
-/** 로그인 직후의 프로필 확인과 온보딩 완료 기록을 고정한다(`docs/specs/login/research.md` R-005). */
+/**
+ * 로그인 직후의 프로필 확인과 온보딩 기록을 고정한다(`docs/specs/login/research.md` R-005,
+ * `docs/specs/onboarding-flow/contracts/onboarding-progress.md` §3).
+ */
 class ConfirmLoginProfileUseCaseTest {
     private val profileRepository = FakeConfirmProfileRepository()
     private val onboardingProgressRepository = FakeConfirmOnboardingProgressRepository()
@@ -64,8 +67,50 @@ class ConfirmLoginProfileUseCaseTest {
             assertEquals(0, onboardingProgressRepository.markCompletedCount)
         }
 
+    @Test
+    fun `FR-022 FR-028 서버에 프로필이 없으면 이전 세션의 기록은 남지 않고 새 세션의 PROFILE만 남는다`() =
+        runTest {
+            onboardingProgressRepository.progress = previousSessionProgress
+            onboardingProgressRepository.activeSessionId = "session-2"
+            profileRepository.remote = null
+
+            assertFalse(confirmLoginProfile())
+            assertEquals(
+                OnboardingProgress(
+                    lastStep = OnboardingStep.PROFILE,
+                    createdRoomId = null,
+                    invitedRoomId = null,
+                    isCompleted = false,
+                    sessionId = "session-2",
+                ),
+                onboardingProgressRepository.progress,
+            )
+        }
+
+    @Test
+    fun `FR-022 FR-028 프로필을 확인하지 못하면 온보딩 기록을 그대로 둔다`() =
+        runTest {
+            val failure = IOException("프로필 확인 실패")
+            onboardingProgressRepository.progress = previousSessionProgress
+            onboardingProgressRepository.activeSessionId = "session-2"
+            profileRepository.refreshFailure = failure
+
+            assertSame(failure, runCatching { confirmLoginProfile() }.exceptionOrNull())
+            assertEquals(previousSessionProgress, onboardingProgressRepository.progress)
+        }
+
     private companion object {
         val profile = Profile(nickname = "민호", avatar = ProfileAvatar.Person3)
+
+        /** 모든 값이 기본값과 달라, 하나라도 지워지지 않으면 드러난다. */
+        val previousSessionProgress =
+            OnboardingProgress(
+                lastStep = OnboardingStep.TUTORIAL,
+                createdRoomId = "room-1",
+                invitedRoomId = "room-9",
+                isCompleted = true,
+                sessionId = "session-1",
+            )
     }
 }
 
@@ -89,20 +134,35 @@ private class FakeConfirmProfileRepository : ProfileRepository {
     override suspend fun currentUserId(): String? = error("not used in this test")
 }
 
+/**
+ * 실제 구현처럼 쓰기 함수는 자기 값과 지금 세션의 ID([activeSessionId])만 바꾸고, 모든 값을 지우는 것은
+ * [reset]뿐이다(`docs/specs/splash-screen/contracts/invitation-acceptance.md` §3).
+ */
 private class FakeConfirmOnboardingProgressRepository : OnboardingProgressRepository {
+    var progress = OnboardingProgress()
+    var activeSessionId = "session-1"
     var markCompletedCount = 0
+
+    override suspend fun getProgress(): OnboardingProgress = progress
+
+    override suspend fun setCurrentStep(step: OnboardingStep) {
+        progress = progress.copy(lastStep = step, sessionId = activeSessionId)
+    }
+
+    override suspend fun setCreatedRoomId(roomId: String) {
+        progress = progress.copy(createdRoomId = roomId, sessionId = activeSessionId)
+    }
+
+    override suspend fun setInvitedRoomId(roomId: String) {
+        progress = progress.copy(invitedRoomId = roomId, sessionId = activeSessionId)
+    }
 
     override suspend fun markCompleted() {
         markCompletedCount++
+        progress = progress.copy(isCompleted = true, sessionId = activeSessionId)
     }
 
-    override suspend fun getProgress(): OnboardingProgress = error("not used in this test")
-
-    override suspend fun setCurrentStep(step: OnboardingStep) = error("not used in this test")
-
-    override suspend fun setCreatedRoomId(roomId: String) = error("not used in this test")
-
-    override suspend fun setInvitedRoomId(roomId: String) = error("not used in this test")
-
-    override suspend fun reset() = error("not used in this test")
+    override suspend fun reset() {
+        progress = OnboardingProgress()
+    }
 }
