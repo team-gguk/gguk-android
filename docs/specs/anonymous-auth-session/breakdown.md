@@ -2,7 +2,7 @@
 version: 2.0.0
 status: created
 based_on:
-  blueprint: { version: 2.0.0 }
+  blueprint: { version: 2.1.0 }
 created: 2026-11-22
 updated: 2026-12-29
 ---

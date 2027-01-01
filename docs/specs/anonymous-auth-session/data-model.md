@@ -63,5 +63,6 @@ enum class SocialLoginProvider { GOOGLE, KAKAO }
 |---|---|
 | 프로필 캐시(`profile_nickname`, `profile_avatar`) | `ProfileLocalDataSource` |
 | 홈의 마지막 방(`home_last_room_id`) | `HomePreferencesLocalDataSource` |
+| 기억한 초대. 로그아웃과 탈퇴에서만 지운다. 만료와 로그인에 따른 교체에서는 남긴다 | `PendingInvitationLocalDataSource` |
 
 `LegacyPending` → `Active(GUEST)`는 같은 사용자이므로 지우지 않는다. 남기는 값과 이유는 [R-022](./research.md)를 본다.
