@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.compose.rememberNavController
 import team.mino.core.analytics.screen.TrackScreenViews
 import team.mino.core.common.ui.scaffold.MinoScaffold
+import team.mino.core.designsystem.theme.MinoAndroidTheme
 
 /**
  * `:feature:splash`의 진입 컴포저블. Activity가 여는 것은 이 셸이다.
@@ -34,7 +35,10 @@ internal fun SplashShell(
     val navController = rememberNavController()
     TrackScreenViews(navController)
 
-    MinoScaffold(modifier = modifier) { _ ->
+    MinoScaffold(
+        modifier = modifier,
+        containerColor = MinoAndroidTheme.colors.backgroundNormalAlternative,
+    ) { _ ->
         SplashNavHost(
             navController = navController,
             skipsMinimumExposure = skipsMinimumExposure,
