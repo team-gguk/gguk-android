@@ -7,6 +7,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -19,6 +20,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -29,6 +31,7 @@ import team.mino.core.domain.model.RoomNameValidation
 import team.mino.core.domain.usecase.ValidateRoomDescriptionUseCase
 import team.mino.core.domain.usecase.ValidateRoomNameUseCase
 import team.mino.core.errorhandling.MinoDomainException
+import team.mino.core.errorhandling.UncaughtErrorHandler
 import team.mino.feature.roomform.fake.FakeRoomRepository
 import team.mino.feature.roomform.fake.testRoom
 import team.mino.feature.roomform.form.model.RoomFormDialog
@@ -320,6 +323,32 @@ class RoomFormViewModelTest {
             advanceTimeBy(2_000)
 
             assertFalse(viewModel.state.value.isProgressVisible)
+        }
+
+    @Test
+    fun `예상하지 못한 오류가 나면 막은 상태를 풀고 공통 통로로 알린다`() =
+        runTest(dispatcher) {
+            val bug = IllegalStateException("bug")
+            roomRepository.createFailure = bug
+            roomRepository.updateFailure = bug
+            val create = createFilledViewModel()
+            val edit = createViewModel(roomId = "room-1").apply { enterName("다른 이름") }
+
+            listOf(create, edit).forEach { viewModel ->
+                val errors = collect(viewModel.domainErrors)
+                val gate = CompletableDeferred<Unit>()
+                roomRepository.gate = gate
+                val beforeSubmit = viewModel.state.value
+
+                viewModel.submitAndConfirm()
+                advanceTimeBy(1_500)
+                assertTrue(viewModel.state.value.isProgressVisible)
+                gate.complete(Unit)
+
+                assertEquals(beforeSubmit, viewModel.state.value)
+                assertSame(bug, UncaughtErrorHandler.errors.first())
+                assertEquals(emptyList<MinoDomainException>(), errors)
+            }
         }
 
     // US4. 편집

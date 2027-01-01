@@ -135,16 +135,24 @@ internal class RoomFormViewModel
                         delay(PROGRESS_DELAY)
                         updateState { copy(isProgressVisible = true) }
                     }
-                val result = runCatchingDomain { block() }
-                progress.cancel()
-                result
-                    .onSuccess { outcome -> postSideEffect(RoomFormSideEffect.Finish(outcome)) }
-                    .onDomainFailure { error ->
-                        updateState { copy(isSubmitting = false, isProgressVisible = false, dialog = null) }
-                        emitDomainError(error)
-                    }
+                try {
+                    runCatchingDomain { block() }
+                        .onSuccess { outcome -> postSideEffect(RoomFormSideEffect.Finish(outcome)) }
+                        .onDomainFailure { error ->
+                            unblock()
+                            emitDomainError(error)
+                        }
+                } catch (error: Throwable) {
+                    // 막은 채로 두면 사용자가 폼을 벗어날 수 없다. 풀기만 하고 안내와 기록은 공통 통로에 맡긴다.
+                    unblock()
+                    throw error
+                } finally {
+                    progress.cancel()
+                }
             }
         }
+
+        private fun unblock() = updateState { copy(isSubmitting = false, isProgressVisible = false, dialog = null) }
 
         private companion object {
             val PROGRESS_DELAY = 1.seconds
