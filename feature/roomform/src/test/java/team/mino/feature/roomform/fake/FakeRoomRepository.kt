@@ -12,7 +12,6 @@ import team.mino.core.domain.model.RoomMemberSummary
 import team.mino.core.domain.model.RoomSummary
 import team.mino.core.domain.model.RoomThumbnail
 import team.mino.core.domain.repository.RoomRepository
-import team.mino.core.errorhandling.MinoDomainException
 import kotlin.time.ExperimentalTime
 
 /** 조회, 만들기, 편집의 결과와 끝나는 시점을 테스트가 정한다. 폼이 쓰지 않는 함수는 부르면 실패한다. */
@@ -24,9 +23,9 @@ internal class FakeRoomRepository : RoomRepository {
     var newRoomId: String = "new-room"
 
     /** 값이 있으면 그 요청이 이 예외로 실패한다. */
-    var getFailure: MinoDomainException? = null
-    var createFailure: MinoDomainException? = null
-    var updateFailure: MinoDomainException? = null
+    var getFailure: Throwable? = null
+    var createFailure: Throwable? = null
+    var updateFailure: Throwable? = null
 
     /** 값이 있으면 모든 요청이 이것이 끝날 때까지 기다린다. */
     var gate: CompletableDeferred<Unit>? = null
@@ -56,7 +55,7 @@ internal class FakeRoomRepository : RoomRepository {
         return testRoom(id = roomId, name = draft.name, description = draft.description, color = draft.color)
     }
 
-    private suspend fun respond(failure: MinoDomainException?) {
+    private suspend fun respond(failure: Throwable?) {
         gate?.await()
         failure?.let { throw it }
     }
