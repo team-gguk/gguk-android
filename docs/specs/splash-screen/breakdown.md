@@ -1,10 +1,10 @@
 ---
-version: 2.5.0
+version: 2.7.0
 status: created
 based_on:
   blueprint: { version: 3.1.0 }
 created: 2026-11-22
-updated: 2026-12-31
+updated: 2027-01-01
 ---
 # 작업 목록: 스플래시 화면
 
@@ -73,13 +73,13 @@ updated: 2026-12-31
 - [x] T018 [US1] `SplashActivity`에 전환을 배선한다 — `Main`은 `MainLauncher`, `Onboarding`은 `ProfileLauncher`에 `PROFILE_ENTRY_POINT_ONBOARDING`을 실어 열고 둘 다 `withFinish = true`(FR-003·FR-004). `OnboardingLauncher`로의 교체는 T034, 싣는 값과 로그인 전환은 T050이다 `feature/splash/src/main/java/team/mino/feature/splash/SplashActivity.kt`
 - [x] T019 [US1] 스플래시가 터치·제스처를 소비하지 않고 전환에 영향을 주지 않게 한다(FR-005·TS-004) `feature/splash/src/main/java/team/mino/feature/splash/main/screen/SplashScreen.kt`
 - [x] T034 [US1] 온보딩 전환을 `ProfileLauncher` 직접 호출에서 `OnboardingLauncher`로 교체한다(T018 위에 얹는다). 전환의 규칙은 [contracts/splash-ui.md §4](contracts/splash-ui.md), 교체 근거는 [onboarding-flow contracts/onboarding-launcher.md §8](../onboarding-flow/contracts/onboarding-launcher.md)이다(FR-003). onboarding-flow의 T049가 구현했다 `feature/splash/src/main/java/team/mino/feature/splash/SplashActivity.kt`
-- [ ] T048 [US1] 메인이 받은 탭에서 시작하고, 탭이 바뀔 때마다 저장한다(T046·T047에 의존). 시작 탭의 우선순위는 [main-entry.md](contracts/main-entry.md)(FR-004·EC-001) `feature/main/src/main/java/team/mino/feature/main/MainActivity.kt` `feature/main/src/main/java/team/mino/feature/main/MainShell.kt`
-- [ ] T036 [US1] `SplashEntry`를 `Login(hasInvite)`, `Onboarding(fromInviteLink)`, `Main`으로 다시 정의하고 `InvitedRoom`을 없앤다. US1의 T042와 US3의 T064가 쓴다. 뜻은 [data-model.md](data-model.md) §1 `core/domain/src/main/kotlin/team/mino/core/domain/model/SplashEntry.kt`
-- [ ] T040 [P] [US1] [until:T042] `ResolveSplashEntryUseCaseTest`를 [splash-entry-decision.md](contracts/splash-entry-decision.md) §1의 1·3·4·6번 줄, §2의 순서, §3의 실패에 맞춰 다시 쓴다. 멈춘 온보딩은 지금 세션의 `PROFILE` 기록과 `sessionId`가 없는 `PROFILE` 기록을 나눠 본다. 세션을 만드는 함수를 부르지 않는 것도 본다(TS-017·TS-002·TS-003-1·TS-003-2·TS-019·TS-020·TS-021) `core/domain/src/test/kotlin/team/mino/core/domain/usecase/ResolveSplashEntryUseCaseTest.kt`
-- [ ] T042 [US1] `ResolveSplashEntryUseCase`를 다시 만든다(T036·T037·T073에 의존). 세션 상태, 이어받기, 프로필, 온보딩 기록으로 정한다. 초대에 걸린 줄은 T064다. 멈춘 온보딩의 조건은 [data-model.md](data-model.md) §2, 규칙은 [splash-entry-decision.md](contracts/splash-entry-decision.md)(FR-003·FR-004·FR-010·FR-012~FR-015) `core/domain/src/main/kotlin/team/mino/core/domain/usecase/ResolveSplashEntryUseCase.kt`
-- [ ] T049 [US1] [until:T050] `SplashViewModelTest`를 다시 쓴다. 13초 임계와 자동 참여의 테스트를 없애고, 3초 전에는 전환하지 않음, 3초 안에 정해지면 스피너가 없음, 3초에 답이 없으면 마친 기록으로 메인, 로그인에서 돌아오면 다시 판정하고 홈으로, 마지막 탭 전달을 본다(TS-001·TS-003·TS-006·TS-016·TS-018) `feature/splash/src/test/java/team/mino/feature/splash/main/vm/SplashViewModelTest.kt`
-- [ ] T050 [US1] 스플래시의 정상 경로를 새 판정으로 바꾼다(T042·T043·T046·T047에 의존). 상태, 인텐트, 사이드 이펙트는 [data-model.md](data-model.md) §3에서 초대를 뺀 부분이고 전환은 [splash-ui.md](contracts/splash-ui.md) §4다. 13초 임계와 실패를 삼키던 자동 참여를 없앤다. 사이드 이펙트가 바뀌어 Route부터 Activity까지 함께 고쳐야 빌드된다. 푸시와 `SessionGuard`의 표면은 그대로 둔다. 로그인 화면이나 온보딩으로 보낼 때 푸시 도착지를 버리고 `MainEntryGate`를 닫는 동작은 PR #373에 있다. 이미 들어와 있으면 남기고, 아니면 합칠 때 넣는다([R-038](research.md))([blueprint.md](blueprint.md))(FR-001~FR-004·FR-011~FR-013·UX-002) `feature/splash/src/main/java/team/mino/feature/splash/main/vm/` `feature/splash/src/main/java/team/mino/feature/splash/main/screen/SplashRoute.kt` `feature/splash/src/main/java/team/mino/feature/splash/SplashNavHost.kt` `feature/splash/src/main/java/team/mino/feature/splash/SplashShell.kt` `feature/splash/src/main/java/team/mino/feature/splash/SplashActivity.kt`
-- [ ] T051 [US1] 진입 판정표를 바꾸는 ADR을 쓰고 ADR 2026-08-29와의 관계, 인덱스를 함께 고친다. 소유권과 `isRegistered()`를 먼저 부르는 순서는 유지하되, 순서의 근거에서 없어진 등록·수정 분기를 빼고 프로필 캐시를 비우는 것만 남긴다. 판정표와 두 기록의 정의를 두는 문서도 하나로 정한다. 근거는 [R-023, R-032](research.md) `docs/adr/`
+- [x] T048 [US1] 메인이 받은 탭에서 시작하고, 탭이 바뀔 때마다 저장한다(T046·T047에 의존). 시작 탭의 우선순위는 [main-entry.md](contracts/main-entry.md). 저장은 `MainViewModel`이 `launchSafely`로 띄우고 실패를 잡지 않는다([error_handling.md §7](../../conventions/error_handling.md))(FR-004·EC-001) `feature/main/src/main/java/team/mino/feature/main/vm/MainViewModel.kt` `feature/main/src/main/java/team/mino/feature/main/MainActivity.kt` `feature/main/src/main/java/team/mino/feature/main/MainShell.kt`
+- [x] T074 [US1] `SplashEntry`를 `Login(hasInvite)`, `Onboarding(fromInviteLink)`, `Main`으로 다시 정의하고 `InvitedRoom`을 없앤다. 있는 `ResolveSplashEntryUseCase`가 컴파일되도록 돌려주는 값만 새 타입에 맞추고 판정은 바꾸지 않는다. US1의 T042와 US3의 T064가 쓴다. 뜻은 [data-model.md](data-model.md) §1 `core/domain/src/main/kotlin/team/mino/core/domain/model/SplashEntry.kt` `core/domain/src/main/kotlin/team/mino/core/domain/usecase/ResolveSplashEntryUseCase.kt`
+- [x] T040 [P] [US1] [until:T042] `ResolveSplashEntryUseCaseTest`를 [splash-entry-decision.md](contracts/splash-entry-decision.md) §1의 1·3·4·6번 줄, §2의 순서, §3의 실패에 맞춰 다시 쓴다. 멈춘 온보딩은 지금 세션의 `PROFILE` 기록과 `sessionId`가 없는 `PROFILE` 기록을 나눠 본다. 세션을 만드는 함수를 부르지 않는 것도 본다(TS-017·TS-002·TS-003-1·TS-003-2·TS-019·TS-020·TS-021) `core/domain/src/test/kotlin/team/mino/core/domain/usecase/ResolveSplashEntryUseCaseTest.kt`
+- [x] T042 [US1] `ResolveSplashEntryUseCase`를 다시 만든다(T037·T073·T074에 의존). 세션 상태, 이어받기, 프로필, 온보딩 기록으로 정한다. 초대에 걸린 줄은 T064다. 멈춘 온보딩의 조건은 [data-model.md](data-model.md) §2, 규칙은 [splash-entry-decision.md](contracts/splash-entry-decision.md)(FR-003·FR-004·FR-010·FR-012~FR-015) `core/domain/src/main/kotlin/team/mino/core/domain/usecase/ResolveSplashEntryUseCase.kt`
+- [x] T049 [US1] [until:T050] `SplashViewModelTest`를 다시 쓴다. 13초 임계와 자동 참여의 테스트를 없애고, 3초 전에는 전환하지 않음, 3초 안에 정해지면 스피너가 없음, 3초에 답이 없으면 마친 기록으로 메인, 로그인에서 돌아오면 다시 판정하고 홈으로, 마지막 탭 전달을 본다(TS-001·TS-003·TS-006·TS-016·TS-018) `feature/splash/src/test/java/team/mino/feature/splash/main/vm/SplashViewModelTest.kt`
+- [x] T050 [US1] 스플래시의 정상 경로를 새 판정으로 바꾼다(T042·T043·T046·T047에 의존). 상태, 인텐트, 사이드 이펙트는 [data-model.md](data-model.md) §3에서 초대를 뺀 부분이고 전환은 [splash-ui.md](contracts/splash-ui.md) §4다. 13초 임계와 실패를 삼키던 자동 참여를 없앤다. 사이드 이펙트가 바뀌어 Route부터 Activity까지 함께 고쳐야 빌드된다. 푸시와 `SessionGuard`의 표면은 그대로 둔다. 로그인 화면이나 온보딩으로 보낼 때 푸시 도착지를 버리고 `MainEntryGate`를 닫는 동작은 PR #373에 있다. 이미 들어와 있으면 남기고, 아니면 합칠 때 넣는다([R-038](research.md))([blueprint.md](blueprint.md))(FR-001~FR-004·FR-011~FR-013·UX-002) `feature/splash/src/main/java/team/mino/feature/splash/main/vm/` `feature/splash/src/main/java/team/mino/feature/splash/main/screen/SplashRoute.kt` `feature/splash/src/main/java/team/mino/feature/splash/SplashNavHost.kt` `feature/splash/src/main/java/team/mino/feature/splash/SplashShell.kt` `feature/splash/src/main/java/team/mino/feature/splash/SplashActivity.kt`
+- [x] T051 [US1] 진입 판정표를 바꾸는 ADR을 쓰고 ADR 2026-08-29와의 관계, 인덱스를 함께 고친다. 소유권과 `isRegistered()`를 먼저 부르는 순서는 유지하되, 순서의 근거에서 없어진 등록·수정 분기를 빼고 프로필 캐시를 비우는 것만 남긴다. 판정표와 두 기록의 정의를 두는 문서도 하나로 정한다. 근거는 [R-023, R-032](research.md) `docs/adr/`
 
 ---
 
@@ -128,7 +128,7 @@ updated: 2026-12-31
 
 - [x] T004 [P] [dropped] `SplashEntry` 봉인 타입(`Onboarding`·`Main`)을 만든다. US1의 T017, US2의 T024가 쓴다. 정의는 [data-model.md §1.2](data-model.md) `core/domain/src/main/kotlin/team/mino/core/domain/model/SplashEntry.kt`
   - **폐기 사유**: `SplashEntry`의 리프가 바뀌었다([R-023](research.md)).
-  - **조치**: T036과 T064가 다시 정의한다.
+  - **조치**: T074와 T064가 다시 정의한다.
 - [x] T006 [US1] [dropped] `ResolveSplashEntryUseCase`를 만든다(T004·T005에 의존). 세션은 확보하지 않는다([R-012](research.md)). 두 근거의 조합은 T032다 `core/domain/src/main/kotlin/team/mino/core/domain/usecase/ResolveSplashEntryUseCase.kt`
   - **폐기 사유**: 세션 처리가 판정 안으로 들어오고 판정표가 바뀌었다([R-022](research.md)).
   - **조치**: T042가 같은 파일을 다시 쓴다.
@@ -186,7 +186,7 @@ updated: 2026-12-31
 ## 의존성과 실행 순서
 
 - **기반 → US1 → US2 → US3 → 마무리**의 순서다. 세 스토리가 `SplashViewModel`과 `SplashRoute`를 함께 고치므로 스토리를 동시에 진행하지 않는다.
-- **앱 전체가 빌드되지 않는 구간이 두 번 있다.** T036부터 T050 전까지와 T064부터 T068 전까지다. `SplashEntry`가 먼저 바뀌고 `:feature:splash`가 나중에 따라오기 때문이다. 바꾸는 모듈 자신은 작업마다 빌드된다. 이 구간을 나눠 병합하지 않는다.
+- **앱 전체가 빌드되지 않는 구간이 두 번 있다.** T074부터 T050 전까지와 T064부터 T068 전까지다. `SplashEntry`가 먼저 바뀌고 `:feature:splash`가 나중에 따라오기 때문이다. 바꾸는 모듈의 앱 코드는 작업마다 빌드된다. `:core:domain`의 테스트는 T040과 T042가 끝나야 컴파일된다. 이 구간을 나눠 병합하지 않는다.
 - **기반을 먼저 `develop`에 넣는다.** `onboarding-flow`가 이것을 받아 구현을 시작한다([R-039](research.md)).
 - **푸시 PR #373을 기다리지 않는다.** `SplashActivity`, `MainActivity`, `MainShell`이 겹치므로 나중에 머지하는 쪽이 맞춘다([R-038](research.md)).
 - **US1과 US2**만으로 초대 없는 실행이 완성된다. 다만 T050이 옛 자동 참여를 없애므로 US3을 마치기 전에는 배포하지 않는다.
