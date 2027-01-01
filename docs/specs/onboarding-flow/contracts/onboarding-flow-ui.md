@@ -114,6 +114,17 @@ sealed interface OnboardingFlowSideEffect : SideEffect {
 
 방은 `RoomRepository.getRoom()`으로 확인하고, 그동안 `invitation`을 `InProgress`로 둔다([R-034](../research.md)). 매핑되지 않은 예외는 방을 연 뒤 다시 던진다.
 
+### 결과가 나온 뒤 기기에 적지 못했을 때
+
+참여나 방 확인의 결과가 나온 뒤의 기록(`setInvitedRoomId`, `markCompleted`)과 초대 삭제(`forget`)가 실패해도 위 두 표의 다음 화면으로 간다. `invitation`을 `InProgress`에 남기지 않는다.
+
+- 표의 순서에서 실패한 것 뒤에 남은 기록과 삭제는 하지 않는다. 방이나 완료를 적지 못했으면 초대가 남아, 앱을 다시 켰을 때 다시 참여한다.
+- 참여한 방은 적지 못했어도 상태의 `invitedRoomId`에 둔다. 앱을 끄지 않고 튜토리얼을 마치면 그 방으로 간다.
+- `ProfileSignedIn` 뒤 [나중에 하기]를 눌렀거나 참여할 초대가 없을 때의 `markCompleted()`도 같다.
+- `Unavailable`을 보인 뒤 초대를 지우지 못해도 확인창은 그대로 둔다. [확인]이 다음 화면으로 간다.
+- 방을 확인하지 않고 튜토리얼을 마치는 경우(비회원, 참여한 방이 없는 회원)는 이 규칙에 들지 않는다. 입력이 막히지 않아 다시 누를 수 있다.
+- 화면을 옮긴 뒤 예외를 다시 던진다. 방을 확인하다 난 매핑되지 않은 예외도 있으면 그것을 던지고, 기록의 예외를 거기에 붙인다. 근거는 [막은 입력 해제 ADR](../../../adr/2027-01-01-release-blocked-input-on-uncaught-error.md)이다.
+
 ### 겹쳐 그리는 것
 
 셸이 그래프 위에 그린다([R-033](../research.md)).
