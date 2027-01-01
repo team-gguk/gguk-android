@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -16,6 +17,7 @@ import team.mino.core.domain.model.SessionType
 import team.mino.core.domain.model.SocialCredential
 import team.mino.core.domain.model.SplashEntry
 import team.mino.core.domain.repository.OnboardingProgressRepository
+import team.mino.core.domain.repository.PendingInvitationRepository
 import team.mino.core.domain.repository.ProfileRegistrationRepository
 import team.mino.core.domain.repository.SessionRepository
 import team.mino.core.errorhandling.MinoDomainException
@@ -25,18 +27,20 @@ import java.io.IOException
  * 판정표, 순서, 실패의 규칙은 `docs/specs/splash-screen/contracts/splash-entry-decision.md` §1~§3이,
  * 멈춘 온보딩과 마친 기록의 뜻은 `docs/specs/splash-screen/data-model.md` §2가 소유한다.
  *
- * 세 Fake가 [calls]를 공유한다. 반환값만으로는 호출 순서와 기록 여부를 알 수 없기 때문이다.
+ * 세션, 프로필, 온보딩 기록의 Fake가 [calls]를 공유한다. 반환값만으로는 호출 순서와 기록 여부를 알 수 없기 때문이다.
  */
 class ResolveSplashEntryUseCaseTest {
     private val calls = mutableListOf<String>()
     private val sessionRepository = FakeSessionRepository(calls)
     private val profileRegistrationRepository = FakeProfileRegistrationRepository(calls)
     private val onboardingProgressRepository = FakeOnboardingProgressRepository(calls)
+    private val pendingInvitationRepository = FakePendingInvitationRepository()
     private val resolveSplashEntry =
         ResolveSplashEntryUseCase(
             sessionRepository = sessionRepository,
             profileRegistrationRepository = profileRegistrationRepository,
             onboardingProgressRepository = onboardingProgressRepository,
+            pendingInvitationRepository = pendingInvitationRepository,
         )
 
     @Test
@@ -44,7 +48,7 @@ class ResolveSplashEntryUseCaseTest {
         runTest {
             arrange(state = SessionState.None)
 
-            assertEquals(LOGIN, resolveSplashEntry())
+            assertEquals(LOGIN, resolveSplashEntry(isInviteLinkEntry = false))
 
             assertTrue(IS_REGISTERED !in calls)
             assertEquals(SessionState.None, sessionRepository.state)
@@ -55,7 +59,7 @@ class ResolveSplashEntryUseCaseTest {
         runTest {
             arrange(state = SessionState.None, progress = completedBy(CURRENT_SESSION_ID))
 
-            assertEquals(LOGIN, resolveSplashEntry())
+            assertEquals(LOGIN, resolveSplashEntry(isInviteLinkEntry = false))
         }
 
     @Test
@@ -64,7 +68,7 @@ class ResolveSplashEntryUseCaseTest {
             SessionType.entries.forEach { type ->
                 arrange(state = activeSession(type), registered = false)
 
-                assertEquals("$type", ONBOARDING, resolveSplashEntry())
+                assertEquals("$type", ONBOARDING, resolveSplashEntry(isInviteLinkEntry = false))
             }
         }
 
@@ -73,7 +77,7 @@ class ResolveSplashEntryUseCaseTest {
         runTest {
             arrange(registered = false, progress = completedBy(CURRENT_SESSION_ID))
 
-            assertEquals(ONBOARDING, resolveSplashEntry())
+            assertEquals(ONBOARDING, resolveSplashEntry(isInviteLinkEntry = false))
 
             assertEquals(OnboardingProgress(), onboardingProgressRepository.progress)
             assertTrue(MARK_COMPLETED !in calls)
@@ -86,7 +90,7 @@ class ResolveSplashEntryUseCaseTest {
                 val progress = stoppedAt(step, sessionId = CURRENT_SESSION_ID)
                 arrange(progress = progress)
 
-                assertEquals("$step", ONBOARDING, resolveSplashEntry())
+                assertEquals("$step", ONBOARDING, resolveSplashEntry(isInviteLinkEntry = false))
                 assertEquals("$step", progress, onboardingProgressRepository.progress)
             }
         }
@@ -98,7 +102,7 @@ class ResolveSplashEntryUseCaseTest {
                 val progress = stoppedAt(step, sessionId = null)
                 arrange(progress = progress)
 
-                assertEquals("$step", ONBOARDING, resolveSplashEntry())
+                assertEquals("$step", ONBOARDING, resolveSplashEntry(isInviteLinkEntry = false))
                 assertEquals("$step", progress, onboardingProgressRepository.progress)
             }
         }
@@ -108,7 +112,7 @@ class ResolveSplashEntryUseCaseTest {
         runTest {
             arrange(progress = stoppedAt(OnboardingStep.PROFILE, sessionId = null))
 
-            assertEquals(SplashEntry.Main, resolveSplashEntry())
+            assertEquals(SplashEntry.Main, resolveSplashEntry(isInviteLinkEntry = false))
 
             assertTrue(MARK_COMPLETED in calls)
         }
@@ -119,7 +123,7 @@ class ResolveSplashEntryUseCaseTest {
             OnboardingStep.entries.forEach { step ->
                 arrange(progress = stoppedAt(step, sessionId = PREVIOUS_SESSION_ID))
 
-                assertEquals("$step", SplashEntry.Main, resolveSplashEntry())
+                assertEquals("$step", SplashEntry.Main, resolveSplashEntry(isInviteLinkEntry = false))
                 assertTrue("$step", MARK_COMPLETED in calls)
             }
         }
@@ -130,7 +134,7 @@ class ResolveSplashEntryUseCaseTest {
             listOf(CURRENT_SESSION_ID, PREVIOUS_SESSION_ID, null).forEach { sessionId ->
                 arrange(progress = completedBy(sessionId))
 
-                assertEquals("sessionId=$sessionId", SplashEntry.Main, resolveSplashEntry())
+                assertEquals("sessionId=$sessionId", SplashEntry.Main, resolveSplashEntry(isInviteLinkEntry = false))
                 assertTrue("sessionId=$sessionId", MARK_COMPLETED in calls)
             }
         }
@@ -141,7 +145,7 @@ class ResolveSplashEntryUseCaseTest {
             arrange(state = SessionState.LegacyPending, progress = completedBy(null))
             sessionRepository.stateAfterResume = activeSession(SessionType.GUEST)
 
-            assertEquals(SplashEntry.Main, resolveSplashEntry())
+            assertEquals(SplashEntry.Main, resolveSplashEntry(isInviteLinkEntry = false))
 
             assertEquals(listOf(RESUME, IS_REGISTERED), calls.filter { it == RESUME || it == IS_REGISTERED })
         }
@@ -152,7 +156,7 @@ class ResolveSplashEntryUseCaseTest {
             arrange(state = SessionState.LegacyPending, progress = completedBy(null))
             sessionRepository.stateAfterResume = SessionState.None
 
-            assertEquals(LOGIN, resolveSplashEntry())
+            assertEquals(LOGIN, resolveSplashEntry(isInviteLinkEntry = false))
 
             assertTrue(IS_REGISTERED !in calls)
         }
@@ -164,7 +168,7 @@ class ResolveSplashEntryUseCaseTest {
             sessionRepository.stateAfterResume = SessionState.None
             sessionRepository.resumeFailure = MinoDomainException.Auth(IOException())
 
-            assertEquals(LOGIN, resolveSplashEntry())
+            assertEquals(LOGIN, resolveSplashEntry(isInviteLinkEntry = false))
         }
 
     @Test
@@ -190,7 +194,7 @@ class ResolveSplashEntryUseCaseTest {
             ).forEach { progress ->
                 arrange(progress = progress)
 
-                resolveSplashEntry()
+                resolveSplashEntry(isInviteLinkEntry = false)
 
                 assertEquals("$progress", IS_REGISTERED, calls.first { it == IS_REGISTERED || it == GET_PROGRESS })
             }
@@ -203,7 +207,7 @@ class ResolveSplashEntryUseCaseTest {
             profileRegistrationRepository.failure = MinoDomainException.Auth(IOException())
             profileRegistrationRepository.onRequest = { sessionRepository.state = SessionState.None }
 
-            assertEquals(LOGIN, resolveSplashEntry())
+            assertEquals(LOGIN, resolveSplashEntry(isInviteLinkEntry = false))
         }
 
     @Test
@@ -213,7 +217,7 @@ class ResolveSplashEntryUseCaseTest {
                 arrange(progress = completedBy(CURRENT_SESSION_ID))
                 profileRegistrationRepository.failure = failure
 
-                assertEquals("$failure", SplashEntry.Main, resolveSplashEntry())
+                assertEquals("$failure", SplashEntry.Main, resolveSplashEntry(isInviteLinkEntry = false))
             }
         }
 
@@ -266,15 +270,206 @@ class ResolveSplashEntryUseCaseTest {
             assertSame(failure, failureOfResolve())
         }
 
+    @Test
+    fun `TS-023 세션이 없고 기억한 초대가 있으면 링크로 들어왔는지와 관계없이 초대를 남긴 채 hasInvite인 Login이다`() =
+        runTest {
+            listOf(true, false).forEach { isInviteLinkEntry ->
+                arrange(state = SessionState.None, inviteCode = INVITE_CODE)
+
+                assertEquals("link=$isInviteLinkEntry", LOGIN_WITH_INVITE, resolveSplashEntry(isInviteLinkEntry))
+
+                assertTrue("link=$isInviteLinkEntry", IS_REGISTERED !in calls)
+                assertEquals("link=$isInviteLinkEntry", INVITE_CODE, pendingInvitationRepository.code)
+            }
+        }
+
+    @Test
+    fun `FR-016 이어받기가 최종 거부되어 세션이 없어져도 기억한 초대가 있으면 hasInvite인 Login이다`() =
+        runTest {
+            listOf(null, MinoDomainException.Auth(IOException())).forEach { failure ->
+                arrange(state = SessionState.LegacyPending, inviteCode = INVITE_CODE)
+                sessionRepository.stateAfterResume = SessionState.None
+                sessionRepository.resumeFailure = failure
+
+                assertEquals("$failure", LOGIN_WITH_INVITE, resolveSplashEntry(isInviteLinkEntry = true))
+            }
+        }
+
+    @Test
+    fun `FR-016 프로필 확인이 실패했고 세션이 없어졌으면 기억한 초대가 있을 때 hasInvite인 Login이다`() =
+        runTest {
+            arrange(progress = completedBy(CURRENT_SESSION_ID), inviteCode = INVITE_CODE)
+            profileRegistrationRepository.failure = MinoDomainException.Auth(IOException())
+            profileRegistrationRepository.onRequest = { sessionRepository.state = SessionState.None }
+
+            assertEquals(LOGIN_WITH_INVITE, resolveSplashEntry(isInviteLinkEntry = true))
+        }
+
+    @Test
+    fun `TS-024 비회원이 초대 링크로 들어오면 프로필과 온보딩 기록에 관계없이 서버에 묻지 않고 Login이다`() =
+        runTest {
+            listOf(true, false).forEach { registered ->
+                listOf(
+                    OnboardingProgress(),
+                    stoppedAt(OnboardingStep.TUTORIAL, sessionId = CURRENT_SESSION_ID),
+                    completedBy(CURRENT_SESSION_ID),
+                ).forEach { progress ->
+                    val case = "registered=$registered, $progress"
+                    arrange(
+                        state = activeSession(SessionType.GUEST),
+                        registered = registered,
+                        progress = progress,
+                        inviteCode = INVITE_CODE,
+                    )
+
+                    assertEquals(case, LOGIN_WITH_INVITE, resolveSplashEntry(isInviteLinkEntry = true))
+
+                    assertTrue(case, IS_REGISTERED !in calls)
+                    assertEquals(case, progress, onboardingProgressRepository.progress)
+                    assertEquals(case, INVITE_CODE, pendingInvitationRepository.code)
+                }
+            }
+        }
+
+    @Test
+    fun `FR-015 예전 세션을 이어받아 비회원이 되었고 초대 링크로 들어왔으면 Login이다`() =
+        runTest {
+            arrange(state = SessionState.LegacyPending, progress = completedBy(null), inviteCode = INVITE_CODE)
+            sessionRepository.stateAfterResume = activeSession(SessionType.GUEST)
+
+            assertEquals(LOGIN_WITH_INVITE, resolveSplashEntry(isInviteLinkEntry = true))
+
+            assertTrue(RESUME in calls)
+        }
+
+    @Test
+    fun `TS-025 프로필이 없는 회원이 초대 링크로 들어오면 초대를 남긴 채 Onboarding이다`() =
+        runTest {
+            listOf(
+                OnboardingProgress(),
+                stoppedAt(OnboardingStep.PROFILE, sessionId = CURRENT_SESSION_ID),
+                completedBy(CURRENT_SESSION_ID),
+            ).forEach { progress ->
+                arrange(registered = false, progress = progress, inviteCode = INVITE_CODE)
+
+                assertEquals("$progress", ONBOARDING, resolveSplashEntry(isInviteLinkEntry = true))
+
+                assertEquals("$progress", INVITE_CODE, pendingInvitationRepository.code)
+            }
+        }
+
+    @Test
+    fun `TS-031 프로필이 없는 비회원이 앱 아이콘으로 켜면 초대를 남긴 채 Onboarding이다`() =
+        runTest {
+            arrange(state = activeSession(SessionType.GUEST), registered = false, inviteCode = INVITE_CODE)
+
+            assertEquals(ONBOARDING, resolveSplashEntry(isInviteLinkEntry = false))
+
+            assertEquals(INVITE_CODE, pendingInvitationRepository.code)
+        }
+
+    @Test
+    fun `EC-010 TS-037 온보딩을 멈춘 회원이 초대 링크로 들어오면 마친 것으로 적지 않고 fromInviteLink인 Onboarding이다`() =
+        runTest {
+            OnboardingStep.entries.forEach { step ->
+                val progress = stoppedAt(step, sessionId = CURRENT_SESSION_ID)
+                arrange(progress = progress, inviteCode = INVITE_CODE)
+
+                assertEquals(
+                    "$step",
+                    SplashEntry.Onboarding(fromInviteLink = true),
+                    resolveSplashEntry(isInviteLinkEntry = true),
+                )
+
+                assertEquals("$step", progress, onboardingProgressRepository.progress)
+                assertEquals("$step", INVITE_CODE, pendingInvitationRepository.code)
+            }
+        }
+
+    @Test
+    fun `EC-011 온보딩을 멈췄고 앱 아이콘으로 켰으면 초대를 남긴 채 fromInviteLink가 아닌 Onboarding이다`() =
+        runTest {
+            SessionType.entries.forEach { type ->
+                arrange(
+                    state = activeSession(type),
+                    progress = stoppedAt(OnboardingStep.TUTORIAL, sessionId = CURRENT_SESSION_ID),
+                    inviteCode = INVITE_CODE,
+                )
+
+                assertEquals("$type", ONBOARDING, resolveSplashEntry(isInviteLinkEntry = false))
+
+                assertEquals("$type", INVITE_CODE, pendingInvitationRepository.code)
+            }
+        }
+
+    @Test
+    fun `TS-026 TS-030 프로필이 있는 회원에게 기억한 초대가 있으면 기록과 초대를 그대로 두고 JoinInvitation이다`() =
+        runTest {
+            listOf(true, false).forEach { isInviteLinkEntry ->
+                listOf(
+                    OnboardingProgress(),
+                    stoppedAt(OnboardingStep.TUTORIAL, sessionId = PREVIOUS_SESSION_ID),
+                    completedBy(CURRENT_SESSION_ID),
+                ).forEach { progress ->
+                    val case = "link=$isInviteLinkEntry, $progress"
+                    arrange(progress = progress, inviteCode = INVITE_CODE)
+
+                    assertEquals(case, JOIN_INVITATION, resolveSplashEntry(isInviteLinkEntry))
+
+                    assertEquals(case, progress, onboardingProgressRepository.progress)
+                    assertEquals(case, INVITE_CODE, pendingInvitationRepository.code)
+                }
+            }
+        }
+
+    @Test
+    fun `TS-029 프로필 확인이 실패해도 지금 세션으로 마친 회원에게 기억한 초대가 있으면 JoinInvitation이다`() =
+        runTest {
+            domainFailures().forEach { failure ->
+                arrange(progress = completedBy(CURRENT_SESSION_ID), inviteCode = INVITE_CODE)
+                profileRegistrationRepository.failure = failure
+
+                assertEquals("$failure", JOIN_INVITATION, resolveSplashEntry(isInviteLinkEntry = true))
+            }
+        }
+
+    @Test
+    fun `FR-010 프로필 확인이 실패했고 마친 기록이 없으면 기억한 초대가 있어도 예외를 그대로 던진다`() =
+        runTest {
+            val failure = MinoDomainException.Network(IOException())
+            arrange(inviteCode = INVITE_CODE)
+            profileRegistrationRepository.failure = failure
+
+            assertSame(failure, failureOfResolve())
+            assertEquals(INVITE_CODE, pendingInvitationRepository.code)
+        }
+
+    @Test
+    fun `EC-013 온보딩을 마친 비회원이 앱 아이콘으로 켜면 기억한 초대를 지우고 Main이다`() =
+        runTest {
+            arrange(
+                state = activeSession(SessionType.GUEST),
+                progress = completedBy(CURRENT_SESSION_ID),
+                inviteCode = INVITE_CODE,
+            )
+
+            assertEquals(SplashEntry.Main, resolveSplashEntry(isInviteLinkEntry = false))
+
+            assertNull(pendingInvitationRepository.code)
+            assertTrue(MARK_COMPLETED in calls)
+        }
+
     private fun arrange(
         state: SessionState = activeSession(SessionType.MEMBER),
         registered: Boolean = true,
         progress: OnboardingProgress = OnboardingProgress(),
+        inviteCode: String? = null,
     ) {
         calls.clear()
         sessionRepository.state = state
         profileRegistrationRepository.registered = registered
         onboardingProgressRepository.progress = progress
+        pendingInvitationRepository.code = inviteCode
     }
 
     private fun activeSession(type: SessionType) = SessionState.Active(type = type, id = CURRENT_SESSION_ID)
@@ -301,7 +496,7 @@ class ResolveSplashEntryUseCaseTest {
     private suspend fun failureOfResolve(): Throwable {
         val entry =
             try {
-                resolveSplashEntry()
+                resolveSplashEntry(isInviteLinkEntry = false)
             } catch (e: Throwable) {
                 return e
             }
@@ -382,9 +577,27 @@ class ResolveSplashEntryUseCaseTest {
         override suspend fun setInvitedRoomId(roomId: String): Unit = notExpected()
     }
 
+    /** 초대는 판정하기 전에 저장된다. 판정이 새로 기억하면 테스트가 실패한다. */
+    private class FakePendingInvitationRepository : PendingInvitationRepository {
+        var code: String? = null
+
+        override suspend fun getInviteCode(): String? = code
+
+        override suspend fun remember(inviteCode: String): Unit = notExpected()
+
+        override suspend fun forget(inviteCode: String) {
+            if (code == inviteCode) code = null
+        }
+
+        override suspend fun clear() {
+            code = null
+        }
+    }
+
     private companion object {
         const val CURRENT_SESSION_ID = "session-current"
         const val PREVIOUS_SESSION_ID = "session-previous"
+        const val INVITE_CODE = "invite-code"
 
         const val RESUME = "resumeLegacySession"
         const val IS_REGISTERED = "isRegistered"
@@ -392,6 +605,8 @@ class ResolveSplashEntryUseCaseTest {
         const val MARK_COMPLETED = "markCompleted"
 
         val LOGIN = SplashEntry.Login(hasInvite = false)
+        val LOGIN_WITH_INVITE = SplashEntry.Login(hasInvite = true)
+        val JOIN_INVITATION = SplashEntry.JoinInvitation(inviteCode = INVITE_CODE)
         val ONBOARDING = SplashEntry.Onboarding(fromInviteLink = false)
 
         fun notExpected(): Nothing = throw AssertionError("진입 판정이 부르지 않는 함수다")
