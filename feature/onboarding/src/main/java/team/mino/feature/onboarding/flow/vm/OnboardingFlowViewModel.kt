@@ -293,21 +293,33 @@ internal class OnboardingFlowViewModel @Inject constructor(
         roomId: String,
     ) {
         if (invitationRoute == InvitationRoute.TUTORIAL) {
-            onboardingProgressRepository.setInvitedRoomId(roomId)
-            pendingInvitationRepository.forget(inviteCode)
-            updateState { copy(invitedRoomId = roomId, invitation = InvitationStatus.Idle) }
-            postSideEffect(OnboardingFlowSideEffect.NavigateToTutorial)
+            recordThenMove(
+                record = {
+                    onboardingProgressRepository.setInvitedRoomId(roomId)
+                    pendingInvitationRepository.forget(inviteCode)
+                },
+                move = {
+                    updateState { copy(invitedRoomId = roomId, invitation = InvitationStatus.Idle) }
+                    postSideEffect(OnboardingFlowSideEffect.NavigateToTutorial)
+                },
+            )
         } else {
-            onboardingProgressRepository.markCompleted()
-            pendingInvitationRepository.forget(inviteCode)
-            leave(OnboardingFlowSideEffect.NavigateToHomeWithRoom(roomId))
+            recordThenMove(
+                record = {
+                    onboardingProgressRepository.markCompleted()
+                    pendingInvitationRepository.forget(inviteCode)
+                },
+                move = { leave(OnboardingFlowSideEffect.NavigateToHomeWithRoom(roomId)) },
+            )
         }
     }
 
     private suspend fun onInvitationUnavailable(inviteCode: String) {
         if (invitationRoute == InvitationRoute.HOME) {
-            onboardingProgressRepository.markCompleted()
-            leave(OnboardingFlowSideEffect.NavigateToHomeWithUnavailableInvite(inviteCode))
+            recordThenMove(
+                record = { onboardingProgressRepository.markCompleted() },
+                move = { leave(OnboardingFlowSideEffect.NavigateToHomeWithUnavailableInvite(inviteCode)) },
+            )
         } else {
             updateState { copy(invitation = InvitationStatus.Unavailable) }
             pendingInvitationRepository.forget(inviteCode)
@@ -354,8 +366,10 @@ internal class OnboardingFlowViewModel @Inject constructor(
     /** 참여하지 않고 다음으로 간다. */
     private suspend fun leaveInvitation() {
         if (invitationRoute == InvitationRoute.HOME) {
-            onboardingProgressRepository.markCompleted()
-            leave(OnboardingFlowSideEffect.NavigateToHome)
+            recordThenMove(
+                record = { onboardingProgressRepository.markCompleted() },
+                move = { leave(OnboardingFlowSideEffect.NavigateToHome) },
+            )
         } else {
             updateState { copy(invitation = InvitationStatus.Idle) }
             postSideEffect(OnboardingFlowSideEffect.NavigateToTutorial)
@@ -410,15 +424,17 @@ internal class OnboardingFlowViewModel @Inject constructor(
     private suspend fun finishWithInvitedRoom(roomId: String) {
         val failure = showingProgress { resultOf { roomRepository.getRoom(roomId) } }.exceptionOrNull()
         val isGone = failure is MinoDomainException.Http && failure.code in GONE_ROOM_CODES
-        onboardingProgressRepository.markCompleted()
-        leave(
+        val destination =
             if (isGone) {
                 OnboardingFlowSideEffect.NavigateToHomeWithUnavailableInvite(inviteCode = "")
             } else {
                 OnboardingFlowSideEffect.NavigateToHomeWithRoom(roomId)
-            },
+            }
+        recordThenMove(
+            record = { onboardingProgressRepository.markCompleted() },
+            move = { leave(destination) },
+            earlierBug = failure?.takeIf { it !is MinoDomainException },
         )
-        failure?.throwIfBug()
     }
 
     private suspend fun leave(destination: OnboardingFlowSideEffect) {
@@ -492,6 +508,25 @@ private suspend fun <T> resultOf(block: suspend () -> T): Result<T> =
     } catch (e: Exception) {
         Result.failure(e)
     }
+
+/**
+ * [record]가 실패해도 [move]로 화면을 옮긴다. 실패는 그 뒤에 다시 던져 [launchSafely]의 핸들러까지 보낸다.
+ *
+ * @param earlierBug 기록하기 전에 난 버그. 있으면 이것을 던지고 [record]의 실패를 붙인다.
+ */
+private suspend fun recordThenMove(
+    record: suspend () -> Unit,
+    move: suspend () -> Unit,
+    earlierBug: Throwable? = null,
+) {
+    val failure = resultOf(record).exceptionOrNull()
+    move()
+    if (earlierBug != null) {
+        failure?.let(earlierBug::addSuppressed)
+        throw earlierBug
+    }
+    if (failure != null) throw failure
+}
 
 /** 매핑되지 않은 예외는 버그이므로 [launchSafely]의 핸들러까지 보낸다. */
 private fun Throwable.throwIfBug() {

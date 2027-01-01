@@ -28,6 +28,9 @@ internal class FakeOnboardingProgressRepository(
      */
     var writeGate: CompletableDeferred<Unit>? = null
 
+    /** 여기에 적힌 쓰기는 그 예외를 던진다. 호출은 남고 값은 바뀌지 않는다. */
+    val writeFailures = mutableMapOf<Call, Throwable>()
+
     override suspend fun getProgress(): OnboardingProgress {
         readGate?.await()
         return progress
@@ -56,6 +59,7 @@ internal class FakeOnboardingProgressRepository(
     ) {
         callLog.record(call)
         writeGate?.await()
+        writeFailures[call]?.let { throw it }
         val session = sessionRepository.currentState() as? SessionState.Active ?: return
         progress = progress.change().copy(sessionId = session.id)
     }
