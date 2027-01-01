@@ -20,4 +20,7 @@ sealed interface SplashEntry {
 
     /** 메인 탭으로 간다. */
     data object Main : SplashEntry
+
+    /** 회원이 [inviteCode]의 초대를 처리할 차례다. 참여는 아직 하지 않았다. */
+    data class JoinInvitation(val inviteCode: String) : SplashEntry
 }
