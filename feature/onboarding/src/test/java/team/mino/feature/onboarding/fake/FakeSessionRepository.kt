@@ -10,7 +10,13 @@ import team.mino.core.domain.repository.SessionRepository
 internal class FakeSessionRepository(
     var state: SessionState,
 ) : SessionRepository {
-    override suspend fun currentState(): SessionState = state
+    /** 값이 있으면 [currentState]가 이 예외를 던진다. */
+    var readFailure: Throwable? = null
+
+    override suspend fun currentState(): SessionState {
+        readFailure?.let { throw it }
+        return state
+    }
 
     override fun observeState(): Flow<SessionState> = error("unused")
 

@@ -12,7 +12,13 @@ internal class FakePendingInvitationRepository(
     /** 값이 있으면 [forget]이 이 예외를 던진다. 호출은 남고 초대는 지워지지 않는다. */
     var forgetFailure: Throwable? = null
 
-    override suspend fun getInviteCode(): String? = inviteCode
+    /** 값이 있으면 [getInviteCode]가 이 예외를 던진다. */
+    var readFailure: Throwable? = null
+
+    override suspend fun getInviteCode(): String? {
+        readFailure?.let { throw it }
+        return inviteCode
+    }
 
     override suspend fun remember(inviteCode: String): Unit = error("온보딩은 초대를 기억하지 않는다")
 

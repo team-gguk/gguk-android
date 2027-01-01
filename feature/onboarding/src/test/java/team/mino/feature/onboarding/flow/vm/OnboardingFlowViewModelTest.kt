@@ -1796,6 +1796,91 @@ class OnboardingFlowViewModelTest {
             finished.assertIgnoresInputAfterLeaving()
         }
 
+    @Test
+    fun `다시 시도한 직후 세션을 읽지 못하면 확인창으로 돌아가고 다시 누르면 참여한다`() =
+        runTest {
+            val run = openStoppedAtRoomForm(failure = NETWORK_FAILURE)
+            roomInvitationRepository.failure = null
+            callLog.clear()
+            sessionRepository.readFailure = READ_FAILURE
+
+            run.send(OnboardingFlowIntent.InvitationRetryClicked)
+
+            run.assertReturnedToDialog()
+            assertEquals(listOf(READ_FAILURE), takeUncaughtErrors())
+
+            sessionRepository.readFailure = null
+            run.send(OnboardingFlowIntent.InvitationRetryClicked)
+
+            assertEquals(INVITED_ROOM_ID, progressRepository.progress.invitedRoomId)
+            assertEquals(listOf(OnboardingFlowSideEffect.NavigateToTutorial), run.effects)
+        }
+
+    @Test
+    fun `다시 시도한 직후 초대를 읽지 못하면 확인창으로 돌아가고 다시 누르면 원래 도착지로 간다`() =
+        runTest {
+            val run = signedInWithInvitation(failure = NETWORK_FAILURE)
+            roomInvitationRepository.failure = null
+            callLog.clear()
+            pendingInvitationRepository.readFailure = READ_FAILURE
+
+            run.send(OnboardingFlowIntent.InvitationRetryClicked)
+
+            run.assertReturnedToDialog()
+            assertEquals(listOf(READ_FAILURE), takeUncaughtErrors())
+
+            pendingInvitationRepository.readFailure = null
+            run.send(OnboardingFlowIntent.InvitationRetryClicked)
+
+            assertEquals(listOf(OnboardingFlowSideEffect.NavigateToHomeWithRoom(INVITED_ROOM_ID)), run.effects)
+        }
+
+    @Test
+    fun `다시 시도하다 읽지 못한 뒤 나중에 하기를 누르면 초대를 남긴 채 튜토리얼을 연다`() =
+        runTest {
+            val run = openStoppedAtRoomForm(failure = NETWORK_FAILURE)
+            callLog.clear()
+            pendingInvitationRepository.readFailure = READ_FAILURE
+            run.send(OnboardingFlowIntent.InvitationRetryClicked)
+
+            run.send(OnboardingFlowIntent.InvitationLaterClicked)
+
+            assertEquals(InvitationStatus.Idle, run.state.invitation)
+            assertEquals(INVITE_CODE, pendingInvitationRepository.inviteCode)
+            assertEquals(listOf(OnboardingFlowSideEffect.NavigateToTutorial), run.effects)
+        }
+
+    @Test
+    fun `참여에 실패한 뒤 세션을 읽지 못해도 실패를 알리고 다시 시도하면 참여한다`() =
+        runTest {
+            val run = joinThenLoseSessionRead(failure = NETWORK_FAILURE)
+
+            assertEquals(InvitationStatus.Failed(isNetworkError = true), run.state.invitation)
+            assertEquals(INVITE_CODE, pendingInvitationRepository.inviteCode)
+            assertTrue(run.effects.isEmpty())
+            assertEquals(listOf(READ_FAILURE), takeUncaughtErrors())
+
+            sessionRepository.readFailure = null
+            roomInvitationRepository.failure = null
+            roomInvitationRepository.gate = null
+            run.send(OnboardingFlowIntent.InvitationRetryClicked)
+
+            assertEquals(listOf(OnboardingFlowSideEffect.NavigateToTutorial), run.effects)
+        }
+
+    @Test
+    fun `참여와 세션 읽기가 모두 버그로 끝나도 실패를 알리고 두 예외를 함께 전파한다`() =
+        runTest {
+            val bug = IllegalStateException("매핑되지 않은 실패")
+
+            val run = joinThenLoseSessionRead(failure = bug)
+
+            assertEquals(InvitationStatus.Failed(isNetworkError = false), run.state.invitation)
+            val errors = takeUncaughtErrors()
+            assertSame(bug, errors.single())
+            assertEquals(listOf(READ_FAILURE), errors.single().suppressed.toList())
+        }
+
     // endregion
 
     private fun givenStopped(
@@ -1953,6 +2038,27 @@ class OnboardingFlowViewModelTest {
         assertWriteFailureReported()
     }
 
+    /** [다시 시도]가 참여하지 못한 채 끝나, 초대를 남기고 다시 누를 수 있는 확인창으로 돌아왔다. */
+    private fun OnboardingRun.assertReturnedToDialog() {
+        assertEquals(InvitationStatus.Failed(isNetworkError = false), state.invitation)
+        assertEquals(INVITE_CODE, pendingInvitationRepository.inviteCode)
+        assertTrue("남긴 기록: ${callLog.calls}", callLog.calls.isEmpty())
+        assertTrue("나간 사이드 이펙트: $effects", effects.isEmpty())
+    }
+
+    /** 참여하는 사이 세션을 읽을 수 없게 되고, 참여는 [failure]로 끝난다. */
+    private fun TestScope.joinThenLoseSessionRead(failure: Throwable): OnboardingRun {
+        pendingInvitationRepository.inviteCode = INVITE_CODE
+        roomInvitationRepository.failure = failure
+        val run = advancedTo(OnboardingStep.PROFILE)
+        val gate = holdJoin()
+        run.send(OnboardingFlowIntent.ProfileSaved)
+        sessionRepository.readFailure = READ_FAILURE
+        gate.complete(Unit)
+        runCurrent()
+        return run
+    }
+
     private fun assertWriteFailureReported() {
         val errors = takeUncaughtErrors()
         assertEquals("전역 핸들러에 닿은 예외: $errors", 1, errors.size)
@@ -2060,6 +2166,9 @@ class OnboardingFlowViewModelTest {
 
         /** 기기에 적거나 지우지 못한 실패. */
         val WRITE_FAILURE = IOException("기기에 쓰지 못했다")
+
+        /** 세션이나 초대를 읽지 못한 실패. */
+        val READ_FAILURE = IOException("기기에서 읽지 못했다")
 
         val NETWORK_FAILURE = MinoDomainException.Network(IOException())
 

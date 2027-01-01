@@ -273,13 +273,17 @@ internal class OnboardingFlowViewModel @Inject constructor(
         route: InvitationRoute,
     ) {
         invitationRoute = route
-        val inviteCode = pendingInviteCode(session) ?: return leaveInvitation()
+        val inviteCode =
+            resultOf { pendingInviteCode(session) }.getOrElse { failure ->
+                // [다시 시도]로 왔을 때만 입력을 막고 있다. 처음 참여할 때는 아직 막지 않았다.
+                if (state.value.invitation is InvitationStatus.InProgress) showInvitationFailure(failure)
+                throw failure
+            } ?: return leaveInvitation()
 
         val result = showingProgress { resultOf { acceptInvitation(inviteCode) } }
         val acceptance =
             result.getOrElse { failure ->
                 onInvitationFailed(failure)
-                failure.throwIfBug()
                 return
             }
         when (acceptance) {
@@ -327,21 +331,36 @@ internal class OnboardingFlowViewModel @Inject constructor(
     }
 
     private suspend fun onInvitationFailed(failure: Throwable) {
-        val status =
-            if (sessionRepository.currentState() is SessionState.Active) {
-                InvitationStatus.Failed(isNetworkError = failure is MinoDomainException.Network)
-            } else {
-                // 로그인 화면으로 보내는 것은 anonymous-auth-session이 맡는다.
-                InvitationStatus.Idle
-            }
-        updateState { copy(invitation = status) }
+        val session = resultOf { sessionRepository.currentState() }
+        // 읽지 못했으면 세션이 끝났는지 알 수 없다. 남아 있는 것으로 보고 다시 시도할 수 있게 한다.
+        if (session.getOrNull() is SessionState.Active || session.isFailure) {
+            showInvitationFailure(failure)
+        } else {
+            // 로그인 화면으로 보내는 것은 anonymous-auth-session이 맡는다.
+            updateState { copy(invitation = InvitationStatus.Idle) }
+        }
+
+        val readFailure = session.exceptionOrNull()
+        if (failure !is MinoDomainException) {
+            readFailure?.let(failure::addSuppressed)
+            throw failure
+        }
+        if (readFailure != null) throw readFailure
+    }
+
+    private fun showInvitationFailure(failure: Throwable) {
+        updateState {
+            copy(invitation = InvitationStatus.Failed(isNetworkError = failure is MinoDomainException.Network))
+        }
     }
 
     private fun onInvitationRetryClicked() {
         if (state.value.invitation !is InvitationStatus.Failed) return
         updateState { copy(invitation = InvitationStatus.InProgress(isProgressVisible = false)) }
 
-        launchInSession { session -> joinInvitedRoom(session, invitationRoute) }
+        launchInSession(onReadFailed = ::showInvitationFailure) { session ->
+            joinInvitedRoom(session, invitationRoute)
+        }
     }
 
     private fun onInvitationLaterClicked() {
@@ -446,10 +465,17 @@ internal class OnboardingFlowViewModel @Inject constructor(
     // endregion
 
     /** 세션이 없으면 아무것도 열지 않는다. 로그인 화면으로 보내는 것은 `anonymous-auth-session`이 맡는다. */
-    private fun launchInSession(block: suspend (SessionState.Active) -> Unit) {
+    private fun launchInSession(
+        onReadFailed: (Throwable) -> Unit = {},
+        block: suspend (SessionState.Active) -> Unit,
+    ) {
         transitionJob =
             launchSafely {
-                val session = sessionRepository.currentState()
+                val session =
+                    resultOf { sessionRepository.currentState() }.getOrElse { failure ->
+                        onReadFailed(failure)
+                        throw failure
+                    }
                 if (session is SessionState.Active) {
                     block(session)
                 } else {
@@ -498,7 +524,7 @@ private fun OnboardingProgress.isStoppedIn(session: SessionState.Active): Boolea
 
 /**
  * 매핑되지 않은 예외까지 결과로 받는다. 바로 전파하면 진행 표시가 입력을 막은 채 남는다. 취소는 전파한다.
- * 쓰는 쪽은 화면을 옮긴 뒤 [throwIfBug]를 부른다.
+ * 쓰는 쪽은 막은 입력을 푼 뒤 다시 던진다.
  */
 private suspend fun <T> resultOf(block: suspend () -> T): Result<T> =
     try {
@@ -526,9 +552,4 @@ private suspend fun recordThenMove(
         throw earlierBug
     }
     if (failure != null) throw failure
-}
-
-/** 매핑되지 않은 예외는 버그이므로 [launchSafely]의 핸들러까지 보낸다. */
-private fun Throwable.throwIfBug() {
-    if (this !is MinoDomainException) throw this
 }
