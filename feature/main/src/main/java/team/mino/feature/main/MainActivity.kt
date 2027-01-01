@@ -9,6 +9,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.ActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -19,6 +20,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import dagger.hilt.android.AndroidEntryPoint
 import team.mino.core.designsystem.theme.MinoAndroidAppTheme
 import team.mino.core.navigation.activity.launcher.EXTRA_MAIN_ROOM_ID
+import team.mino.core.navigation.activity.launcher.EXTRA_MAIN_START_TAB
 import team.mino.core.navigation.activity.launcher.EXTRA_PUSH_DESTINATION_ID
 import team.mino.core.navigation.activity.launcher.EXTRA_PUSH_DESTINATION_TYPE
 import team.mino.core.navigation.activity.launcher.EXTRA_ROOM_FORM_ONBOARDING
@@ -34,6 +36,7 @@ import team.mino.core.navigation.entry.PlaceDetailEntryOrigin
 import team.mino.core.navigation.entry.PlaceDetailRequestHolder
 import team.mino.core.navigation.entry.RoomDetailRequestHolder
 import team.mino.feature.main.placeholder.RoomFormEntryPoint
+import team.mino.feature.main.vm.MainViewModel
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -66,6 +69,8 @@ class MainActivity : ComponentActivity() {
     /** 콜드 우회용 스플래시 Intent. 플래그는 팩토리가 걸고 여기서는 푸시 extra만 싣는다(같은 계약 §2). */
     @Inject
     lateinit var splashDeepLinkIntentFactory: SplashDeepLinkIntentFactory
+
+    private val viewModel: MainViewModel by viewModels()
 
     private var roomFormResult by mutableStateOf<String?>(null)
 
@@ -100,7 +105,9 @@ class MainActivity : ComponentActivity() {
         WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightNavigationBars = true
 
         // 콜드 (C): 홀더 요청을 먼저 남기고 시작 목적지로 탭을 정한다(research.md D9).
-        val startTab = resolvePendingPushDestination() ?: MainTab.HOME
+        // 초대받은 방이 이보다 앞서는 것은 MainNavHost가 정한다
+        // (우선순위 → docs/specs/splash-screen/contracts/main-entry.md).
+        val startTab = resolvePendingPushDestination() ?: requestedStartTab() ?: MainTab.HOME
 
         setContent {
             MinoAndroidAppTheme {
@@ -110,6 +117,7 @@ class MainActivity : ComponentActivity() {
                     onOpenExternalMap = ::openExternalMap,
                     onOpenSourceLink = ::openSourceLink,
                     onNavigateToRoomForm = { launchRoomForm() },
+                    onCurrentTabChanged = viewModel::saveLastTab,
                     // 초대 딥링크(SYS-010)로 참여까지 끝난 방. 콜드 스타트 진입 인자라 컴포저블로
                     // 드릴링하지 않고 시작 라우트에 실어 보낸다(feature-navigation.md 2장).
                     initialRoomId = intent.getStringExtra(EXTRA_MAIN_ROOM_ID),
@@ -189,6 +197,12 @@ class MainActivity : ComponentActivity() {
                 } ?: MainTab.NOTIFICATION
             else -> MainTab.NOTIFICATION
         }
+    }
+
+    /** 스플래시가 실어 보낸, 앱을 끄기 전에 보던 탭. 없거나 모르는 값이면 `null`이다. */
+    private fun requestedStartTab(): MainTab? {
+        val name = intent.getStringExtra(EXTRA_MAIN_START_TAB) ?: return null
+        return MainTab.entries.firstOrNull { it.name == name }
     }
 
     /**

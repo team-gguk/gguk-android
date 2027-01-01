@@ -4,9 +4,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import team.mino.core.analytics.screen.TrackScreenViews
 import team.mino.core.common.ui.scaffold.LocalBottomNavVisibility
@@ -22,6 +25,7 @@ internal fun MainShell(
     onOpenExternalMap: (mapUrl: String?, query: String) -> Unit,
     onOpenSourceLink: (url: String) -> Unit,
     onNavigateToRoomForm: () -> Unit,
+    onCurrentTabChanged: (tab: MainTab) -> Unit,
     roomFormEntryPoint: RoomFormEntryPoint,
     modifier: Modifier = Modifier,
     initialRoomId: String? = null,
@@ -33,6 +37,7 @@ internal fun MainShell(
 ) {
     val navController = rememberNavController()
     TrackScreenViews(navController)
+    CurrentTabEffect(navController, onCurrentTabChanged)
     // 소비를 컴포지션 생명주기에 묶어 두면 시간 지연 가정 없이 NavHost가 준비된 뒤에만 전환된다.
     LaunchedEffect(pendingTab) {
         pendingTab?.let {
@@ -68,5 +73,22 @@ internal fun MainShell(
                 modifier = Modifier.padding(innerPadding),
             )
         }
+    }
+}
+
+/**
+ * 지금 탭이 정해지거나 바뀔 때마다 [onCurrentTabChanged]를 부른다. 탭 안에서 상세 화면으로 옮긴 것은 바뀐 것이 아니다.
+ *
+ * 탭을 읽는 자리를 따로 떼어, 화면이 바뀔 때 셸과 그래프가 함께 리컴포지션되지 않게 한다.
+ */
+@Composable
+private fun CurrentTabEffect(
+    navController: NavHostController,
+    onCurrentTabChanged: (tab: MainTab) -> Unit,
+) {
+    val currentTab = navController.currentTab()
+    val currentOnTabChanged by rememberUpdatedState(onCurrentTabChanged)
+    LaunchedEffect(currentTab) {
+        currentTab?.let { currentOnTabChanged(it) }
     }
 }
