@@ -141,10 +141,10 @@ mock 구간에 세운 뒤 실서버로 전환하고([R-024](research.md#r-024-�
 
 **독립 검증**: [quickstart.md](./quickstart.md) S-3과 `RoomFormViewModelTest`의 만들기 케이스. 도착지와 완료 안내는 연 화면의 몫이다([room-form-launcher.md](./contracts/room-form-launcher.md) §3).
 
-- [ ] T114 [US3] [until:T115] 만들기 테스트를 더한다. 확인 전에는 요청하지 않음, 앞뒤 공백을 뺀 이름, 연타에도 요청 하나, 1초 전후의 진행 표시, 처리 중의 뒤로가기와 취소 무시, 실패하면 확인창을 닫고 입력을 남김을 본다(TS-012, TS-030, TS-031, TS-047, TS-049, EC-008, EC-009) `feature/roomform/src/test/java/team/mino/feature/roomform/form/vm/RoomFormViewModelTest.kt`
-- [ ] T115 [US3] ViewModel이 저장 확인창을 띄우고 닫으며 방을 만들게 한다([room-form-ui.md](./contracts/room-form-ui.md) §2, [R-041](research.md)). 실패 처리는 [error_handling.md](../../conventions/error_handling.md)를 따른다 `feature/roomform/src/main/java/team/mino/feature/roomform/form/vm/RoomFormViewModel.kt`
-- [ ] T116 [US3] 저장 확인창과 진행 표시, 처리 중에 누르기를 막는 층을 그리고 프리뷰를 둔다([room-form-ui.md](./contracts/room-form-ui.md) §3) [저장 확인창](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-462674) `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormScreen.kt` `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormScreenPreview.kt`
-- [ ] T117 [US3] Route가 실패를 받아 맥락에 맞는 스낵바를 띄우게 한다. 편집의 문구도 함께 고른다([room-form-ui.md](./contracts/room-form-ui.md) §4, [R-049](research.md)) `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormRoute.kt`
+- [x] T114 [US3] [until:T115] 만들기 테스트를 더한다. 확인 전에는 요청하지 않음, 앞뒤 공백을 뺀 이름, 연타에도 요청 하나, 1초 전후의 진행 표시, 처리 중의 뒤로가기와 취소 무시, 실패하면 확인창을 닫고 입력을 남김을 본다(TS-012, TS-030, TS-031, TS-047, TS-049, EC-008, EC-009) `feature/roomform/src/test/java/team/mino/feature/roomform/form/vm/RoomFormViewModelTest.kt`
+- [x] T115 [US3] ViewModel이 저장 확인창을 띄우고 닫으며 방을 만들게 한다([room-form-ui.md](./contracts/room-form-ui.md) §2, [R-041](research.md)). 실패 처리는 [error_handling.md](../../conventions/error_handling.md)를 따른다 `feature/roomform/src/main/java/team/mino/feature/roomform/form/vm/RoomFormViewModel.kt`
+- [x] T116 [US3] 저장 확인창과 진행 표시, 처리 중에 누르기를 막는 층을 그리고 프리뷰를 둔다([room-form-ui.md](./contracts/room-form-ui.md) §3) [저장 확인창](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-462674) `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormScreen.kt` `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormScreenPreview.kt`
+- [x] T117 [US3] Route가 실패를 받아 맥락에 맞는 스낵바를 띄우게 한다. 편집의 문구도 함께 고른다([room-form-ui.md](./contracts/room-form-ui.md) §4, [R-049](research.md)) `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormRoute.kt`
 
 ---
 
@@ -154,10 +154,10 @@ mock 구간에 세운 뒤 실서버로 전환하고([R-024](research.md#r-024-�
 
 **독립 검증**: [quickstart.md](./quickstart.md) S-4와 `RoomFormViewModelTest`의 편집 케이스. 친구 초대에서 여는 길은 onboarding-flow가 만든 뒤에 기기로 볼 수 있다.
 
-- [ ] T118 [US4] [until:T120] 편집 테스트를 더한다. 불러온 값, 실패와 다시 시도, 바뀐 것이 없을 때의 버튼(방 상세와 온보딩), 요청 없이 끝나는 온보딩 재편집, 실패 뒤의 입력, 1자 이름과 회색 방을 본다(TS-018~TS-020, TS-050~TS-052, TS-060, EC-011, EC-014, EC-028, EC-029) `feature/roomform/src/test/java/team/mino/feature/roomform/form/vm/RoomFormViewModelTest.kt`
-- [ ] T119 [US4] ViewModel이 편집할 방을 불러와 처음 값을 채우고, 실패하면 다시 시도할 수 있게 한다(FR-013, FR-031) `feature/roomform/src/main/java/team/mino/feature/roomform/form/vm/RoomFormViewModel.kt`
-- [ ] T120 [US4] ViewModel이 편집을 저장하게 한다. 온보딩의 재편집에서 바뀐 것이 없으면 요청하지 않는다([room-form-ui.md](./contracts/room-form-ui.md) §2, [R-046](research.md)) `feature/roomform/src/main/java/team/mino/feature/roomform/form/vm/RoomFormViewModel.kt`
-- [ ] T121 [US4] 불러오는 중, 불러오기 실패, 편집의 제목과 버튼, 버튼의 진행 표시를 그리고 프리뷰를 둔다([room-form-ui.md](./contracts/room-form-ui.md) §3) [방 편집](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-463945) [수정 중](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-464807) [수정 실패](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-54985) `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormScreen.kt` `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormScreenPreview.kt`
+- [x] T118 [US4] [until:T120] 편집 테스트를 더한다. 불러온 값, 실패와 다시 시도, 바뀐 것이 없을 때의 버튼(방 상세와 온보딩), 요청 없이 끝나는 온보딩 재편집, 실패 뒤의 입력, 1자 이름과 회색 방을 본다(TS-018~TS-020, TS-050~TS-052, TS-060, EC-011, EC-014, EC-028, EC-029) `feature/roomform/src/test/java/team/mino/feature/roomform/form/vm/RoomFormViewModelTest.kt`
+- [x] T119 [US4] ViewModel이 편집할 방을 불러와 처음 값을 채우고, 실패하면 다시 시도할 수 있게 한다(FR-013, FR-031) `feature/roomform/src/main/java/team/mino/feature/roomform/form/vm/RoomFormViewModel.kt`
+- [x] T120 [US4] ViewModel이 편집을 저장하게 한다. 온보딩의 재편집에서 바뀐 것이 없으면 요청하지 않는다([room-form-ui.md](./contracts/room-form-ui.md) §2, [R-046](research.md)) `feature/roomform/src/main/java/team/mino/feature/roomform/form/vm/RoomFormViewModel.kt`
+- [x] T121 [US4] 불러오는 중, 불러오기 실패, 편집의 제목과 버튼, 버튼의 진행 표시를 그리고 프리뷰를 둔다([room-form-ui.md](./contracts/room-form-ui.md) §3) [방 편집](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-463945) [수정 중](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-464807) [수정 실패](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-54985) `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormScreen.kt` `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormScreenPreview.kt`
 
 ---
 
