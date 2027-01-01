@@ -20,7 +20,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import team.mino.core.common.ui.architecture.CollectSideEffect
 import team.mino.core.common.ui.error.CollectDomainError
-import team.mino.core.domain.model.SplashEntry
 import team.mino.core.errorhandling.DomainErrorEmitter
 import team.mino.core.errorhandling.MinoDomainException
 import team.mino.feature.splash.R
@@ -38,9 +37,7 @@ import team.mino.feature.splash.main.vm.SplashViewModel
  * 올린다. 결과를 받을 ViewModel이 이 그래프 엔트리의 것이라 Activity에서는 닿지 않기 때문이다.
  * 세션 없이 돌아오면(뒤로가기) [onLoginCanceled]로 올린다.
  *
- * 오류 안내는 일회성 신호로 오므로 통로 둘로 받는다 — 도메인 예외는 [CollectDomainError], 시간
- * 임계로 대기를 접은 것은 [SplashSideEffect.EntryTimedOut]이다(에러 처리 규약 §5). 어느 쪽이든
- * 지금 띄울 문구 하나로 합쳐 화면에 내려보내고, 표출 시간이 지나면 여기서 내린다.
+ * 판정 실패는 [CollectDomainError]로 받아 문구로 바꿔 화면에 내려보내고, 표출 시간이 지나면 여기서 내린다.
  *
  * **`SnackbarHostState`를 쓰지 않는다.** 셸이 내려준
  * [team.mino.core.common.ui.scaffold.LocalSnackbarHostState]는 Scaffold 슬롯에 M3 기본 모습으로
@@ -51,12 +48,10 @@ import team.mino.feature.splash.main.vm.SplashViewModel
  */
 @Composable
 internal fun SplashRoute(
-    inviteCode: String?,
     skipsMinimumExposure: Boolean,
-    onNavigateToMain: () -> Unit,
-    onNavigateToInvitedRoom: (String) -> Unit,
-    onNavigateToOnboarding: () -> Unit,
-    onNavigateToLogin: (ActivityResultLauncher<Intent>) -> Unit,
+    onNavigateToMain: (startTab: String?) -> Unit,
+    onNavigateToOnboarding: (fromInviteLink: Boolean) -> Unit,
+    onNavigateToLogin: (resultLauncher: ActivityResultLauncher<Intent>, hasInvite: Boolean) -> Unit,
     onLoginCanceled: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SplashViewModel = hiltViewModel(),
@@ -68,7 +63,7 @@ internal fun SplashRoute(
     val loginResultLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             if (result.resultCode == Activity.RESULT_OK) {
-                viewModel.processIntent(SplashIntent.LoginFinished(inviteCode))
+                viewModel.processIntent(SplashIntent.LoginFinished)
             } else {
                 onLoginCanceled()
             }
@@ -76,22 +71,14 @@ internal fun SplashRoute(
 
     // 진입 신호는 화면이 보이는 순간 한 번. 중복 진입 방어는 ViewModel이 갖는다.
     LaunchedEffect(viewModel) {
-        viewModel.processIntent(SplashIntent.Start(inviteCode, skipsMinimumExposure))
+        viewModel.processIntent(SplashIntent.Start(skipsMinimumExposure))
     }
 
     CollectSideEffect(viewModel.sideEffect) { effect ->
         when (effect) {
-            is SplashSideEffect.NavigateTo ->
-                when (val entry = effect.entry) {
-                    SplashEntry.Main -> onNavigateToMain()
-                    is SplashEntry.InvitedRoom -> onNavigateToInvitedRoom(entry.roomId)
-                    SplashEntry.Onboarding -> onNavigateToOnboarding()
-                }
-
-            SplashSideEffect.NavigateToLogin -> onNavigateToLogin(loginResultLauncher)
-
-            SplashSideEffect.EntryTimedOut ->
-                toastMessage = resources.getString(R.string.splash_error_temporary)
+            is SplashSideEffect.OpenLogin -> onNavigateToLogin(loginResultLauncher, effect.hasInvite)
+            is SplashSideEffect.OpenOnboarding -> onNavigateToOnboarding(effect.fromInviteLink)
+            is SplashSideEffect.OpenMain -> onNavigateToMain(effect.startTab)
         }
     }
 
