@@ -1,12 +1,15 @@
 package team.mino.feature.roomform.form.screen
 
 import android.content.res.Resources
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -17,6 +20,7 @@ import team.mino.core.common.ui.scaffold.LocalSnackbarHostState
 import team.mino.core.domain.model.LoginAccountKind
 import team.mino.feature.roomform.R
 import team.mino.feature.roomform.entry.model.LoginNotice
+import team.mino.feature.roomform.form.vm.RoomFormIntent
 import team.mino.feature.roomform.form.vm.RoomFormOutcome
 import team.mino.feature.roomform.form.vm.RoomFormSideEffect
 import team.mino.feature.roomform.form.vm.RoomFormViewModel
@@ -33,6 +37,16 @@ internal fun RoomFormRoute(
 
     LoginNoticeEffect(loginNotice)
 
+    // 폼을 처음 그릴 때의 값으로 만들고 따로 저장하지 않는다. 화면을 돌리면 ViewModel의 값으로 다시 만든다.
+    val isFormReady = state.isFormReady
+    val descriptionState = remember(isFormReady) { TextFieldState(state.values.description) }
+    LaunchedEffect(descriptionState, isFormReady) {
+        // 불러오는 동안의 빈 버퍼를 보내면 막 불러온 설명을 덮을 수 있다.
+        if (!isFormReady) return@LaunchedEffect
+        snapshotFlow { descriptionState.text.toString() }
+            .collect { viewModel.processIntent(RoomFormIntent.DescriptionChanged(it)) }
+    }
+
     CollectSideEffect(viewModel.sideEffect) { effect ->
         when (effect) {
             is RoomFormSideEffect.Finish -> onFinish(effect.outcome)
@@ -42,6 +56,8 @@ internal fun RoomFormRoute(
 
     RoomFormScreen(
         state = state,
+        descriptionState = descriptionState,
+        onIntent = viewModel::processIntent,
         modifier = modifier,
     )
 }
