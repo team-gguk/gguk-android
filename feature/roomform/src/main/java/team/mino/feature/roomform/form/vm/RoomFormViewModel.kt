@@ -63,14 +63,11 @@ internal class RoomFormViewModel
 
                 RoomFormIntent.SubmitClicked -> submit()
                 RoomFormIntent.SaveConfirmed -> createRoom()
-                RoomFormIntent.DialogDismissed -> updateState { copy(dialog = null) }
+                RoomFormIntent.DialogDismissed -> closeDialog()
+                RoomFormIntent.ExitConfirmed -> finish(RoomFormOutcome.Cancelled)
+                RoomFormIntent.BackClicked -> goBack()
+                RoomFormIntent.SkipClicked -> finish(RoomFormOutcome.Skipped)
                 RoomFormIntent.RetryLoadClicked -> if (state.value.loadError != null) loadRoom()
-
-                // 나가기는 다음 작업이 잇는다(breakdown T122, T123).
-                RoomFormIntent.ExitConfirmed,
-                RoomFormIntent.BackClicked,
-                RoomFormIntent.SkipClicked,
-                -> Unit
             }
         }
 
@@ -107,11 +104,26 @@ internal class RoomFormViewModel
                     if (current.isChanged) {
                         updateRoom(mode.roomId)
                     } else {
-                        launchSafely {
-                            postSideEffect(RoomFormSideEffect.Finish(RoomFormOutcome.Updated(mode.roomId)))
-                        }
+                        finish(RoomFormOutcome.Updated(mode.roomId))
                     }
             }
+        }
+
+        /** 확인창, 온보딩, 바뀐 내용의 순서로 본다. 순서를 바꾸면 온보딩의 저장 확인창에서 앱이 내려간다. */
+        private fun goBack() {
+            val current = state.value
+            when {
+                current.dialog != null -> closeDialog()
+                current.mode.isOnboarding -> launchSafely { postSideEffect(RoomFormSideEffect.MoveToBackground) }
+                current.needsExitConfirm -> updateState { copy(dialog = mode.exitDialog) }
+                else -> finish(RoomFormOutcome.Cancelled)
+            }
+        }
+
+        private fun closeDialog() = updateState { copy(dialog = null) }
+
+        private fun finish(outcome: RoomFormOutcome) {
+            launchSafely { postSideEffect(RoomFormSideEffect.Finish(outcome)) }
         }
 
         private fun createRoom() {
@@ -158,6 +170,13 @@ internal class RoomFormViewModel
             val PROGRESS_DELAY = 1.seconds
         }
     }
+
+private val RoomFormMode.exitDialog: RoomFormDialog
+    get() =
+        when (this) {
+            is RoomFormMode.Create -> RoomFormDialog.ExitCreate
+            is RoomFormMode.Edit -> RoomFormDialog.ExitEdit
+        }
 
 // `toRoute()`는 Bundle을 거쳐 JVM 테스트에서 값을 넣을 수 없어 라우트의 프로퍼티 이름으로 읽는다.
 private fun SavedStateHandle.toMode(): RoomFormMode {

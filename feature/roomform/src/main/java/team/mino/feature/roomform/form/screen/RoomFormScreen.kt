@@ -198,6 +198,8 @@ private fun RoomFormTopBar(
         MinoTopNavigation(
             title = stringResource(mode.titleRes),
             onBackClick = if (mode.isOnboarding) null else ({ onIntent(RoomFormIntent.BackClicked) }),
+            actionLabel = if (mode.isOnboarding) stringResource(R.string.roomform_action_skip) else null,
+            onActionClick = { onIntent(RoomFormIntent.SkipClicked) },
         )
         HorizontalDivider(
             modifier = Modifier.align(Alignment.BottomCenter),
