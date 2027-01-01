@@ -19,11 +19,11 @@ class ConfirmLoginProfileUseCase @Inject constructor(
     suspend operator fun invoke(): Boolean {
         profileRepository.refreshProfile()
         val hasProfile = profileRepository.observeProfile().first() != null
+        // 먼저 비우지 않으면 앞 계정의 완료 여부와 방 ID가 새 세션 ID와 묶인다.
+        onboardingProgressRepository.reset()
         if (hasProfile) {
             onboardingProgressRepository.markCompleted()
         } else {
-            // 먼저 비우지 않으면 앞 계정의 완료 여부와 방 ID가 새 세션 ID와 묶인다.
-            onboardingProgressRepository.reset()
             onboardingProgressRepository.setCurrentStep(OnboardingStep.PROFILE)
         }
         return hasProfile

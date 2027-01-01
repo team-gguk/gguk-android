@@ -25,7 +25,7 @@ interface OnboardingProgressRepository {
 |---|---|---|
 | 온보딩을 처음부터 시작한다 | `reset()` → `setCurrentStep(PROFILE)` | `OnboardingFlowViewModel` |
 | 로그인한 계정에 프로필이 없다고 확인됐다 | `reset()` → `setCurrentStep(PROFILE)` | `ConfirmLoginProfileUseCase` |
-| 로그인한 계정에 프로필이 있다고 확인됐다 | `markCompleted()` | `ConfirmLoginProfileUseCase` |
+| 로그인한 계정에 프로필이 있다고 확인됐다 | `reset()` → `markCompleted()` | `ConfirmLoginProfileUseCase` |
 | 단계를 옮긴다 | [onboarding-flow-ui.md](./onboarding-flow-ui.md) §2의 전이 표 | `OnboardingFlowViewModel` |
 
 스플래시가 쓰는 때는 [splash-entry-decision.md](../../splash-screen/contracts/splash-entry-decision.md)가 정한다.
@@ -53,7 +53,7 @@ class ResolveOnboardingStepUseCase {
 
 ## 3. `ConfirmLoginProfileUseCase`에 더하는 것
 
-시그니처는 그대로다. 프로필이 없으면 `false`를 돌려주기 전에 `reset()`과 `setCurrentStep(PROFILE)`을 부른다. 확인하지 못해 예외가 나면 아무것도 적지 않는다([R-031](../research.md)).
+시그니처는 그대로다. 프로필이 있는지 확인하면 먼저 `reset()`을 부른다. 이어서 프로필이 없으면 `setCurrentStep(PROFILE)`을, 있으면 `markCompleted()`를 부른다. 확인하지 못해 예외가 나면 아무것도 적지 않는다([R-031](../research.md)).
 
 ## 4. 진입 판정
 
