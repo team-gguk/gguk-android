@@ -130,6 +130,7 @@ private fun TutorialTooltip.offsetIn(
     }
 }
 
+// Figma md 변수 대응 — 토큰 미존재
 private val CardRadius = 16.dp
 
 /**

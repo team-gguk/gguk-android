@@ -239,7 +239,7 @@ T049는 `splash-screen`에서 이관받아 끝낸 작업이다. 진입 판정은
 
 ### 새 설계의 마무리
 
-- [ ] T092 친구 초대, 튜토리얼, 확인창을 Figma와 대조하고 어긋난 값을 고친다. 절차는 [figma-design-fidelity.md](../../conventions/figma-design-fidelity.md)다. PR 7 `feature/onboarding/`
+- [x] T092 친구 초대, 튜토리얼, 확인창을 Figma와 대조하고 어긋난 값을 고친다. 절차는 [figma-design-fidelity.md](../../conventions/figma-design-fidelity.md)다. PR 7 `feature/onboarding/`
 - [ ] T091 `EXTRA_ONBOARDING_INVITE_CODE`를 지운다(T070과 #342 T068에 의존). 스플래시가 싣지 않게 된 뒤에만 지울 수 있다. 근거는 [R-029](research.md). PR 5b `core/navigation/src/main/java/team/mino/core/navigation/activity/launcher/ExtraTag.kt`
 - [ ] T093 [quickstart.md](quickstart.md) §2의 자동 검증과 `ktlintCheck`, lint를 돌린다. PR 8 `feature/onboarding/` `core/domain/` `core/data/`
 - [ ] T094 [quickstart.md](quickstart.md) §4를 기기에서 확인한다. 남의 작업을 기다리는 것은 #342 T068과 #344의 US4·US5다. PR 8 `docs/specs/onboarding-flow/quickstart.md`

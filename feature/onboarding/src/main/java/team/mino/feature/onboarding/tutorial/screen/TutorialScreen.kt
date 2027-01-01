@@ -164,6 +164,7 @@ private val ContentTopPadding = 40.dp
 /** 예시 이미지와 dot 사이에 남겨 두는 최소 간격. 화면이 길면 그만큼 더 벌어진다. */
 private val ContentBottomPadding = 16.dp
 
+// Figma sm 변수 대응 — 토큰 미존재
 private val BadgeGuideSpacing = 8.dp
 
 private val GuideExampleSpacing = 30.dp
