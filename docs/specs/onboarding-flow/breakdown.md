@@ -62,9 +62,9 @@ PR 4. `splash-screen`(#342)의 기반 작업이 `develop`에 들어온 뒤에 �
 
 PR 5a. #342의 기반 작업과 `group-room-form`(#344)의 T091~T093이 `develop`에 들어온 뒤에 시작한다.
 
-- [ ] T065 [P] [until:T066] `ResolveOnboardingStepUseCaseTest`를 다시 쓴다. [onboarding-progress.md](contracts/onboarding-progress.md) §2의 표 전체를 회원과 비회원으로 본다(TS-037·TS-043·TS-044·EC-021·EC-023·EC-034) `core/domain/src/test/kotlin/team/mino/core/domain/usecase/ResolveOnboardingStepUseCaseTest.kt`
-- [ ] T066 `ResolveOnboardingStepUseCase`가 세션을 함께 받게 한다. 표는 [onboarding-progress.md](contracts/onboarding-progress.md) §2(FR-001·FR-004·FR-023·FR-025) `core/domain/src/main/kotlin/team/mino/core/domain/usecase/ResolveOnboardingStepUseCase.kt`
-- [ ] T067 플로우의 상태, 인텐트, 사이드 이펙트를 [onboarding-flow-ui.md](contracts/onboarding-flow-ui.md) §2에 맞춘다. `InvitationStatus`와 `DelegateScreen`을 더한다. 필드는 [data-model.md](data-model.md) §3(UX-006) `feature/onboarding/src/main/java/team/mino/feature/onboarding/flow/vm/`
+- [x] T065 [P] [until:T066] `ResolveOnboardingStepUseCaseTest`를 다시 쓴다. [onboarding-progress.md](contracts/onboarding-progress.md) §2의 표 전체를 회원과 비회원으로 본다(TS-037·TS-043·TS-044·EC-021·EC-023·EC-034) `core/domain/src/test/kotlin/team/mino/core/domain/usecase/ResolveOnboardingStepUseCaseTest.kt`
+- [x] T066 `ResolveOnboardingStepUseCase`가 세션을 함께 받게 한다. 표는 [onboarding-progress.md](contracts/onboarding-progress.md) §2(FR-001·FR-004·FR-023·FR-025) `core/domain/src/main/kotlin/team/mino/core/domain/usecase/ResolveOnboardingStepUseCase.kt`
+- [x] T067 플로우의 상태, 인텐트, 사이드 이펙트를 [onboarding-flow-ui.md](contracts/onboarding-flow-ui.md) §2에 맞춘다. `InvitationStatus`와 `DelegateScreen`을 더한다. 필드는 [data-model.md](data-model.md) §3(UX-006) `feature/onboarding/src/main/java/team/mino/feature/onboarding/flow/vm/`
 
 ### 전환 계약과 화면 골격 (US1~US4의 화면, US5의 스플래시 진입)
 
@@ -87,9 +87,9 @@ PR 5a. #342의 기반 작업과 `group-room-form`(#344)의 T091~T093이 `develop
 - [x] T018 [US1] `OnboardingActivity`와 매니페스트를 만든다. T012에 의존. 매니페스트는 `OnboardingActivity`를 `android:exported="false"`로 선언하고 **LAUNCHER intent-filter를 두지 않는다**([contracts/onboarding-launcher.md §1](contracts/onboarding-launcher.md)). Activity는 `ActivityResultLauncher` 2개를 등록해 `ProfileLauncher`·`RoomFormLauncher`를 결과 수신 형태로 부르고, 결과를 `OnboardingFlowIntent`로 옮긴다. 넘길 값과 읽을 값은 [contracts/onboarding-launcher.md §2](contracts/onboarding-launcher.md). **`setResult`를 호출하지 않는다** `feature/onboarding/src/main/java/team/mino/feature/onboarding/OnboardingActivity.kt` `feature/onboarding/src/main/AndroidManifest.xml`
 - [x] T019 [US1] 루트 뒤로가기 처리를 더한다. T018에 의존. 셸의 `BackHandler`가 Activity의 `moveTaskToBack(true)`를 부른다. **온보딩을 끝낸 것으로 보지 않는다** — 완료 표시를 기록하지 않고 스텝도 바꾸지 않는다(FR-007·TS-035·EC-015 · [contracts/onboarding-flow-ui.md §3](contracts/onboarding-flow-ui.md)) `feature/onboarding/src/main/java/team/mino/feature/onboarding/OnboardingActivity.kt` `feature/onboarding/src/main/java/team/mino/feature/onboarding/OnboardingShell.kt`
 - [x] T021 [US1] 홈 진입 배선을 더한다. T018에 의존. `mainLauncher.launch(this, withFinish = true)`를 완료 표시를 기록한 **뒤에** 부른다(FR-019·FR-021·FR-024 · [R-019](research.md#r-019-홈-진입은-mainlauncher를-withfinish--true로-부른다)) `feature/onboarding/src/main/java/team/mino/feature/onboarding/OnboardingActivity.kt`
-- [ ] T068 [US1] [until:T069] `OnboardingFlowViewModelTest`를 다시 쓴다. 처음 시작, 회원의 전이, 만든 방이 없을 때의 취소, 홈으로 마치기, 기록이 화면보다 먼저인 것, 연달아 온 조작을 본다. 표는 [onboarding-flow-ui.md](contracts/onboarding-flow-ui.md) §2(TS-001~TS-005·TS-012~TS-014·TS-063·EC-003). PR 5a `feature/onboarding/src/test/java/team/mino/feature/onboarding/flow/vm/OnboardingFlowViewModelTest.kt` `feature/onboarding/src/test/java/team/mino/feature/onboarding/fake/`
-- [ ] T069 [US1] ViewModel을 T068의 범위로 다시 쓴다(T066·T067에 의존). 초대 코드를 인자로 받지 않고 `JoinRoomByInviteCodeUseCase`를 쓰지 않는다(FR-001~FR-004·FR-019·FR-024·UX-005). PR 5a `feature/onboarding/src/main/java/team/mino/feature/onboarding/flow/vm/OnboardingFlowViewModel.kt`
-- [ ] T070 [US1] Activity와 셸을 새 인텐트와 사이드 이펙트에 잇는다(T069에 의존). 위임 화면을 연 뒤 알리고, 결과를 [onboarding-launcher.md](contracts/onboarding-launcher.md) §2대로 옮기며, 도착지를 §3대로 연다. 초대 링크로 열렸는지는 처음 만들어졌을 때만 읽는다(#342 T047에 의존). 초대 코드 extra는 읽지 않는다(FR-005·FR-007·FR-037). PR 5a `feature/onboarding/src/main/java/team/mino/feature/onboarding/OnboardingActivity.kt` `feature/onboarding/src/main/java/team/mino/feature/onboarding/OnboardingShell.kt`
+- [x] T068 [US1] [until:T069] `OnboardingFlowViewModelTest`를 다시 쓴다. 처음 시작, 회원의 전이, 만든 방이 없을 때의 취소, 홈으로 마치기, 기록이 화면보다 먼저인 것, 연달아 온 조작을 본다. 표는 [onboarding-flow-ui.md](contracts/onboarding-flow-ui.md) §2(TS-001~TS-005·TS-012~TS-014·TS-063·EC-003). PR 5a `feature/onboarding/src/test/java/team/mino/feature/onboarding/flow/vm/OnboardingFlowViewModelTest.kt` `feature/onboarding/src/test/java/team/mino/feature/onboarding/fake/`
+- [x] T069 [US1] ViewModel을 T068의 범위로 다시 쓴다(T066·T067에 의존). 초대 코드를 인자로 받지 않고 `JoinRoomByInviteCodeUseCase`를 쓰지 않는다(FR-001~FR-004·FR-019·FR-024·UX-005). PR 5a `feature/onboarding/src/main/java/team/mino/feature/onboarding/flow/vm/OnboardingFlowViewModel.kt`
+- [x] T070 [US1] Activity와 셸을 새 인텐트와 사이드 이펙트에 잇는다(T069에 의존). 위임 화면을 연 뒤 알리고, 결과를 [onboarding-launcher.md](contracts/onboarding-launcher.md) §2대로 옮기며, 도착지를 §3대로 연다. 초대 링크로 열렸는지는 처음 만들어졌을 때만 읽는다(#342 T047에 의존). 초대 코드 extra는 읽지 않는다(FR-005·FR-007·FR-037). PR 5a `feature/onboarding/src/main/java/team/mino/feature/onboarding/OnboardingActivity.kt` `feature/onboarding/src/main/java/team/mino/feature/onboarding/OnboardingShell.kt`
 
 ---
 
@@ -160,8 +160,8 @@ T049는 `splash-screen`에서 이관받아 끝낸 작업이다. 진입 판정은
 
 - [x] T046 [US5] `InviteRoute`의 재개 경로를 확인한다. T038에 의존. 친구 초대 스텝에서 중단한 뒤 다시 켜면 저장된 `createdRoomId`로 초대 링크를 **다시 확보**하고 공동방을 새로 만들지 않는다(TS-043) `feature/onboarding/src/main/java/team/mino/feature/onboarding/invite/screen/InviteRoute.kt`
 - [x] T049 [US5] `SplashActivity`의 온보딩 전환을 `ProfileLauncher` 직접 호출에서 `OnboardingLauncher`로 바꾼다. T010·T013에 의존. 고정할 성질 셋은 splash `contracts/splash-ui.md §5`, 교체 근거는 [R-023](research.md#r-023-스플래시의-온보딩-진입을-profilelauncher-직접-호출에서-onboardinglauncher로-바꾼다). `ProfileLauncher` 주입과 두 extra import가 스플래시에서 빠진다 `feature/splash/src/main/java/team/mino/feature/splash/SplashActivity.kt`
-- [ ] T079 [US5] [until:T080] ViewModel 테스트에 다시 켠 경우를 더한다. 단계를 이어 가는 것, 위임 화면을 연 채 되살아나면 다시 열지 않는 것, 판정 전에 온 결과, 완료를 적은 뒤 되살아난 것을 본다(TS-037~TS-039·TS-043·TS-044·EC-019·EC-034·EC-036). PR 5a `feature/onboarding/src/test/java/team/mino/feature/onboarding/flow/vm/OnboardingFlowViewModelTest.kt`
-- [ ] T080 [US5] ViewModel의 시작에 [onboarding-flow-ui.md](contracts/onboarding-flow-ui.md) §2 「시작」의 1·2·4·6번을 더하고, 기다리는 위임 화면을 `SavedStateHandle`에 둔다(T069에 의존). 초대가 남은 경우는 T084와 T087이다. 근거는 [R-030](research.md)(FR-021~FR-023·FR-028). PR 5a `feature/onboarding/src/main/java/team/mino/feature/onboarding/flow/vm/OnboardingFlowViewModel.kt`
+- [x] T079 [US5] [until:T080] ViewModel 테스트에 다시 켠 경우를 더한다. 단계를 이어 가는 것, 위임 화면을 연 채 되살아나면 다시 열지 않는 것, 판정 전에 온 결과, 완료를 적은 뒤 되살아난 것을 본다(TS-037~TS-039·TS-043·TS-044·EC-019·EC-034·EC-036). PR 5a `feature/onboarding/src/test/java/team/mino/feature/onboarding/flow/vm/OnboardingFlowViewModelTest.kt`
+- [x] T080 [US5] ViewModel의 시작에 [onboarding-flow-ui.md](contracts/onboarding-flow-ui.md) §2 「시작」의 1·2·4·6번을 더하고, 기다리는 위임 화면을 `SavedStateHandle`에 둔다(T069에 의존). 초대가 남은 경우는 T084와 T087이다. 근거는 [R-030](research.md)(FR-021~FR-023·FR-028). PR 5a `feature/onboarding/src/main/java/team/mino/feature/onboarding/flow/vm/OnboardingFlowViewModel.kt`
 
 ---
 
@@ -171,8 +171,8 @@ T049는 `splash-screen`에서 이관받아 끝낸 작업이다. 진입 판정은
 
 **독립 검증**: T081과 T059가 JVM에서 본다. 기기에서는 [quickstart.md](quickstart.md) §4의 2번과 7번을 확인한다.
 
-- [ ] T081 [US6] [until:T082] ViewModel 테스트에 비회원을 더한다. 저장한 뒤의 단계, 마칠 때 완료를 적은 다음 초대를 지우는 것, 프로필이 있는 계정으로 로그인하면 홈으로 가는 것을 본다(TS-046~TS-049·EC-024). PR 5a `feature/onboarding/src/test/java/team/mino/feature/onboarding/flow/vm/OnboardingFlowViewModelTest.kt` `feature/onboarding/src/test/java/team/mino/feature/onboarding/fake/`
-- [ ] T082 [US6] ViewModel에 비회원의 전이와 마치기, 초대가 없을 때의 `ProfileSignedIn`을 더한다(T080과 #342 T059에 의존). 표는 [onboarding-flow-ui.md](contracts/onboarding-flow-ui.md) §2(FR-001·FR-025·FR-030). PR 5a `feature/onboarding/src/main/java/team/mino/feature/onboarding/flow/vm/OnboardingFlowViewModel.kt`
+- [x] T081 [US6] [until:T082] ViewModel 테스트에 비회원을 더한다. 저장한 뒤의 단계, 마칠 때 완료를 적은 다음 초대를 지우는 것, 프로필이 있는 계정으로 로그인하면 홈으로 가는 것을 본다(TS-046~TS-049·EC-024). PR 5a `feature/onboarding/src/test/java/team/mino/feature/onboarding/flow/vm/OnboardingFlowViewModelTest.kt` `feature/onboarding/src/test/java/team/mino/feature/onboarding/fake/`
+- [x] T082 [US6] ViewModel에 비회원의 전이와 마치기, 초대가 없을 때의 `ProfileSignedIn`을 더한다(T080과 #342 T059에 의존). 표는 [onboarding-flow-ui.md](contracts/onboarding-flow-ui.md) §2(FR-001·FR-025·FR-030). PR 5a `feature/onboarding/src/main/java/team/mino/feature/onboarding/flow/vm/OnboardingFlowViewModel.kt`
 
 ---
 
@@ -182,9 +182,9 @@ T049는 `splash-screen`에서 이관받아 끝낸 작업이다. 진입 판정은
 
 **독립 검증**: T083이 JVM에서 본다. 기기에서는 [quickstart.md](quickstart.md) §4의 8·11·14번을 확인한다.
 
-- [ ] T083 [US7] [until:T084] ViewModel 테스트에 참여를 더한다. 단계를 먼저 적고 참여하는 것, 방을 적은 다음 초대를 지우는 것, 1초 뒤의 진행 표시, 다시 켰을 때의 참여, 마칠 때 방이 남아 있거나 없어졌거나 확인하지 못한 것을 본다(TS-050~TS-055·TS-064·TS-071·EC-025·EC-026·EC-032·EC-033). PR 5a `feature/onboarding/src/test/java/team/mino/feature/onboarding/flow/vm/OnboardingFlowViewModelTest.kt` `feature/onboarding/src/test/java/team/mino/feature/onboarding/fake/`
-- [ ] T084 [US7] ViewModel에 참여와 시작의 5번, 초대받은 방으로 마치기를 더한다(T082와 #342 T062에 의존). 표는 [onboarding-flow-ui.md](contracts/onboarding-flow-ui.md) §2, 근거는 [R-029, R-034](research.md)(FR-029~FR-031·FR-036). PR 5a `feature/onboarding/src/main/java/team/mino/feature/onboarding/flow/vm/OnboardingFlowViewModel.kt`
-- [ ] T085 [US7] `OnboardingInvitationOverlay`를 만들어 셸이 그래프 위에 겹치게 한다. 참여하는 동안 입력을 막고 진행 표시를 그린다. 프리뷰를 둔다. 근거는 [R-033](research.md)(UX-007). PR 5a `feature/onboarding/src/main/java/team/mino/feature/onboarding/flow/component/OnboardingInvitationOverlay.kt` `feature/onboarding/src/main/java/team/mino/feature/onboarding/OnboardingShell.kt`
+- [x] T083 [US7] [until:T084] ViewModel 테스트에 참여를 더한다. 단계를 먼저 적고 참여하는 것, 방을 적은 다음 초대를 지우는 것, 1초 뒤의 진행 표시, 다시 켰을 때의 참여, 마칠 때 방이 남아 있거나 없어졌거나 확인하지 못한 것을 본다(TS-050~TS-055·TS-064·TS-071·EC-025·EC-026·EC-032·EC-033). PR 5a `feature/onboarding/src/test/java/team/mino/feature/onboarding/flow/vm/OnboardingFlowViewModelTest.kt` `feature/onboarding/src/test/java/team/mino/feature/onboarding/fake/`
+- [x] T084 [US7] ViewModel에 참여와 시작의 5번, 초대받은 방으로 마치기를 더한다(T082와 #342 T062에 의존). 표는 [onboarding-flow-ui.md](contracts/onboarding-flow-ui.md) §2, 근거는 [R-029, R-034](research.md)(FR-029~FR-031·FR-036). PR 5a `feature/onboarding/src/main/java/team/mino/feature/onboarding/flow/vm/OnboardingFlowViewModel.kt`
+- [x] T085 [US7] `OnboardingInvitationOverlay`를 만들어 셸이 그래프 위에 겹치게 한다. 참여하는 동안 입력을 막고 진행 표시를 그린다. 프리뷰를 둔다. 근거는 [R-033](research.md)(UX-007). PR 5a `feature/onboarding/src/main/java/team/mino/feature/onboarding/flow/component/OnboardingInvitationOverlay.kt` `feature/onboarding/src/main/java/team/mino/feature/onboarding/OnboardingShell.kt`
 
 ---
 
@@ -194,8 +194,8 @@ T049는 `splash-screen`에서 이관받아 끝낸 작업이다. 진입 판정은
 
 **독립 검증**: T086이 JVM에서 본다. 기기에서는 [quickstart.md](quickstart.md) §4의 12번을 #342 T068이 들어온 뒤에 확인한다.
 
-- [ ] T086 [US8] [until:T087] ViewModel 테스트에 바로 그 방으로 가는 경우를 더한다. 로그인한 직후와 초대 링크로 열린 경우, 완료를 적은 뒤 초대가 남은 채 되살아난 경우를 본다(TS-058·EC-028). PR 5a `feature/onboarding/src/test/java/team/mino/feature/onboarding/flow/vm/OnboardingFlowViewModelTest.kt`
-- [ ] T087 [US8] ViewModel이 두 경우의 성공을 튜토리얼 없이 방 상세로 보내게 한다(T084에 의존). 근거는 [R-043](research.md)(FR-032·FR-037). PR 5a `feature/onboarding/src/main/java/team/mino/feature/onboarding/flow/vm/OnboardingFlowViewModel.kt`
+- [x] T086 [US8] [until:T087] ViewModel 테스트에 바로 그 방으로 가는 경우를 더한다. 로그인한 직후와 초대 링크로 열린 경우, 완료를 적은 뒤 초대가 남은 채 되살아난 경우를 본다(TS-058·EC-028). PR 5a `feature/onboarding/src/test/java/team/mino/feature/onboarding/flow/vm/OnboardingFlowViewModelTest.kt`
+- [x] T087 [US8] ViewModel이 두 경우의 성공을 튜토리얼 없이 방 상세로 보내게 한다(T084에 의존). 근거는 [R-043](research.md)(FR-032·FR-037). PR 5a `feature/onboarding/src/main/java/team/mino/feature/onboarding/flow/vm/OnboardingFlowViewModel.kt`
 
 ---
 
@@ -205,9 +205,9 @@ T049는 `splash-screen`에서 이관받아 끝낸 작업이다. 진입 판정은
 
 **독립 검증**: T088이 JVM에서 본다. 기기에서는 [quickstart.md](quickstart.md) §4의 9·10·11·12번을 확인한다. 로그인한 직후 참여할 수 없을 때 홈 위에 뜨는 안내는 #342 T066이 있어야 보인다.
 
-- [ ] T088 [US9] [until:T089] ViewModel 테스트에 실패를 더한다. 참여할 수 없음, 연결 실패와 그 밖, 매핑되지 않은 예외, 세션이 끝난 실패, 다시 시도, 나중에 하기, 이미 참여한 방이 있는 경우를 본다(TS-060~TS-062·TS-066·TS-072~TS-075·EC-030·EC-031·EC-035·EC-037). PR 5a `feature/onboarding/src/test/java/team/mino/feature/onboarding/flow/vm/OnboardingFlowViewModelTest.kt`
-- [ ] T089 [US9] ViewModel에 참여 실패와 확인창의 조작을 더한다(T087에 의존). 표는 [onboarding-flow-ui.md](contracts/onboarding-flow-ui.md) §2 「참여」, 근거는 [R-042](research.md)(FR-033·FR-034·FR-036·FR-037). PR 5a `feature/onboarding/src/main/java/team/mino/feature/onboarding/flow/vm/OnboardingFlowViewModel.kt`
-- [ ] T090 [US9] 겹쳐 그리는 화면에 두 확인창을 더한다(T085·T089와 #344 T091에 의존). `MinoConfirmDialog`를 쓰고 바깥을 눌러 닫지 못하게 한다. 문구는 spec UX-008·UX-009, 뒤로가기는 [onboarding-flow-ui.md](contracts/onboarding-flow-ui.md) §2 「겹쳐 그리는 것」이다. PR 5a [참여할 수 없는 초대](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-299152) `feature/onboarding/src/main/java/team/mino/feature/onboarding/flow/component/OnboardingInvitationOverlay.kt` `feature/onboarding/src/main/java/team/mino/feature/onboarding/OnboardingShell.kt` `feature/onboarding/src/main/res/values/strings.xml`
+- [x] T088 [US9] [until:T089] ViewModel 테스트에 실패를 더한다. 참여할 수 없음, 연결 실패와 그 밖, 매핑되지 않은 예외, 세션이 끝난 실패, 다시 시도, 나중에 하기, 이미 참여한 방이 있는 경우를 본다(TS-060~TS-062·TS-066·TS-072~TS-075·EC-030·EC-031·EC-035·EC-037). PR 5a `feature/onboarding/src/test/java/team/mino/feature/onboarding/flow/vm/OnboardingFlowViewModelTest.kt`
+- [x] T089 [US9] ViewModel에 참여 실패와 확인창의 조작을 더한다(T087에 의존). 표는 [onboarding-flow-ui.md](contracts/onboarding-flow-ui.md) §2 「참여」, 근거는 [R-042](research.md)(FR-033·FR-034·FR-036·FR-037). PR 5a `feature/onboarding/src/main/java/team/mino/feature/onboarding/flow/vm/OnboardingFlowViewModel.kt`
+- [x] T090 [US9] 겹쳐 그리는 화면에 두 확인창을 더한다(T085·T089와 #344 T091에 의존). `MinoConfirmDialog`를 쓰고 바깥을 눌러 닫지 못하게 한다. 문구는 spec UX-008·UX-009, 뒤로가기는 [onboarding-flow-ui.md](contracts/onboarding-flow-ui.md) §2 「겹쳐 그리는 것」이다. PR 5a [참여할 수 없는 초대](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-299152) `feature/onboarding/src/main/java/team/mino/feature/onboarding/flow/component/OnboardingInvitationOverlay.kt` `feature/onboarding/src/main/java/team/mino/feature/onboarding/OnboardingShell.kt` `feature/onboarding/src/main/res/values/strings.xml`
 
 ---
 
