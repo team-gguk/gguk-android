@@ -196,9 +196,9 @@ mock 구간에 세운 뒤 실서버로 전환하고([R-024](research.md#r-024-�
 - [x] T078 살아남는 파일 5곳의 KDoc이 가리키는 삭제된 계약 문서(`contracts/room-api-mock.md`와 그 시드)를 [contracts/room-api.md](./contracts/room-api.md) §3·§4로 바꾼다 — T073이 끝나면 그 문서가 없어 링크로 소유자를 지목한다는 규칙이 끊긴다([헌법 원칙 I](../../constitution.md)). `RoomDataSourceModule`의 KDoc은 mock 전제라 문장째 바꾼다. `RoomRepositoryImpl`의 "과도기" 문단은 T083이 지운다(T083 → T078) `core/data/src/main/java/team/mino/core/data/datasource/RoomRemoteDataSource.kt` `core/data/src/main/java/team/mino/core/data/repository/RoomRepositoryImpl.kt` `core/data/src/main/java/team/mino/core/data/repository/mapper/RoomMapper.kt` `core/data/src/main/java/team/mino/core/data/datasource/di/RoomDataSourceModule.kt` `feature/roomform/src/test/java/team/mino/feature/roomform/form/vm/RoomFormViewModelTest.kt`
 - [x] T067 [P] ADR 승격을 제안한다 — R-006(디자인 시스템 컴포넌트 판정) · R-022(DS 컴포넌트의 글자 수 단위)([blueprint.md](./blueprint.md) §헌법 준수 확인). R-002(mock 데이터 레이어 전략)는 전제("서버가 없다")가 사라져 후보에서 내려갔고([R-024](research.md#r-024-실서버가-붙었다--mock-데이터-레이어를-걷어낸다)), 봉투(R-025)는 승격 대상이 아니라 기존 ADR 준수다 `docs/adr/`
 - [x] T084 [quickstart.md](./quickstart.md) §3의 S-10(합병 회귀)을 확인한다 — T081~T083이 합친 경로를 무는 것은 이 폼이 아니라 `:feature:sharereceiver`의 방 선택 시트다. 시트를 열어 ① 방 목록이 그대로 그려지는지 ② 개인방이 최상단인지 ③ S-1로 만든 새 방이 목록에 나타나는지를 본다. 세션 배선 전이면 셋 다 401로 막히므로, 그때는 기존 `RoomApiServiceTest` 케이스가 무수정으로 통과하는지로 대신한다([R-032](research.md#r-032-방-리소스의-두-datasource를-하나로-합친다)) `docs/specs/group-room-form/quickstart.md`
-- [ ] T129 쓰지 않게 된 문구와 KDoc을 정리하고 경계를 확인한다. 다른 feature 의존이 없고 `setResult`는 한 곳이며 자체 스낵바 오버레이가 없다 `feature/roomform/`
-- [ ] T130 [quickstart.md](./quickstart.md) §2의 명령을 모두 통과시킨다 `docs/specs/group-room-form/quickstart.md`
-- [ ] T131 spec의 Figma 노드와 구현을 대조한다. 절차와 제출 형식은 [figma-design-fidelity.md](../../conventions/figma-design-fidelity.md)를 따른다 `feature/roomform/` `core/common/ui/` `core/design-system/`
+- [x] T129 쓰지 않게 된 문구와 KDoc을 정리하고 경계를 확인한다. 다른 feature 의존이 없고 `setResult`는 한 곳이며 자체 스낵바 오버레이가 없다 `feature/roomform/`
+- [x] T130 [quickstart.md](./quickstart.md) §2의 명령을 모두 통과시킨다 `docs/specs/group-room-form/quickstart.md`
+- [x] T131 spec의 Figma 노드와 구현을 대조한다. 절차와 제출 형식은 [figma-design-fidelity.md](../../conventions/figma-design-fidelity.md)를 따른다 `feature/roomform/` `core/common/ui/` `core/design-system/`
 - [ ] T132 [quickstart.md](./quickstart.md) §3의 S-1~S-8을 기기로 확인한다. onboarding-flow와 home-deck-exploration의 개정을 기다리는 항목은 미검증으로 보고한다 `docs/specs/group-room-form/quickstart.md`
 
 ---
