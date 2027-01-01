@@ -499,6 +499,152 @@ class RoomFormViewModelTest {
         assertEquals(listOf(RoomColor.GRAY), roomRepository.updatedDrafts.map { (_, draft) -> draft.color })
     }
 
+    // US5. 나가기
+
+    @Test
+    fun `바뀐 것이 없으면 뒤로 갈 때 바로 끝낸다`() =
+        runTest(dispatcher) {
+            val create = createViewModel()
+            val edit = createViewModel(roomId = "room-1")
+
+            listOf(create, edit).forEach { viewModel ->
+                val sideEffects = collect(viewModel.sideEffect)
+
+                viewModel.processIntent(RoomFormIntent.BackClicked)
+
+                assertNull(viewModel.state.value.dialog)
+                assertEquals(listOf(RoomFormSideEffect.Finish(RoomFormOutcome.Cancelled)), sideEffects)
+            }
+        }
+
+    @Test
+    fun `바뀐 것이 있으면 만들기와 편집에 맞는 확인창을 띄운다`() =
+        runTest(dispatcher) {
+            val expectedDialogs =
+                mapOf(
+                    createViewModel() to RoomFormDialog.ExitCreate,
+                    createViewModel(roomId = "room-1") to RoomFormDialog.ExitEdit,
+                )
+
+            expectedDialogs.forEach { (viewModel, dialog) ->
+                val sideEffects = collect(viewModel.sideEffect)
+                viewModel.enterName("다른 이름")
+
+                viewModel.processIntent(RoomFormIntent.BackClicked)
+
+                assertEquals(dialog, viewModel.state.value.dialog)
+                assertEquals(emptyList<RoomFormSideEffect>(), sideEffects)
+            }
+        }
+
+    @Test
+    fun `색만 바꿔도 확인창을 띄우고 모두 되돌리면 바로 끝낸다`() =
+        runTest(dispatcher) {
+            val viewModel = createViewModel()
+            val sideEffects = collect(viewModel.sideEffect)
+
+            viewModel.processIntent(RoomFormIntent.ColorSelected(RoomColor.CYAN))
+            viewModel.processIntent(RoomFormIntent.BackClicked)
+            assertEquals(RoomFormDialog.ExitCreate, viewModel.state.value.dialog)
+            viewModel.processIntent(RoomFormIntent.DialogDismissed)
+
+            viewModel.processIntent(RoomFormIntent.ColorSelected(RoomColor.RED))
+            viewModel.processIntent(RoomFormIntent.BackClicked)
+            assertNull(viewModel.state.value.dialog)
+            assertEquals(listOf(RoomFormSideEffect.Finish(RoomFormOutcome.Cancelled)), sideEffects)
+        }
+
+    @Test
+    fun `편집에서 이름을 지워 버튼이 꺼져 있어도 확인창을 띄운다`() {
+        val viewModel = createViewModel(roomId = "room-1")
+        viewModel.enterName("")
+
+        viewModel.processIntent(RoomFormIntent.BackClicked)
+
+        assertFalse(viewModel.state.value.isSubmitEnabled)
+        assertEquals(RoomFormDialog.ExitEdit, viewModel.state.value.dialog)
+    }
+
+    @Test
+    fun `확인창이 떠 있을 때의 뒤로가기는 확인창만 닫는다`() =
+        runTest(dispatcher) {
+            val viewModel = createFilledViewModel()
+            val sideEffects = collect(viewModel.sideEffect)
+            val values = viewModel.state.value.values
+
+            listOf(RoomFormIntent.SubmitClicked, RoomFormIntent.BackClicked).forEach { open ->
+                viewModel.processIntent(open)
+                viewModel.processIntent(RoomFormIntent.BackClicked)
+
+                assertNull(viewModel.state.value.dialog)
+            }
+            assertEquals(values, viewModel.state.value.values)
+            assertEquals(emptyList<RoomFormSideEffect>(), sideEffects)
+        }
+
+    @Test
+    fun `나가기를 누르면 저장하지 않고 취소로 끝낸다`() =
+        runTest(dispatcher) {
+            val create = createFilledViewModel()
+            val edit = createViewModel(roomId = "room-1").apply { enterName("다른 이름") }
+
+            listOf(create, edit).forEach { viewModel ->
+                val sideEffects = collect(viewModel.sideEffect)
+                viewModel.processIntent(RoomFormIntent.BackClicked)
+
+                viewModel.processIntent(RoomFormIntent.ExitConfirmed)
+
+                assertEquals(listOf(RoomFormSideEffect.Finish(RoomFormOutcome.Cancelled)), sideEffects)
+            }
+            assertEquals(emptyList<RoomDraft>(), roomRepository.createdDrafts)
+            assertEquals(emptyList<Pair<String, RoomDraft>>(), roomRepository.updatedDrafts)
+        }
+
+    @Test
+    fun `온보딩의 뒤로가기는 입력을 둔 채 앱을 백그라운드로 보낸다`() =
+        runTest(dispatcher) {
+            val create = createViewModel(isOnboarding = true)
+            val edit = createViewModel(roomId = "room-1", isOnboarding = true)
+
+            listOf(create, edit).forEach { viewModel ->
+                val sideEffects = collect(viewModel.sideEffect)
+                viewModel.enterName("다른 이름")
+                val before = viewModel.state.value
+
+                viewModel.processIntent(RoomFormIntent.BackClicked)
+
+                assertEquals(before, viewModel.state.value)
+                assertEquals(listOf<RoomFormSideEffect>(RoomFormSideEffect.MoveToBackground), sideEffects)
+            }
+        }
+
+    @Test
+    fun `온보딩에서 저장 확인창이 떠 있으면 뒤로가기는 확인창만 닫는다`() =
+        runTest(dispatcher) {
+            val viewModel = createViewModel(isOnboarding = true)
+            val sideEffects = collect(viewModel.sideEffect)
+            viewModel.enterName("민호야 잘하자")
+            viewModel.processIntent(RoomFormIntent.SubmitClicked)
+
+            viewModel.processIntent(RoomFormIntent.BackClicked)
+
+            assertNull(viewModel.state.value.dialog)
+            assertEquals(emptyList<RoomFormSideEffect>(), sideEffects)
+        }
+
+    @Test
+    fun `건너뛰면 방을 만들지 않고 끝낸다`() =
+        runTest(dispatcher) {
+            val viewModel = createViewModel(isOnboarding = true)
+            val sideEffects = collect(viewModel.sideEffect)
+            viewModel.enterName("민호야 잘하자")
+
+            viewModel.processIntent(RoomFormIntent.SkipClicked)
+
+            assertEquals(listOf(RoomFormSideEffect.Finish(RoomFormOutcome.Skipped)), sideEffects)
+            assertEquals(emptyList<RoomDraft>(), roomRepository.createdDrafts)
+        }
+
     private fun createFilledViewModel(): RoomFormViewModel =
         createViewModel().apply {
             enterName("민호야 잘하자")

@@ -6,7 +6,6 @@ import androidx.navigation.NavHostController
 import team.mino.core.navigation.screen.MinoNavHost
 import team.mino.core.navigation.screen.Route
 import team.mino.core.navigation.screen.screen
-import team.mino.feature.roomform.entry.model.LoginNotice
 import team.mino.feature.roomform.form.screen.RoomFormRoute
 import team.mino.feature.roomform.form.vm.RoomFormOutcome
 
@@ -15,7 +14,6 @@ import team.mino.feature.roomform.form.vm.RoomFormOutcome
 internal fun RoomFormNavHost(
     navController: NavHostController,
     startDestination: Route,
-    loginNotice: LoginNotice?,
     onFinish: (RoomFormOutcome) -> Unit,
     onMoveToBackground: () -> Unit,
     modifier: Modifier = Modifier,
@@ -27,7 +25,6 @@ internal fun RoomFormNavHost(
     ) {
         screen<RoomForm> {
             RoomFormRoute(
-                loginNotice = loginNotice,
                 onFinish = onFinish,
                 onMoveToBackground = onMoveToBackground,
             )
