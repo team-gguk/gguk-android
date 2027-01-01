@@ -2,24 +2,32 @@ package team.mino.feature.splash.main.screen
 
 import android.app.Activity
 import android.content.Intent
+import android.content.res.Resources
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalResources
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import team.mino.core.common.ui.architecture.CollectSideEffect
 import team.mino.core.common.ui.error.CollectDomainError
+import team.mino.core.common.ui.scaffold.LocalSnackbarHostState
+import team.mino.core.common.ui.scaffold.MinoScaffold
+import team.mino.core.common.ui.scaffold.MinoSnackbarIcon
+import team.mino.core.common.ui.scaffold.MinoSnackbarVisuals
+import team.mino.core.designsystem.theme.MinoAndroidAppTheme
+import team.mino.core.designsystem.theme.MinoAndroidTheme
+import team.mino.core.designsystem.util.preview.UiModePreviews
 import team.mino.core.errorhandling.DomainErrorEmitter
 import team.mino.core.errorhandling.MinoDomainException
 import team.mino.feature.splash.R
@@ -37,14 +45,7 @@ import team.mino.feature.splash.main.vm.SplashViewModel
  * 올린다. 결과를 받을 ViewModel이 이 그래프 엔트리의 것이라 Activity에서는 닿지 않기 때문이다.
  * 세션 없이 돌아오면(뒤로가기) [onLoginCanceled]로 올린다.
  *
- * 판정 실패는 [CollectDomainError]로 받아 문구로 바꿔 화면에 내려보내고, 표출 시간이 지나면 여기서 내린다.
- *
- * **`SnackbarHostState`를 쓰지 않는다.** 셸이 내려준
- * [team.mino.core.common.ui.scaffold.LocalSnackbarHostState]는 Scaffold 슬롯에 M3 기본 모습으로
- * 그려져 브랜드 레이어 위 정해진 자리에 놓을 수 없고(UX-003), 그렇다고 상태만 따로 들면 표출
- * 시간을 재는 주체가 `SnackbarHost` 컴포저블이라 안내가 화면에 영구히 남는다. 첫 안내가 해제되지
- * 않으면 뒤이은 `showSnackbar`도 호스트의 뮤텍스에 갇혀 반복 표출(UX-006)까지 함께 무너진다.
- * 액션도 닫기 버튼도 없는 안내라(UX-001) 호스트가 대신 줄 것이 표출 시간뿐이므로 그 하나만 둔다.
+ * 판정 실패는 문구로 바꿔 셸의 스낵바로 올린다. 위치와 3초 뒤 거두는 것은 셸이, 안내 사이의 간격은 ViewModel이 맡는다.
  */
 @Composable
 internal fun SplashRoute(
@@ -58,7 +59,9 @@ internal fun SplashRoute(
 ) {
     val uiState by viewModel.state.collectAsStateWithLifecycle()
     val resources = LocalResources.current
-    var toastMessage by remember { mutableStateOf<String?>(null) }
+    val snackbarHostState = LocalSnackbarHostState.current
+    val scope = rememberCoroutineScope()
+    var noticeJob by remember { mutableStateOf<Job?>(null) }
 
     val loginResultLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -82,33 +85,18 @@ internal fun SplashRoute(
         }
     }
 
-    // 에러 수집기가 받는 것은 ViewModel이 아니라 에러 방출자다. 그 자리에 ViewModel을 그대로 놓으면
-    // 하위 Composable로 ViewModel을 흘려보내는 것과 구분되지 않으므로 넘길 능력만 남겨 타입을 좁힌다.
+    // showSnackbar는 사라질 때까지 중단되므로 따로 띄워 수집을 막지 않는다. 앱이 가려진 동안 쌓인 실패는 돌아올 때
+    // 한꺼번에 오는데, 앞의 안내를 접어 호스트의 대기열에 쌓이지 않고 마지막 것만 보이게 한다.
+    // ViewModel을 하위 Composable로 흘려보내지 않도록 방출자 타입으로 좁혀 넘긴다.
     val errorEmitter: DomainErrorEmitter = viewModel
     CollectDomainError(errorEmitter) { error ->
-        toastMessage = resources.getString(messageResOf(error))
-    }
-
-    // 표출 시간이 지나면 스스로 내린다. 다음 안내는 문구가 같아도 사이에 null을 거쳐 오므로
-    // (ViewModel이 10초를 비운다) 이 효과가 다시 시작된다.
-    val accessibilityManager = LocalAccessibilityManager.current
-    LaunchedEffect(toastMessage) {
-        if (toastMessage == null) return@LaunchedEffect
-
-        val duration = accessibilityManager?.calculateRecommendedTimeoutMillis(
-            originalTimeoutMillis = TOAST_DURATION_MILLIS,
-            containsIcons = true,
-            containsText = true,
-        ) ?: TOAST_DURATION_MILLIS
-
-        delay(duration)
-        toastMessage = null
+        noticeJob?.cancel()
+        noticeJob = scope.launch { snackbarHostState.showSnackbar(snackbarVisualsOf(error, resources)) }
     }
 
     SplashScreen(
         isSpinnerVisible = uiState.isSpinnerVisible,
         modifier = modifier,
-        toastMessage = toastMessage,
     )
 }
 
@@ -119,12 +107,53 @@ internal fun SplashRoute(
  * 연결 자체가 안 된 것과 그 밖의 사유는 사용자가 취할 행동이 달라 문구를 가른다(FR-008·FR-009).
  * 세션 발급 실패(`Auth`)도 서버 조회 실패(`Http`)도 사용자가 할 수 있는 일은 같으므로 한 갈래다.
  */
-@StringRes
-private fun messageResOf(error: MinoDomainException): Int =
+private fun snackbarVisualsOf(
+    error: MinoDomainException,
+    resources: Resources,
+): MinoSnackbarVisuals =
     when (error) {
-        is MinoDomainException.Network -> R.string.splash_error_network
-        is MinoDomainException.Http, is MinoDomainException.Auth -> R.string.splash_error_temporary
+        is MinoDomainException.Network ->
+            MinoSnackbarVisuals(
+                message = resources.getString(R.string.splash_error_network),
+                icon = MinoSnackbarIcon.Error,
+            )
+
+        is MinoDomainException.Http, is MinoDomainException.Auth ->
+            MinoSnackbarVisuals(
+                message = resources.getString(R.string.splash_error_other_title),
+                description = resources.getString(R.string.splash_error_other_description),
+                icon = MinoSnackbarIcon.Error,
+            )
     }
 
-/** M3 `SnackbarDuration.Short`와 같은 값. 억제 간격(10초)보다 짧아 다음 안내를 막지 않는다. */
-private const val TOAST_DURATION_MILLIS = 4_000L
+/** 인터넷이 끊겨 판정하지 못했을 때. 스낵바는 3초 뒤 사라진다. */
+@UiModePreviews
+@Composable
+private fun SplashNetworkErrorPreview() {
+    SplashErrorPreviewContent(error = MinoDomainException.Network(cause = Exception()))
+}
+
+/** 그 밖의 이유로 판정하지 못했을 때. 스낵바는 3초 뒤 사라진다. */
+@UiModePreviews
+@Composable
+private fun SplashOtherErrorPreview() {
+    SplashErrorPreviewContent(error = MinoDomainException.Auth(cause = Exception()))
+}
+
+@Composable
+private fun SplashErrorPreviewContent(
+    error: MinoDomainException,
+    modifier: Modifier = Modifier,
+) {
+    MinoAndroidAppTheme {
+        MinoScaffold(
+            modifier = modifier,
+            containerColor = MinoAndroidTheme.colors.backgroundNormalAlternative,
+        ) { _ ->
+            val resources = LocalResources.current
+            val snackbarHostState = LocalSnackbarHostState.current
+            LaunchedEffect(Unit) { snackbarHostState.showSnackbar(snackbarVisualsOf(error, resources)) }
+            SplashScreen(isSpinnerVisible = true)
+        }
+    }
+}
