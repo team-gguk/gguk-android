@@ -9,11 +9,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import team.mino.core.analytics.screen.TrackScreenViews
+import team.mino.core.common.ui.component.dialog.MinoConfirmDialog
 import team.mino.core.common.ui.scaffold.LocalBottomNavVisibility
 import team.mino.core.common.ui.scaffold.MinoScaffold
+import team.mino.core.designsystem.theme.MinoAndroidAppTheme
+import team.mino.core.designsystem.util.preview.UiModePreviews
 import team.mino.core.navigation.entry.PlaceDetailEntryOrigin
 import team.mino.feature.main.component.MainBottomBar
 import team.mino.feature.main.placeholder.RoomFormEntryPoint
@@ -34,6 +38,9 @@ internal fun MainShell(
     startTab: MainTab = MainTab.HOME,
     pendingTab: MainTab? = null,
     onPendingTabConsumed: () -> Unit = {},
+    unavailableInviteCode: String? = null,
+    onUnavailableInviteShown: (inviteCode: String) -> Unit = {},
+    onUnavailableInviteDismiss: () -> Unit = {},
 ) {
     val navController = rememberNavController()
     TrackScreenViews(navController)
@@ -74,6 +81,29 @@ internal fun MainShell(
             )
         }
     }
+
+    if (unavailableInviteCode != null) {
+        val currentOnShown by rememberUpdatedState(onUnavailableInviteShown)
+        LaunchedEffect(unavailableInviteCode) { currentOnShown(unavailableInviteCode) }
+        UnavailableInviteDialog(onDismiss = onUnavailableInviteDismiss)
+    }
+}
+
+/** 참여할 수 없는 초대라는 안내. [확인]이나 뒤로가기로만 닫는다. */
+@Composable
+private fun UnavailableInviteDialog(
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    MinoConfirmDialog(
+        title = stringResource(R.string.main_unavailable_invite_title),
+        message = stringResource(R.string.main_unavailable_invite_message),
+        confirmLabel = stringResource(R.string.main_unavailable_invite_confirm),
+        onConfirm = onDismiss,
+        onDismiss = onDismiss,
+        modifier = modifier,
+        dismissOnClickOutside = false,
+    )
 }
 
 /**
@@ -90,5 +120,13 @@ private fun CurrentTabEffect(
     val currentOnTabChanged by rememberUpdatedState(onCurrentTabChanged)
     LaunchedEffect(currentTab) {
         currentTab?.let { currentOnTabChanged(it) }
+    }
+}
+
+@UiModePreviews
+@Composable
+private fun UnavailableInviteDialogPreview() {
+    MinoAndroidAppTheme {
+        UnavailableInviteDialog(onDismiss = {})
     }
 }

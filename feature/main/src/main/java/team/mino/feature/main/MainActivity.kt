@@ -17,10 +17,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.net.toUri
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import team.mino.core.designsystem.theme.MinoAndroidAppTheme
 import team.mino.core.navigation.activity.launcher.EXTRA_MAIN_ROOM_ID
 import team.mino.core.navigation.activity.launcher.EXTRA_MAIN_START_TAB
+import team.mino.core.navigation.activity.launcher.EXTRA_MAIN_UNAVAILABLE_INVITE_CODE
 import team.mino.core.navigation.activity.launcher.EXTRA_PUSH_DESTINATION_ID
 import team.mino.core.navigation.activity.launcher.EXTRA_PUSH_DESTINATION_TYPE
 import team.mino.core.navigation.activity.launcher.EXTRA_ROOM_FORM_ONBOARDING
@@ -110,6 +112,8 @@ class MainActivity : ComponentActivity() {
         val startTab = resolvePendingPushDestination() ?: requestedStartTab() ?: MainTab.HOME
 
         setContent {
+            val unavailableInviteCode by viewModel.unavailableInviteCode.collectAsStateWithLifecycle()
+
             MinoAndroidAppTheme {
                 MainShell(
                     onRequestPlaceDetail = placeDetailRequestHolder::request,
@@ -135,6 +139,9 @@ class MainActivity : ComponentActivity() {
                     startTab = startTab,
                     pendingTab = pendingTab,
                     onPendingTabConsumed = { pendingTab = null },
+                    unavailableInviteCode = unavailableInviteCode,
+                    onUnavailableInviteShown = viewModel::forgetUnavailableInvite,
+                    onUnavailableInviteDismiss = ::dismissUnavailableInvite,
                 )
             }
         }
@@ -197,6 +204,11 @@ class MainActivity : ComponentActivity() {
                 } ?: MainTab.NOTIFICATION
             else -> MainTab.NOTIFICATION
         }
+    }
+
+    private fun dismissUnavailableInvite() {
+        intent.removeExtra(EXTRA_MAIN_UNAVAILABLE_INVITE_CODE)
+        viewModel.dismissUnavailableInvite()
     }
 
     /** 스플래시가 실어 보낸, 앱을 끄기 전에 보던 탭. 없거나 모르는 값이면 `null`이다. */
