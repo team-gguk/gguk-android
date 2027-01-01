@@ -1,10 +1,10 @@
 ---
-version: 2.1.0
+version: 2.2.0
 status: created
 based_on:
-  blueprint: { version: 2.1.0 }
+  blueprint: { version: 2.2.0 }
 created: 2026-11-22
-updated: 2026-12-31
+updated: 2027-01-01
 ---
 # 작업 목록: 공동방 생성 및 편집 폼 (Group Room Form)
 
@@ -132,6 +132,7 @@ mock 구간에 세운 뒤 실서버로 전환하고([R-024](research.md#r-024-�
 - [x] T111 [US2] [until:T112] 오류 테스트를 더한다. 이름이 오류이면 다른 입력을 채워도 버튼이 꺼져 있고, 설명은 31자에서 꺼지고 30자에서 켜진다(TS-004, TS-008~TS-010, TS-048, EC-001) `feature/roomform/src/test/java/team/mino/feature/roomform/form/vm/RoomFormViewModelTest.kt`
 - [x] T112 [US2] ViewModel이 설명을 판정하고 버튼의 활성에 반영하게 한다([data-model.md](./data-model.md) §3) `feature/roomform/src/main/java/team/mino/feature/roomform/form/vm/RoomFormViewModel.kt`
 - [x] T113 [US2] 두 칸의 오류 상태와 문구를 그리고 프리뷰를 둔다([room-form-ui.md](./contracts/room-form-ui.md) §3) `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormScreen.kt` `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormScreenPreview.kt`
+- [ ] T133 [US2] 키보드가 올라오면 입력 중인 칸과 그 아래 문구가 키보드 위로 보이게 스크롤한다([room-form-ui.md](./contracts/room-form-ui.md) §3) `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormScreen.kt` `feature/roomform/src/main/java/team/mino/feature/roomform/RoomFormShell.kt` `feature/roomform/src/main/AndroidManifest.xml`
 
 ---
 
@@ -145,6 +146,8 @@ mock 구간에 세운 뒤 실서버로 전환하고([R-024](research.md#r-024-�
 - [x] T115 [US3] ViewModel이 저장 확인창을 띄우고 닫으며 방을 만들게 한다([room-form-ui.md](./contracts/room-form-ui.md) §2, [R-041](research.md)). 실패 처리는 [error_handling.md](../../conventions/error_handling.md)를 따른다 `feature/roomform/src/main/java/team/mino/feature/roomform/form/vm/RoomFormViewModel.kt`
 - [x] T116 [US3] 저장 확인창과 진행 표시, 처리 중에 누르기를 막는 층을 그리고 프리뷰를 둔다([room-form-ui.md](./contracts/room-form-ui.md) §3) [저장 확인창](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-462674) `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormScreen.kt` `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormScreenPreview.kt`
 - [x] T117 [US3] Route가 실패를 받아 맥락에 맞는 스낵바를 띄우게 한다. 편집의 문구도 함께 고른다([room-form-ui.md](./contracts/room-form-ui.md) §4, [R-049](research.md)) `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormRoute.kt`
+- [ ] T134 [US3] [until:T135] 도메인 예외가 아닌 오류의 테스트를 더한다. 만들기와 편집에서 처리 중 상태와 확인창이 풀리고, 입력이 남고, 예외가 공통 오류 통로로 가는 것을 본다([room-form-ui.md](./contracts/room-form-ui.md) §2) `feature/roomform/src/test/java/team/mino/feature/roomform/form/vm/RoomFormViewModelTest.kt` `feature/roomform/src/test/java/team/mino/feature/roomform/fake/FakeRoomRepository.kt`
+- [ ] T135 [US3] 도메인 예외가 아닌 오류가 나면 ViewModel이 처리 중 상태와 확인창을 풀고 예외를 다시 던지게 한다([error_handling.md](../../conventions/error_handling.md) §6) `feature/roomform/src/main/java/team/mino/feature/roomform/form/vm/RoomFormViewModel.kt`
 
 ---
 
@@ -360,6 +363,7 @@ mock 구간에 세운 뒤 실서버로 전환하고([R-024](research.md#r-024-�
 - ADR을 고치는 T089, T093, T100은 바로 앞의 코드 변경과 같은 변경에 담는다.
 - US1이 폼의 화면을 만들고 나머지가 그 위에 얹힌다. US2는 US1에, US3은 US1에, US4는 US3의 저장 처리에, US5는 US3의 확인창에 기댄다. US6은 기반만 있으면 시작할 수 있으나 안내를 확인하려면 US1이 있어야 한다.
 - US1~US5는 `RoomFormViewModel.kt`, `RoomFormScreen.kt`, `RoomFormViewModelTest.kt`를 차례로 넓히므로 나란히 진행하지 않는다.
+- T133~T135는 US2와 US3을 구현한 뒤에 더했다. US5가 시스템 뒤로가기까지 막으므로(T124) T135를 그 전에 끝낸다. T133과 T128은 `RoomFormShell.kt`를 함께 고치므로 나란히 진행하지 않는다.
 - 친구 초대에서 폼을 다시 여는 길(FR-029)과 홈의 보는 방 전환(FR-011)은 onboarding-flow와 home-deck-exploration이 만든다. 이 목록의 작업은 그것을 기다리지 않고 끝낼 수 있고, 기기 확인만 남는다. 온보딩은 반대로 이 목록의 뒤로가기(FR-022)와 재편집(FR-029)이 `develop`에 들어간 뒤에 구현한다.
 
 ---
