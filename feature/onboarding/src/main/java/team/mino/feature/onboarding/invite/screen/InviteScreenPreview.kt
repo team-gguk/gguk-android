@@ -28,6 +28,7 @@ private fun InviteScreenPreview() {
     MinoAndroidAppTheme {
         InviteScreen(
             onIntent = {},
+            onBack = {},
             onClose = {},
         )
     }
@@ -66,6 +67,7 @@ private fun InviteSnackbarPreviewContent(
             LaunchedEffect(Unit) { hostState.showSnackbar(visuals) }
             InviteScreen(
                 onIntent = {},
+                onBack = {},
                 onClose = {},
                 modifier = Modifier.padding(innerPadding),
             )

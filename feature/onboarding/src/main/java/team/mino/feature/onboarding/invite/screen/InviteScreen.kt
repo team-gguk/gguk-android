@@ -42,12 +42,14 @@ import team.mino.feature.onboarding.invite.vm.InviteIntent
  * 그래서 디자인이 액션 영역 아래에 두는 홈 인디케이터 여백도 여기서 다시 두지 않는다 — 셸이 이미
  * 실제 인셋만큼 비워 놓은 자리다.
  *
+ * @param onBack 좌상단 뒤로가기. [onClose]와 같은 이유로 콜백이다.
  * @param onClose 우상단 [X]. 스텝을 넘기는 조작이라 이 화면의 Intent가 아니라 콜백으로 올라간다
  *  (같은 문서 §3.3). 무엇으로 넘어갈지는 플로우 ViewModel이 정한다.
  */
 @Composable
 internal fun InviteScreen(
     onIntent: (InviteIntent) -> Unit,
+    onBack: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -61,6 +63,7 @@ internal fun InviteScreen(
             actionIcon = MinoIcons.Close,
             actionIconContentDescription = CLOSE_ACTION_DESCRIPTION,
             onActionClick = onClose,
+            onBackClick = onBack,
         )
         InviteGuide(modifier = Modifier.weight(1f))
         InviteActions(onIntent = onIntent)
