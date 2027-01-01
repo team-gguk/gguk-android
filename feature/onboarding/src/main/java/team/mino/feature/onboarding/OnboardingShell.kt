@@ -81,6 +81,7 @@ internal fun OnboardingShell(
             OnboardingNavHost(
                 navController = navController,
                 onShareInviteLink = onShareInviteLink,
+                onInviteBack = { viewModel.processIntent(OnboardingFlowIntent.InviteBackClicked) },
                 onInviteClosed = { viewModel.processIntent(OnboardingFlowIntent.InviteClosed) },
                 onTutorialFinished = { viewModel.processIntent(OnboardingFlowIntent.TutorialFinished) },
                 modifier = Modifier.padding(innerPadding),

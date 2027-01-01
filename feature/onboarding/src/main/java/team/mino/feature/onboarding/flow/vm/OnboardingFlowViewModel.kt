@@ -204,10 +204,14 @@ internal class OnboardingFlowViewModel @Inject constructor(
 
                     OnboardingFlowIntent.RoomFormSkipped -> openStep(OnboardingStep.TUTORIAL)
 
-                    // 만든 방이 있을 때의 취소와 RoomUpdated는 T074가 더한다.
+                    // 친구 초대는 그래프에, 기록은 INVITE에 남아 있어 단계만 되돌린다(R-035).
+                    OnboardingFlowIntent.RoomUpdated -> enterStep(OnboardingStep.INVITE)
+
                     OnboardingFlowIntent.RoomFormCanceled ->
                         if (state.value.createdRoomId == null) {
                             postSideEffect(OnboardingFlowSideEffect.LaunchRoomForm(roomId = null))
+                        } else {
+                            enterStep(OnboardingStep.INVITE)
                         }
 
                     else -> Unit
@@ -216,7 +220,13 @@ internal class OnboardingFlowViewModel @Inject constructor(
             OnboardingStep.INVITE ->
                 when (intent) {
                     OnboardingFlowIntent.InviteClosed -> openStep(OnboardingStep.TUTORIAL)
-                    // InviteBackClicked는 T074가 더한다.
+
+                    // 적지 않아야 폼에서 껐다 켜도 친구 초대가 열린다(EC-023).
+                    OnboardingFlowIntent.InviteBackClicked -> {
+                        enterStep(OnboardingStep.ROOM_FORM)
+                        postSideEffect(OnboardingFlowSideEffect.LaunchRoomForm(state.value.createdRoomId))
+                    }
+
                     else -> Unit
                 }
 

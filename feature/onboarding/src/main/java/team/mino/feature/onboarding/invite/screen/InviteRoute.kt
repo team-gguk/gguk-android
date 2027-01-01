@@ -1,6 +1,7 @@
 package team.mino.feature.onboarding.invite.screen
 
 import android.content.ClipData
+import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarVisuals
@@ -43,11 +44,13 @@ import team.mino.feature.onboarding.invite.vm.InviteViewModel
  * 수집해 셸이 내려준 스낵바 호스트에 띄운다(에러 처리 규약 §5·§6).
  *
  * @param onShareInviteLink 공유 시트를 열 링크. 어떤 앱으로 보낼지는 OS가 정하고 결과는 읽지 않는다.
+ * @param onBack 화면의 뒤로가기와 시스템 뒤로가기. [onClose]와 같은 이유로 콜백이다.
  * @param onClose 우상단 [X]. 스텝을 넘기는 조작이라 이 화면의 Intent가 아니라 콜백으로 올라간다.
  */
 @Composable
 internal fun InviteRoute(
     onShareInviteLink: (String) -> Unit,
+    onBack: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: InviteViewModel = hiltViewModel(),
@@ -91,8 +94,12 @@ internal fun InviteRoute(
         )
     }
 
+    // 셸의 BackHandler보다 안쪽이라 먼저 받는다.
+    BackHandler(onBack = onBack)
+
     InviteScreen(
         onIntent = viewModel::processIntent,
+        onBack = onBack,
         onClose = onClose,
         modifier = modifier,
     )

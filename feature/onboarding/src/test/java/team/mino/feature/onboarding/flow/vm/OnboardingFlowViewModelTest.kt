@@ -333,6 +333,121 @@ class OnboardingFlowViewModelTest {
 
     // endregion
 
+    // region US3 친구 초대의 뒤로가기
+
+    @Test
+    fun `TS-040 친구 초대에서 뒤로가기를 연달아 눌러도 기록을 두고 만든 방의 폼을 한 번만 연다`() =
+        runTest {
+            val run = advancedTo(OnboardingStep.INVITE)
+
+            run.send(OnboardingFlowIntent.InviteBackClicked, OnboardingFlowIntent.InviteBackClicked)
+
+            assertEquals(OnboardingStep.ROOM_FORM, run.state.step)
+            assertTrue("남긴 기록: ${callLog.calls}", callLog.calls.isEmpty())
+            assertEquals(listOf(OnboardingFlowSideEffect.LaunchRoomForm(ROOM_ID)), run.effects)
+        }
+
+    @Test
+    fun `TS-041 만든 방을 고치면 적거나 열지 않고 같은 방의 친구 초대로 돌아온다`() =
+        runTest {
+            val run = backToRoomForm()
+
+            run.send(OnboardingFlowIntent.RoomUpdated)
+
+            run.assertUntouched(OnboardingStep.INVITE)
+            assertEquals(ROOM_ID, run.state.createdRoomId)
+        }
+
+    @Test
+    fun `만든 방이 있을 때 공동방 폼이 닫히면 적거나 열지 않고 같은 방의 친구 초대로 돌아온다`() =
+        runTest {
+            val run = backToRoomForm()
+
+            run.send(OnboardingFlowIntent.RoomFormCanceled)
+
+            run.assertUntouched(OnboardingStep.INVITE)
+            assertEquals(ROOM_ID, run.state.createdRoomId)
+        }
+
+    @Test
+    fun `FR-026 친구 초대로 돌아온 뒤 다시 뒤로가기를 누르면 같은 방의 폼을 또 연다`() =
+        runTest {
+            val run = backToRoomForm()
+            run.send(OnboardingFlowIntent.RoomUpdated)
+
+            run.send(OnboardingFlowIntent.InviteBackClicked)
+
+            assertEquals(OnboardingStep.ROOM_FORM, run.state.step)
+            assertTrue("남긴 기록: ${callLog.calls}", callLog.calls.isEmpty())
+            assertEquals(listOf(OnboardingFlowSideEffect.LaunchRoomForm(ROOM_ID)), run.effects)
+        }
+
+    @Test
+    fun `친구 초대로 돌아온 뒤 닫으면 튜토리얼을 연다`() =
+        runTest {
+            val run = backToRoomForm()
+            run.send(OnboardingFlowIntent.RoomUpdated)
+
+            run.send(OnboardingFlowIntent.InviteClosed)
+
+            assertEquals(OnboardingStep.TUTORIAL, run.state.step)
+            assertEquals(listOf(Call.SetCurrentStep(OnboardingStep.TUTORIAL)), callLog.calls)
+            assertEquals(listOf(OnboardingFlowSideEffect.NavigateToTutorial), run.effects)
+        }
+
+    @Test
+    fun `TS-065 돌아간 폼에서 건너뛰면 만든 방을 둔 채 튜토리얼을 연다`() =
+        runTest {
+            val run = backToRoomForm()
+
+            run.send(OnboardingFlowIntent.RoomFormSkipped)
+
+            assertEquals(OnboardingStep.TUTORIAL, run.state.step)
+            assertEquals(ROOM_ID, run.state.createdRoomId)
+            assertEquals(ROOM_ID, progressRepository.progress.createdRoomId)
+            assertEquals(listOf(Call.SetCurrentStep(OnboardingStep.TUTORIAL)), callLog.calls)
+            assertEquals(listOf(OnboardingFlowSideEffect.NavigateToTutorial), run.effects)
+        }
+
+    @Test
+    fun `EC-023 돌아간 폼에서 앱을 껐다 켜면 그 방의 친구 초대를 연다`() =
+        runTest {
+            val run = backToRoomForm()
+
+            val reopened = reopen(run)
+
+            assertEquals(OnboardingStep.INVITE, reopened.state.step)
+            assertEquals(ROOM_ID, reopened.state.createdRoomId)
+            assertEquals(listOf(OnboardingFlowSideEffect.NavigateToInvite(ROOM_ID)), reopened.effects)
+        }
+
+    @Test
+    fun `EC-019 돌아간 폼을 연 채 되살아나면 다시 열지 않고 고친 결과로 친구 초대에 돌아온다`() =
+        runTest {
+            val run = backToRoomForm()
+
+            val revived = revive(run)
+            revived.assertUntouched(OnboardingStep.ROOM_FORM)
+
+            revived.send(OnboardingFlowIntent.RoomUpdated)
+
+            revived.assertUntouched(OnboardingStep.INVITE)
+            assertEquals(ROOM_ID, revived.state.createdRoomId)
+        }
+
+    @Test
+    fun `돌아간 폼이 열리기 전에 되살아나면 그 방의 친구 초대를 연다`() =
+        runTest {
+            val run = backToRoomForm(isOpened = false)
+
+            val revived = revive(run)
+
+            assertEquals(OnboardingStep.INVITE, revived.state.step)
+            assertEquals(listOf(OnboardingFlowSideEffect.NavigateToInvite(ROOM_ID)), revived.effects)
+        }
+
+    // endregion
+
     // region US5 다시 켜기
 
     @Test
@@ -1560,6 +1675,16 @@ class OnboardingFlowViewModelTest {
                 run.send(OnboardingFlowIntent.ProfileSaved, OnboardingFlowIntent.RoomFormSkipped)
         }
         check(run.state.step == step) { "$step 까지 가지 못했다. 실제: ${run.state.step}" }
+        run.settle()
+        return run
+    }
+
+    /** 친구 초대에서 뒤로 가 만든 방의 폼을 연다. [isOpened]가 거짓이면 열라고만 했고 아직 열리지 않았다. */
+    private fun TestScope.backToRoomForm(isOpened: Boolean = true): OnboardingRun {
+        val run = advancedTo(OnboardingStep.INVITE)
+        run.send(OnboardingFlowIntent.InviteBackClicked)
+        check(run.state.step == OnboardingStep.ROOM_FORM) { "공동방 폼으로 돌아가지 못했다. 실제: ${run.state.step}" }
+        if (isOpened) run.send(OnboardingFlowIntent.DelegateOpened(DelegateScreen.ROOM_EDIT))
         run.settle()
         return run
     }
