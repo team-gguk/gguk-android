@@ -18,12 +18,10 @@ import team.mino.feature.splash.main.screen.SplashRoute
 @Composable
 internal fun SplashNavHost(
     navController: NavHostController,
-    inviteCode: String?,
     skipsMinimumExposure: Boolean,
-    onNavigateToMain: () -> Unit,
-    onNavigateToInvitedRoom: (String) -> Unit,
-    onNavigateToOnboarding: () -> Unit,
-    onNavigateToLogin: (ActivityResultLauncher<Intent>) -> Unit,
+    onNavigateToMain: (startTab: String?) -> Unit,
+    onNavigateToOnboarding: (fromInviteLink: Boolean) -> Unit,
+    onNavigateToLogin: (resultLauncher: ActivityResultLauncher<Intent>, hasInvite: Boolean) -> Unit,
     onLoginCanceled: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -34,10 +32,8 @@ internal fun SplashNavHost(
     ) {
         screen<SplashMain> {
             SplashRoute(
-                inviteCode = inviteCode,
                 skipsMinimumExposure = skipsMinimumExposure,
                 onNavigateToMain = onNavigateToMain,
-                onNavigateToInvitedRoom = onNavigateToInvitedRoom,
                 onNavigateToOnboarding = onNavigateToOnboarding,
                 onNavigateToLogin = onNavigateToLogin,
                 onLoginCanceled = onLoginCanceled,
