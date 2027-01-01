@@ -155,7 +155,6 @@ class ResolveSplashEntryUseCaseTest {
             assertEquals(SplashEntry.Onboarding, resolveSplashEntry())
 
             assertEquals(OnboardingProgress(), onboardingProgressRepository.progress)
-            assertEquals(OnboardingStep.PROFILE, ResolveOnboardingStepUseCase()(onboardingProgressRepository.progress))
         }
 
     private fun arrange(

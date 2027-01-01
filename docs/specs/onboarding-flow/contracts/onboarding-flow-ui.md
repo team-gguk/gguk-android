@@ -97,7 +97,7 @@ sealed interface OnboardingFlowSideEffect : SideEffect {
 
 - `Start`의 `fromInviteLink`가 참이면 가운데 열을 쓰되 `Joined`만 오른쪽 열과 같다. 성공하면 튜토리얼 없이 그 방으로 가고, 참여할 수 없거나 미루면 튜토리얼을 거친다(EC-028, EC-037, [R-043](../research.md)). [다시 시도]로 성공해도 같다.
 - [나중에 하기]는 초대를 지우지 않는다(FR-034).
-- 매핑되지 않은 예외도 `Failed`로 끝낸다. 진행 표시가 남아 화면이 멈추지 않게 한다. 취소는 그대로 전파한다.
+- 매핑되지 않은 예외도 `Failed`로 끝낸다. 진행 표시가 남아 화면이 멈추지 않게 한다. 그 뒤 예외를 다시 던져 [에러 처리](../../../conventions/error_handling.md) §4의 CEH에 닿게 한다. 취소는 그대로 전파한다.
 - `isNetworkError`는 `MinoDomainException.Network`일 때만 `true`다.
 - 참여하기 직전에 초대가 사라졌으면 참여 없이 [나중에 하기]와 같은 곳으로 간다.
 
@@ -112,7 +112,7 @@ sealed interface OnboardingFlowSideEffect : SideEffect {
 | 회원, `invitedRoomId`의 방이 `Http(403)`이나 `Http(404)` | `markCompleted()` → `NavigateToHomeWithUnavailableInvite("")` | EC-025 |
 | 회원, 방이 있거나 다른 이유로 확인하지 못함 | `markCompleted()` → `NavigateToHomeWithRoom` | FR-031 |
 
-방은 `RoomRepository.getRoom()`으로 확인하고, 그동안 `invitation`을 `InProgress`로 둔다([R-034](../research.md)).
+방은 `RoomRepository.getRoom()`으로 확인하고, 그동안 `invitation`을 `InProgress`로 둔다([R-034](../research.md)). 매핑되지 않은 예외는 방을 연 뒤 다시 던진다.
 
 ### 겹쳐 그리는 것
 
