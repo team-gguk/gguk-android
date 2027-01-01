@@ -15,8 +15,7 @@ import kotlin.time.Instant
  *   [placeCount]·[lastPlaceSavedAt]·[commentCount]로 집계값만 소비한다.
  * - [description]은 nullable이 아니다. 설명이 없는 방은 빈 문자열을 갖고, 서버가 내려준 `null`은
  *   Mapper가 흡수한다.
- * - [color]도 nullable이 아니다. 사용자가 색을 고르지 않았더라도 저장된 방은 이미 [RoomColor.GRAY]로
- *   확정된 상태다 — `docs/adr/2026-08-14-room-color-palette-in-design-system.md`.
+ * - [color]도 nullable이 아니다. 예전에 만든 방과 개인방은 고를 수 없는 색인 [RoomColor.GRAY]일 수 있다.
  */
 @OptIn(ExperimentalTime::class)
 data class Room(

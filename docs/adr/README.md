@@ -73,3 +73,6 @@ ADR은 [`adr-writer` 스킬](../../.claude/skills/adr-writer/SKILL.md)이 자동
 | 2026-12-29 | [소셜 로그인의 세 지점은 예외를 종류와 무관하게 잡는다 (P-005의 예외)](2026-12-29-social-login-broad-catch-exception.md) | Proposed | full_avocado |
 | 2026-12-31 | [하단 고정 영역이 있는 화면에서는 셸이 스낵바를 그 영역 위에 놓고, 노출 시간도 셸이 잰다](2026-12-31-snackbar-above-anchored-bottom-area.md) | Accepted | Jaesung Lee |
 | 2026-12-31 | [`:core:domain`은 `:core:error-handling`에 의존하고, UseCase는 결과를 가를 때만 도메인 예외를 골라 잡는다](2026-12-31-domain-depends-on-error-handling.md) | Accepted | Jaesung Lee |
+| 2026-12-31 | [글자 수를 세는 함수는 `:core:common:kotlin`에 하나만 두고, `MinoTextArea`의 입력 차단은 고를 수 있게 한다](2026-12-31-grapheme-length-in-common-kotlin.md) | Accepted | Jaesung Lee |
+| 2026-12-31 | [새 공동방의 색은 도메인의 기본값인 빨강에서 시작하고, 고르지 않은 색을 회색으로 바꾸는 규칙을 없앤다](2026-12-31-room-color-default-red.md) | Accepted | Jaesung Lee |
+| 2027-01-01 | [예상하지 못한 오류가 나도 입력을 막은 상태는 풀고, 예외는 다시 던진다](2027-01-01-release-blocked-input-on-uncaught-error.md) | Accepted | Jaesung Lee |
