@@ -77,7 +77,9 @@ internal fun TutorialScreen(
             MinoPaginationDots(
                 count = TutorialStep.entries.size,
                 selectedIndex = currentPage,
-                modifier = Modifier.align(Alignment.CenterHorizontally),
+                modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .offset(x = DotsCenterOffset),
                 onDotClick = onDotClick,
             )
 
@@ -99,7 +101,7 @@ internal fun TutorialScreen(
 }
 
 /**
- * 한 장에 담기는 것 — 스텝 번호·안내 문구·예시 이미지·캐릭터. 넷 다 [step] 하나에서 나와 서로
+ * 한 장에 담기는 것 — 스텝 번호·안내 문구·예시 이미지·툴팁·캐릭터. 모두 [step] 하나에서 나와 서로
  * 다른 스텝을 가리키는 조합이 생기지 않는다.
  *
  * 안내 문구가 접히는 자리는 문구 자체가 들고 있다. 감기는 폭으로 정하면 문구가 바뀔 때마다
@@ -140,7 +142,10 @@ private fun TutorialStepPage(
                 .weight(1f, fill = false)
                 .align(Alignment.CenterHorizontally),
         ) {
-            TutorialExampleImage(step = step)
+            TutorialExampleImage(
+                step = step,
+                tooltipOverhang = TooltipOverhang,
+            )
 
             TutorialMascot(
                 step = step,
@@ -159,15 +164,22 @@ private val ContentTopPadding = 40.dp
 /** 예시 이미지와 dot 사이에 남겨 두는 최소 간격. 화면이 길면 그만큼 더 벌어진다. */
 private val ContentBottomPadding = 16.dp
 
+// Figma sm 변수 대응 — 토큰 미존재
 private val BadgeGuideSpacing = 8.dp
 
 private val GuideExampleSpacing = 30.dp
+
+/** 툴팁이 예시 카드의 좌우 밖으로 나가도 되는 폭. [ContentHorizontalPadding]보다 좁아 화면 안에 남는다. */
+private val TooltipOverhang = 20.dp
 
 /** 캐릭터의 오른쪽 끝이 예시 카드의 오른쪽 모서리에서 안쪽으로 들어와 있는 만큼. */
 private val MascotEndInset = 17.dp
 
 /** 캐릭터가 예시 카드의 위쪽 모서리보다 위로 올라와 있는 만큼. */
 private val MascotTopOverhang = 63.dp
+
+/** 점 묶음의 중심이 화면 중심에서 오른쪽으로 벗어나 있는 만큼. */
+private val DotsCenterOffset = 2.5.dp
 
 /** 하단 액션 영역이 차지하는 높이. 그 영역이 없는 장에서도 이만큼을 비워 둔다. */
 private val ActionSlotHeight = 88.dp

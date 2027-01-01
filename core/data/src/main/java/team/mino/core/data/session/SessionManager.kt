@@ -16,6 +16,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import team.mino.core.data.auth.LegacyAuthProvider
 import team.mino.core.data.datasource.HomePreferencesLocalDataSource
+import team.mino.core.data.datasource.PendingInvitationLocalDataSource
 import team.mino.core.data.datasource.ProfileLocalDataSource
 import team.mino.core.data.network.dto.request.LoginRequest
 import team.mino.core.data.network.dto.response.AuthTokenResponse
@@ -45,6 +46,7 @@ internal class SessionManager @Inject constructor(
     private val legacyAuthProvider: LegacyAuthProvider,
     private val profileLocalDataSource: ProfileLocalDataSource,
     private val homePreferencesLocalDataSource: HomePreferencesLocalDataSource,
+    private val pendingInvitationLocalDataSource: PendingInvitationLocalDataSource,
 ) : SessionTokenProvider {
     private val mutex = Mutex()
 
@@ -243,7 +245,19 @@ internal class SessionManager @Inject constructor(
         // 이어받은 직후 앱이 죽어 남은 예전 세션이 되살아나지 않도록 먼저 로그아웃한다.
         legacyAuthProvider.signOut()
         clearLocalCache()
+        clearPendingInvitation(reason)
         sessionStore.endSession(reason)
+    }
+
+    /**
+     * 세션을 끝내기 **전에** 부른다. 도중에 앱이 죽어도 다음 사용자가 이전 사용자의 초대로 참여하지 않는다.
+     * 만료는 사용자가 끝낸 것이 아니므로, 다시 로그인해 참여할 수 있게 초대를 남긴다.
+     */
+    private suspend fun clearPendingInvitation(reason: SessionEndReason) {
+        when (reason) {
+            SessionEndReason.LOGGED_OUT, SessionEndReason.WITHDRAWN -> pendingInvitationLocalDataSource.clear()
+            SessionEndReason.GUEST_EXPIRED, SessionEndReason.MEMBER_EXPIRED -> Unit
+        }
     }
 
     /** 세션을 기록하기 **전에** 부른다. 도중에 앱이 죽어도 이전 사용자의 값이 새 세션에 보이지 않는다. */

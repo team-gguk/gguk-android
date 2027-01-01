@@ -2,7 +2,9 @@ package team.mino.feature.onboarding.invite.screen
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -14,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import team.mino.core.common.ui.scaffold.snackbarAnchor
 import team.mino.core.designsystem.component.actionarea.ActionAreaAction
 import team.mino.core.designsystem.component.actionarea.MinoActionArea
 import team.mino.core.designsystem.component.topnavigation.MinoTopNavigation
@@ -39,12 +42,14 @@ import team.mino.feature.onboarding.invite.vm.InviteIntent
  * 그래서 디자인이 액션 영역 아래에 두는 홈 인디케이터 여백도 여기서 다시 두지 않는다 — 셸이 이미
  * 실제 인셋만큼 비워 놓은 자리다.
  *
+ * @param onBack 좌상단 뒤로가기. [onClose]와 같은 이유로 콜백이다.
  * @param onClose 우상단 [X]. 스텝을 넘기는 조작이라 이 화면의 Intent가 아니라 콜백으로 올라간다
  *  (같은 문서 §3.3). 무엇으로 넘어갈지는 플로우 ViewModel이 정한다.
  */
 @Composable
 internal fun InviteScreen(
     onIntent: (InviteIntent) -> Unit,
+    onBack: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -58,6 +63,7 @@ internal fun InviteScreen(
             actionIcon = MinoIcons.Close,
             actionIconContentDescription = CLOSE_ACTION_DESCRIPTION,
             onActionClick = onClose,
+            onBackClick = onBack,
         )
         InviteGuide(modifier = Modifier.weight(1f))
         InviteActions(onIntent = onIntent)
@@ -114,20 +120,29 @@ private fun InviteActions(
     onIntent: (InviteIntent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    MinoActionArea(
-        modifier = modifier,
-        mainAction = ActionAreaAction(
-            text = stringResource(R.string.onboarding_invite_action_share),
-            onClick = { onIntent(InviteIntent.ShareLink) },
-        ),
-        alternativeAction = ActionAreaAction(
-            text = stringResource(R.string.onboarding_invite_action_copy),
-            onClick = { onIntent(InviteIntent.CopyLink) },
-            leadingIcon = {
-                Icon(imageVector = MinoIcons.Link, contentDescription = null)
-            },
-        ),
-    )
+    Box(modifier = modifier) {
+        // 스낵바의 간격은 액션 영역이 아니라 버튼에서 잰다. 액션 영역에 바로 붙이면 그 바깥 여백만큼
+        // 스낵바가 더 올라가 본문을 덮으므로, 위 끝이 버튼의 위 끝과 같은 빈 요소에 붙인다.
+        Spacer(
+            modifier = Modifier
+                .matchParentSize()
+                .padding(top = ActionAreaTopPadding)
+                .snackbarAnchor(),
+        )
+        MinoActionArea(
+            mainAction = ActionAreaAction(
+                text = stringResource(R.string.onboarding_invite_action_share),
+                onClick = { onIntent(InviteIntent.ShareLink) },
+            ),
+            alternativeAction = ActionAreaAction(
+                text = stringResource(R.string.onboarding_invite_action_copy),
+                onClick = { onIntent(InviteIntent.CopyLink) },
+                leadingIcon = {
+                    Icon(imageVector = MinoIcons.Link, contentDescription = null)
+                },
+            ),
+        )
+    }
 }
 
 /**
@@ -145,6 +160,11 @@ private const val CLOSE_ACTION_DESCRIPTION = "닫기"
 // Figma base lg 변수 대응 — 토큰 미존재
 private val ContentPadding = 20.dp
 
+// Figma lg 변수 대응 — 토큰 미존재
 private val IllustrationGroupVerticalPadding = 24.dp
 
-private val IllustrationDescriptionSpacing = 40.dp
+// Figma xxl 변수 대응 — 토큰 미존재
+private val IllustrationDescriptionSpacing = 32.dp
+
+// MinoActionArea의 위쪽 여백과 같은 값. 그 토큰이 디자인 시스템 안에 닫혀 있어 여기에 따로 둔다.
+private val ActionAreaTopPadding = 20.dp

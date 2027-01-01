@@ -16,7 +16,7 @@
 | `SessionManager` 발급 | 동시 호출에도 발급 1회, 세션이 있으면 0회 | TS-001 · TS-003 · TS-004 |
 | `SessionManager` 갱신 | 동시 401에도 갱신 1회, 연결 실패 때 1회만 더, 최종 거부만 세션 종료 | TS-024 · TS-025 · TS-027 |
 | `SessionManager` 이어받기 | 연결 실패 때 예전 세션 유지와 새 발급 0회, 저장 뒤 `signOut`, 최종 거부 판정 | TS-030 ~ TS-032 |
-| `SessionManager` 교체·종료 | 로그인 실패 때 세션 유지, 로그아웃 전달 실패 때 유지, 캐시를 먼저 지움, 취소돼도 저장 | TS-033 ~ TS-037 |
+| `SessionManager` 교체·종료 | 로그인 실패 때 세션 유지, 로그아웃 전달 실패 때 유지, 캐시를 먼저 지움, 기억한 초대는 로그아웃과 탈퇴에서만 먼저 지움, 취소돼도 저장 | TS-033 ~ TS-037 · [`onboarding-flow`](../onboarding-flow/spec.md) FR-030 |
 | `SessionStore` | 다시 열어도 같은 세션, 일부 키만 있으면 세션 없음 | TS-008 · EC-019 |
 | 첨부 플러그인 | A-1 ~ A-8. `USER_NOT_REGISTERED` 본문을 호출자가 다시 읽을 수 있음 | TS-013 · TS-014 · TS-016 · TS-017 · TS-038 |
 | 인증 클라이언트 | 로그에 토큰이 남지 않음 | [R-021](./research.md) |

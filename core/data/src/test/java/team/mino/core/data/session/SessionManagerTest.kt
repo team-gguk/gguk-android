@@ -29,6 +29,8 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import team.mino.core.data.datasource.HomePreferencesLocalDataSource
 import team.mino.core.data.datasource.HomePreferencesLocalDataSourceImpl
+import team.mino.core.data.datasource.PendingInvitationLocalDataSource
+import team.mino.core.data.datasource.PendingInvitationLocalDataSourceImpl
 import team.mino.core.data.datasource.ProfileEntry
 import team.mino.core.data.datasource.ProfileLocalDataSource
 import team.mino.core.data.datasource.ProfileLocalDataSourceImpl
@@ -56,6 +58,7 @@ import java.io.File
 /**
  * 세션의 발급·갱신·이어받기·교체·종료와 저장을 판정한다. 확인할 경우는
  * `docs/specs/anonymous-auth-session/quickstart.md` §1의 `SessionManager`·`SessionStore` 줄이 정한다.
+ * 기억한 초대를 지우거나 남기는 경우는 `docs/specs/onboarding-flow/spec.md` FR-030이 정한다.
  *
  * 세션을 바꾸는 동작은 [SessionRepository]로, 갱신은 [SessionTokenProvider]로 부른다. 로컬 캐시는 임시 파일 위의
  * 실제 구현을 써서 지우는 함수의 이름이 아니라 남은 값을 본다.
@@ -75,8 +78,12 @@ class SessionManagerTest {
     /** 세션을 쓸 때마다, 그 직전에 캐시가 비어 있었는지. */
     private val cacheClearedBeforeWrite = mutableListOf<Boolean>()
 
+    /** 세션을 쓸 때마다, 그 직전에 남아 있던 초대. */
+    private val invitationsBeforeWrite = mutableListOf<String?>()
+
     private lateinit var profileCache: ProfileLocalDataSource
     private lateinit var homePreferences: HomePreferencesLocalDataSource
+    private lateinit var pendingInvitation: PendingInvitationLocalDataSource
     private lateinit var tokenProvider: SessionTokenProvider
     private lateinit var repository: SessionRepository
 
@@ -85,7 +92,11 @@ class SessionManagerTest {
         val cacheDataStore = openDataStore("cache_test.preferences_pb", testScope.backgroundScope)
         profileCache = ProfileLocalDataSourceImpl(cacheDataStore)
         homePreferences = HomePreferencesLocalDataSourceImpl(cacheDataStore)
-        store.onWrite = { cacheClearedBeforeWrite += isCacheCleared() }
+        pendingInvitation = PendingInvitationLocalDataSourceImpl(cacheDataStore)
+        store.onWrite = {
+            cacheClearedBeforeWrite += isCacheCleared()
+            invitationsBeforeWrite += pendingInvitation.getInviteCode()
+        }
         val sessionManager =
             SessionManager(
                 sessionStore = store,
@@ -93,6 +104,7 @@ class SessionManagerTest {
                 legacyAuthProvider = legacy,
                 profileLocalDataSource = profileCache,
                 homePreferencesLocalDataSource = homePreferences,
+                pendingInvitationLocalDataSource = pendingInvitation,
             )
         tokenProvider = sessionManager
         repository = SessionRepositoryImpl(sessionManager)
@@ -273,7 +285,7 @@ class SessionManagerTest {
         }
 
     @Test
-    fun `TS-025 갱신이 최종 거부되면 캐시를 먼저 지우고 이유를 남기며 세션을 끝낸다`() =
+    fun `TS-025 갱신이 최종 거부되면 캐시를 먼저 지우고 이유와 초대를 남기며 세션을 끝낸다`() =
         testScope.runTest {
             val cases =
                 listOf(
@@ -495,7 +507,7 @@ class SessionManagerTest {
         }
 
     @Test
-    fun `TS-034 비회원이 로그인하면 캐시를 먼저 지우고 새 id의 회원 세션으로 바꾼다`() =
+    fun `TS-034 비회원이 로그인하면 캐시를 먼저 지우고 초대는 남긴 채 새 id의 회원 세션으로 바꾼다`() =
         testScope.runTest {
             store.given(GUEST_SESSION)
             fillCache()
@@ -510,6 +522,8 @@ class SessionManagerTest {
             assertEquals(StoredSession(SessionType.MEMBER, stored.id, "access-m", "refresh-m"), stored)
             assertNotEquals(GUEST_SESSION.id, stored.id)
             assertEquals(listOf(true), cacheClearedBeforeWrite)
+            // 로그인한 회원이 이 초대로 참여한다 (onboarding-flow spec.md TS-054)
+            assertEquals(INVITE_CODE, pendingInvitation.getInviteCode())
         }
 
     @Test
@@ -604,7 +618,7 @@ class SessionManagerTest {
     // region 로그아웃과 탈퇴
 
     @Test
-    fun `TS-036 로그아웃이 전달되면 캐시를 먼저 지우고 세션을 끝낸다`() =
+    fun `TS-036 로그아웃이 전달되면 캐시와 초대를 먼저 지우고 세션을 끝낸다`() =
         testScope.runTest {
             store.given(MEMBER_SESSION)
             fillCache()
@@ -619,7 +633,7 @@ class SessionManagerTest {
         }
 
     @Test
-    fun `FR-025 로그아웃이나 탈퇴가 전달되지 않으면 세션과 캐시를 유지한다`() =
+    fun `FR-025 로그아웃이나 탈퇴가 전달되지 않으면 세션과 캐시와 초대를 유지한다`() =
         testScope.runTest {
             store.given(MEMBER_SESSION)
             fillCache()
@@ -664,7 +678,7 @@ class SessionManagerTest {
         }
 
     @Test
-    fun `TS-037 탈퇴가 처리되면 캐시를 먼저 지우고 세션을 끝낸다`() =
+    fun `TS-037 탈퇴가 처리되면 캐시와 초대를 먼저 지우고 세션을 끝낸다`() =
         testScope.runTest {
             store.given(MEMBER_SESSION)
             fillCache()
@@ -850,6 +864,7 @@ class SessionManagerTest {
         profileCache.saveProfile(ProfileEntry(nickname = "미노", avatarName = "avatar"))
         homePreferences.setLastRoomId("room-1")
         homePreferences.dismissGuide()
+        pendingInvitation.setInviteCode(INVITE_CODE)
     }
 
     private suspend fun isCacheCleared(): Boolean =
@@ -858,6 +873,7 @@ class SessionManagerTest {
     private suspend fun assertCacheKept() {
         assertEquals(ProfileEntry(nickname = "미노", avatarName = "avatar"), profileCache.observeProfile().first())
         assertEquals("room-1", homePreferences.getLastRoomId())
+        assertEquals(INVITE_CODE, pendingInvitation.getInviteCode())
     }
 
     /** 세션, 캐시, 예전 세션 어느 것도 건드리지 않았다. */
@@ -867,12 +883,22 @@ class SessionManagerTest {
         assertCacheKept()
     }
 
-    /** 캐시 삭제와 Firebase 로그아웃을 먼저 마치고 세션을 끝냈다. */
+    /**
+     * 캐시 삭제와 Firebase 로그아웃을 먼저 마치고 세션을 끝냈다. 초대는 로그아웃과 탈퇴에서만 세션보다 먼저
+     * 지우고, 만료에서는 남긴다 (onboarding-flow spec.md TS-068·TS-069·TS-070). [fillCache]를 부른 뒤에 쓴다.
+     */
     private suspend fun assertEnded(reason: SessionEndReason) {
         assertEquals(SessionState.None, repository.currentState())
         assertEquals(reason, store.endReason)
         assertEquals(listOf(SIGN_OUT, END), events.takeLast(2))
         assertTrue(cacheClearedBeforeWrite.last())
+        val expectedInvitation =
+            when (reason) {
+                SessionEndReason.LOGGED_OUT, SessionEndReason.WITHDRAWN -> null
+                SessionEndReason.GUEST_EXPIRED, SessionEndReason.MEMBER_EXPIRED -> INVITE_CODE
+            }
+        assertEquals(expectedInvitation, invitationsBeforeWrite.last())
+        assertEquals(expectedInvitation, pendingInvitation.getInviteCode())
     }
 
     private inline fun <reified T : Throwable> assertFails(block: () -> Unit): T {
@@ -887,6 +913,7 @@ class SessionManagerTest {
 
     private companion object {
         const val CONCURRENT_CALLS = 5
+        const val INVITE_CODE = "INVITE12"
 
         val GUEST_SESSION = StoredSession(SessionType.GUEST, "guest-id", "access-g", "refresh-g")
         val MEMBER_SESSION = StoredSession(SessionType.MEMBER, "member-id", "access-1", "refresh-1")
