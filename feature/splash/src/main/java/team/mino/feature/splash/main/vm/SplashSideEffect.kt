@@ -10,4 +10,10 @@ internal sealed interface SplashSideEffect : SideEffect {
 
     /** [startTab]은 메인만 뜻을 아는 탭 이름이다. `null`이면 홈에서 시작한다. */
     data class OpenMain(val startTab: String?) : SplashSideEffect
+
+    /** 초대로 참여한 방의 상세를 연다. */
+    data class OpenInvitedRoom(val roomId: String) : SplashSideEffect
+
+    /** 홈을 열고 참여할 수 없는 초대라고 알린다. 기억한 초대는 메인이 안내할 때 지운다. */
+    data class OpenHomeWithUnavailableInvite(val inviteCode: String) : SplashSideEffect
 }

@@ -39,7 +39,7 @@ import team.mino.feature.splash.main.vm.SplashViewModel
  * 스플래시 화면의 연결부.
  *
  * 전환 신호만 콜백으로 올려보내고 `Launcher`를 직접 부르지 않는다 — Activity 전환은 Activity가
- * 시작한다(feature-navigation.md 1장). 어떤 사용자 조작도 받지 않아 Screen으로 내려보낼 콜백이 없다.
+ * 시작한다(feature-navigation.md 1장). Screen이 올리는 조작은 참여하지 못했다는 확인창의 두 버튼뿐이다.
  *
  * 로그인만 결과를 받아 판정을 이어가야 해서 결과 수신은 여기 두고, 그 런처를 [onNavigateToLogin]에 실어
  * 올린다. 결과를 받을 ViewModel이 이 그래프 엔트리의 것이라 Activity에서는 닿지 않기 때문이다.
@@ -49,8 +49,11 @@ import team.mino.feature.splash.main.vm.SplashViewModel
  */
 @Composable
 internal fun SplashRoute(
+    inviteCode: String?,
     skipsMinimumExposure: Boolean,
     onNavigateToMain: (startTab: String?) -> Unit,
+    onNavigateToInvitedRoom: (roomId: String) -> Unit,
+    onNavigateToHomeWithUnavailableInvite: (inviteCode: String) -> Unit,
     onNavigateToOnboarding: (fromInviteLink: Boolean) -> Unit,
     onNavigateToLogin: (resultLauncher: ActivityResultLauncher<Intent>, hasInvite: Boolean) -> Unit,
     onLoginCanceled: () -> Unit,
@@ -74,7 +77,7 @@ internal fun SplashRoute(
 
     // 진입 신호는 화면이 보이는 순간 한 번. 중복 진입 방어는 ViewModel이 갖는다.
     LaunchedEffect(viewModel) {
-        viewModel.processIntent(SplashIntent.Start(skipsMinimumExposure))
+        viewModel.processIntent(SplashIntent.Start(inviteCode, skipsMinimumExposure))
     }
 
     CollectSideEffect(viewModel.sideEffect) { effect ->
@@ -82,6 +85,9 @@ internal fun SplashRoute(
             is SplashSideEffect.OpenLogin -> onNavigateToLogin(loginResultLauncher, effect.hasInvite)
             is SplashSideEffect.OpenOnboarding -> onNavigateToOnboarding(effect.fromInviteLink)
             is SplashSideEffect.OpenMain -> onNavigateToMain(effect.startTab)
+            is SplashSideEffect.OpenInvitedRoom -> onNavigateToInvitedRoom(effect.roomId)
+            is SplashSideEffect.OpenHomeWithUnavailableInvite ->
+                onNavigateToHomeWithUnavailableInvite(effect.inviteCode)
         }
     }
 
@@ -96,6 +102,9 @@ internal fun SplashRoute(
 
     SplashScreen(
         isSpinnerVisible = uiState.isSpinnerVisible,
+        joinFailure = uiState.joinFailure,
+        onJoinRetryClick = { viewModel.processIntent(SplashIntent.JoinRetryClicked) },
+        onJoinLaterClick = { viewModel.processIntent(SplashIntent.JoinLaterClicked) },
         modifier = modifier,
     )
 }
@@ -153,7 +162,12 @@ private fun SplashErrorPreviewContent(
             val resources = LocalResources.current
             val snackbarHostState = LocalSnackbarHostState.current
             LaunchedEffect(Unit) { snackbarHostState.showSnackbar(snackbarVisualsOf(error, resources)) }
-            SplashScreen(isSpinnerVisible = true)
+            SplashScreen(
+                isSpinnerVisible = true,
+                joinFailure = null,
+                onJoinRetryClick = {},
+                onJoinLaterClick = {},
+            )
         }
     }
 }

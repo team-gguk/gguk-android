@@ -30,11 +30,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import team.mino.core.common.ui.component.dialog.MinoConfirmDialog
 import team.mino.core.designsystem.theme.MinoAndroidTheme
 import team.mino.feature.splash.R
+import team.mino.feature.splash.main.vm.JoinFailure
 
 /**
- * 스플래시의 브랜드 레이어와 그 위의 스피너. 워드마크·소개 문구와 마스코트를 그린다.
+ * 스플래시의 브랜드 레이어와 그 위의 스피너, 확인창. 워드마크·소개 문구와 마스코트를 그린다.
  *
  * 브랜드 레이어 자체는 상태를 받지 않는다 — 판정의 성패·지연과 무관하게 **항상** 같은 모습으로
  * 노출된다(FR-001·UX-004). 스피너의 자리는 [isSpinnerVisible]과 무관하게 늘 비워 두어, 켜지고
@@ -57,6 +59,9 @@ import team.mino.feature.splash.R
 @Composable
 internal fun SplashScreen(
     isSpinnerVisible: Boolean,
+    joinFailure: JoinFailure?,
+    onJoinRetryClick: () -> Unit,
+    onJoinLaterClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val bottomInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)
@@ -111,6 +116,38 @@ internal fun SplashScreen(
             modifier = Modifier.fillMaxWidth(),
         )
     }
+
+    if (joinFailure != null) {
+        JoinFailureDialog(
+            failure = joinFailure,
+            onRetryClick = onJoinRetryClick,
+            onLaterClick = onJoinLaterClick,
+        )
+    }
+}
+
+/** 초대받은 방에 참여하지 못했다는 확인창. 뒤로가기는 [onLaterClick]과 같다. */
+@Composable
+private fun JoinFailureDialog(
+    failure: JoinFailure,
+    onRetryClick: () -> Unit,
+    onLaterClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val messageRes = when (failure) {
+        JoinFailure.NETWORK -> R.string.splash_join_failure_network
+        JoinFailure.TEMPORARY -> R.string.splash_join_failure_temporary
+    }
+    MinoConfirmDialog(
+        title = stringResource(R.string.splash_join_failure_title),
+        message = stringResource(messageRes),
+        cancelLabel = stringResource(R.string.splash_join_failure_later),
+        confirmLabel = stringResource(R.string.splash_join_failure_retry),
+        onConfirm = onRetryClick,
+        onDismiss = onLaterClick,
+        modifier = modifier,
+        dismissOnClickOutside = false,
+    )
 }
 
 /**
