@@ -132,7 +132,7 @@ mock 구간에 세운 뒤 실서버로 전환하고([R-024](research.md#r-024-�
 - [x] T111 [US2] [until:T112] 오류 테스트를 더한다. 이름이 오류이면 다른 입력을 채워도 버튼이 꺼져 있고, 설명은 31자에서 꺼지고 30자에서 켜진다(TS-004, TS-008~TS-010, TS-048, EC-001) `feature/roomform/src/test/java/team/mino/feature/roomform/form/vm/RoomFormViewModelTest.kt`
 - [x] T112 [US2] ViewModel이 설명을 판정하고 버튼의 활성에 반영하게 한다([data-model.md](./data-model.md) §3) `feature/roomform/src/main/java/team/mino/feature/roomform/form/vm/RoomFormViewModel.kt`
 - [x] T113 [US2] 두 칸의 오류 상태와 문구를 그리고 프리뷰를 둔다([room-form-ui.md](./contracts/room-form-ui.md) §3) `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormScreen.kt` `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormScreenPreview.kt`
-- [ ] T133 [US2] 키보드가 올라오면 입력 중인 칸과 그 아래 문구가 키보드 위로 보이게 스크롤한다([room-form-ui.md](./contracts/room-form-ui.md) §3) `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormScreen.kt` `feature/roomform/src/main/java/team/mino/feature/roomform/RoomFormShell.kt` `feature/roomform/src/main/AndroidManifest.xml`
+- [x] T133 [US2] 키보드가 올라오면 입력 중인 칸과 그 아래 문구가 키보드 위로 보이게 스크롤한다([room-form-ui.md](./contracts/room-form-ui.md) §3) `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormScreen.kt` `feature/roomform/src/main/java/team/mino/feature/roomform/RoomFormShell.kt` `feature/roomform/src/main/AndroidManifest.xml`
 
 ---
 
@@ -146,8 +146,8 @@ mock 구간에 세운 뒤 실서버로 전환하고([R-024](research.md#r-024-�
 - [x] T115 [US3] ViewModel이 저장 확인창을 띄우고 닫으며 방을 만들게 한다([room-form-ui.md](./contracts/room-form-ui.md) §2, [R-041](research.md)). 실패 처리는 [error_handling.md](../../conventions/error_handling.md)를 따른다 `feature/roomform/src/main/java/team/mino/feature/roomform/form/vm/RoomFormViewModel.kt`
 - [x] T116 [US3] 저장 확인창과 진행 표시, 처리 중에 누르기를 막는 층을 그리고 프리뷰를 둔다([room-form-ui.md](./contracts/room-form-ui.md) §3) [저장 확인창](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-462674) `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormScreen.kt` `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormScreenPreview.kt`
 - [x] T117 [US3] Route가 실패를 받아 맥락에 맞는 스낵바를 띄우게 한다. 편집의 문구도 함께 고른다([room-form-ui.md](./contracts/room-form-ui.md) §4, [R-049](research.md)) `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormRoute.kt`
-- [ ] T134 [US3] [until:T135] 도메인 예외가 아닌 오류의 테스트를 더한다. 만들기와 편집에서 처리 중 상태와 확인창이 풀리고, 입력이 남고, 예외가 공통 오류 통로로 가는 것을 본다([room-form-ui.md](./contracts/room-form-ui.md) §2) `feature/roomform/src/test/java/team/mino/feature/roomform/form/vm/RoomFormViewModelTest.kt` `feature/roomform/src/test/java/team/mino/feature/roomform/fake/FakeRoomRepository.kt`
-- [ ] T135 [US3] 도메인 예외가 아닌 오류가 나면 ViewModel이 처리 중 상태와 확인창을 풀고 예외를 다시 던지게 한다([error_handling.md](../../conventions/error_handling.md) §6) `feature/roomform/src/main/java/team/mino/feature/roomform/form/vm/RoomFormViewModel.kt`
+- [x] T134 [US3] [until:T135] 도메인 예외가 아닌 오류의 테스트를 더한다. 만들기와 편집에서 처리 중 상태와 확인창이 풀리고, 입력이 남고, 예외가 공통 오류 통로로 가는 것을 본다([room-form-ui.md](./contracts/room-form-ui.md) §2) `feature/roomform/src/test/java/team/mino/feature/roomform/form/vm/RoomFormViewModelTest.kt` `feature/roomform/src/test/java/team/mino/feature/roomform/fake/FakeRoomRepository.kt`
+- [x] T135 [US3] 도메인 예외가 아닌 오류가 나면 ViewModel이 처리 중 상태와 확인창을 풀고 예외를 다시 던지게 한다([error_handling.md](../../conventions/error_handling.md) §6) `feature/roomform/src/main/java/team/mino/feature/roomform/form/vm/RoomFormViewModel.kt`
 
 ---
 
@@ -170,10 +170,10 @@ mock 구간에 세운 뒤 실서버로 전환하고([R-024](research.md#r-024-�
 
 **독립 검증**: [quickstart.md](./quickstart.md) S-5와 S-6의 1~4번, `RoomFormViewModelTest`의 나가기 케이스.
 
-- [ ] T122 [US5] [until:T123] 나가기 테스트를 더한다. 뒤로가기의 판정 순서, 색만 바꾼 경우와 되돌린 경우, 온보딩의 백그라운드 전환, 건너뛰기를 본다(TS-024~TS-026, TS-028, TS-034, TS-035, TS-039~TS-043, TS-053, EC-017, EC-020~EC-024) `feature/roomform/src/test/java/team/mino/feature/roomform/form/vm/RoomFormViewModelTest.kt`
-- [ ] T123 [US5] ViewModel이 뒤로가기, 취소 확인창, 나가기, 건너뛰기를 처리하게 한다([room-form-ui.md](./contracts/room-form-ui.md) §2, [R-047](research.md)) `feature/roomform/src/main/java/team/mino/feature/roomform/form/vm/RoomFormViewModel.kt`
-- [ ] T124 [US5] Route의 `BackHandler`가 언제나 `BackClicked`를 보내게 한다(EC-015) `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormRoute.kt`
-- [ ] T125 [US5] 온보딩의 상단과 취소 확인창 두 가지를 그리고 프리뷰를 둔다([room-form-ui.md](./contracts/room-form-ui.md) §3) `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormScreen.kt` `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormScreenPreview.kt`
+- [x] T122 [US5] [until:T123] 나가기 테스트를 더한다. 뒤로가기의 판정 순서, 색만 바꾼 경우와 되돌린 경우, 온보딩의 백그라운드 전환, 건너뛰기를 본다(TS-024~TS-026, TS-028, TS-034, TS-035, TS-039~TS-043, TS-053, EC-017, EC-020~EC-024) `feature/roomform/src/test/java/team/mino/feature/roomform/form/vm/RoomFormViewModelTest.kt`
+- [x] T123 [US5] ViewModel이 뒤로가기, 취소 확인창, 나가기, 건너뛰기를 처리하게 한다([room-form-ui.md](./contracts/room-form-ui.md) §2, [R-047](research.md)) `feature/roomform/src/main/java/team/mino/feature/roomform/form/vm/RoomFormViewModel.kt`
+- [x] T124 [US5] Route의 `BackHandler`가 언제나 `BackClicked`를 보내게 한다(EC-015) `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormRoute.kt`
+- [x] T125 [US5] 온보딩의 상단과 취소 확인창 두 가지를 그리고 프리뷰를 둔다([room-form-ui.md](./contracts/room-form-ui.md) §3) `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormScreen.kt` `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormScreenPreview.kt`
 
 ---
 
@@ -183,9 +183,9 @@ mock 구간에 세운 뒤 실서버로 전환하고([R-024](research.md#r-024-�
 
 **독립 검증**: [quickstart.md](./quickstart.md) S-7과 `RoomFormEntryViewModelTest`.
 
-- [ ] T126 [US6] [until:T127] 진입 판정의 테스트와 세션 Fake를 새로 쓴다. [room-form-ui.md](./contracts/room-form-ui.md) §1의 표와 되살아났을 때 시트를 다시 열지 않는 것을 본다(TS-055, TS-056, TS-058, TS-059, EC-030) `feature/roomform/src/test/java/team/mino/feature/roomform/entry/` `feature/roomform/src/test/java/team/mino/feature/roomform/fake/FakeSessionRepository.kt`
-- [ ] T127 [US6] 진입 판정을 새로 쓰고 Activity가 로그인 시트와 결과를 잇게 한다([room-form-ui.md](./contracts/room-form-ui.md) §1, [R-045](research.md)) `feature/roomform/src/main/java/team/mino/feature/roomform/entry/` `feature/roomform/src/main/java/team/mino/feature/roomform/RoomFormActivity.kt`
-- [ ] T128 [US6] 셸이 로그인 안내를 버튼 위에 한 번 띄우게 하고 프리뷰를 둔다([room-form-ui.md](./contracts/room-form-ui.md) §4) [로그인 뒤 폼 - 처음 쓰는 계정](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6904-8941) [로그인 뒤 폼 - 이미 쓰던 계정](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6904-9428) `feature/roomform/src/main/java/team/mino/feature/roomform/RoomFormShell.kt` `feature/roomform/src/main/java/team/mino/feature/roomform/RoomFormNavHost.kt` `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormRoute.kt` `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormScreenPreview.kt`
+- [x] T126 [US6] [until:T127] 진입 판정의 테스트와 세션 Fake를 새로 쓴다. [room-form-ui.md](./contracts/room-form-ui.md) §1의 표와 되살아났을 때 시트를 다시 열지 않는 것을 본다(TS-055, TS-056, TS-058, TS-059, EC-030) `feature/roomform/src/test/java/team/mino/feature/roomform/entry/` `feature/roomform/src/test/java/team/mino/feature/roomform/fake/FakeSessionRepository.kt`
+- [x] T127 [US6] 진입 판정을 새로 쓰고 Activity가 로그인 시트와 결과를 잇게 한다([room-form-ui.md](./contracts/room-form-ui.md) §1, [R-045](research.md)) `feature/roomform/src/main/java/team/mino/feature/roomform/entry/` `feature/roomform/src/main/java/team/mino/feature/roomform/RoomFormActivity.kt`
+- [x] T128 [US6] 셸이 로그인 안내를 버튼 위에 한 번 띄우게 하고 프리뷰를 둔다([room-form-ui.md](./contracts/room-form-ui.md) §4) [로그인 뒤 폼 - 처음 쓰는 계정](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6904-8941) [로그인 뒤 폼 - 이미 쓰던 계정](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6904-9428) `feature/roomform/src/main/java/team/mino/feature/roomform/RoomFormShell.kt` `feature/roomform/src/main/java/team/mino/feature/roomform/RoomFormNavHost.kt` `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormRoute.kt` `feature/roomform/src/main/java/team/mino/feature/roomform/form/screen/RoomFormScreenPreview.kt`
 
 ---
 
