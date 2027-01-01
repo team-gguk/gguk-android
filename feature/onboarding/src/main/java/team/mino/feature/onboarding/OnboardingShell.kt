@@ -1,16 +1,22 @@
 package team.mino.feature.onboarding
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import team.mino.core.analytics.screen.TrackScreenViews
 import team.mino.core.common.ui.architecture.CollectSideEffect
 import team.mino.core.common.ui.scaffold.MinoScaffold
+import team.mino.feature.onboarding.flow.component.OnboardingInvitationOverlay
+import team.mino.feature.onboarding.flow.vm.InvitationStatus
 import team.mino.feature.onboarding.flow.vm.OnboardingFlowIntent
 import team.mino.feature.onboarding.flow.vm.OnboardingFlowSideEffect
 import team.mino.feature.onboarding.flow.vm.OnboardingFlowViewModel
@@ -40,6 +46,7 @@ internal fun OnboardingShell(
     modifier: Modifier = Modifier,
     viewModel: OnboardingFlowViewModel = hiltViewModel(),
 ) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
     val navController = rememberNavController()
     TrackScreenViews(navController)
 
@@ -62,13 +69,31 @@ internal fun OnboardingShell(
     // 기록과 단계는 바꾸지 않는다(contracts/onboarding-flow-ui.md §3).
     BackHandler(onBack = onBackToBackground)
 
-    MinoScaffold(modifier = modifier) { innerPadding ->
-        OnboardingNavHost(
-            navController = navController,
-            onShareInviteLink = onShareInviteLink,
-            onInviteClosed = { viewModel.processIntent(OnboardingFlowIntent.InviteClosed) },
-            onTutorialFinished = { viewModel.processIntent(OnboardingFlowIntent.TutorialFinished) },
-            modifier = Modifier.padding(innerPadding),
+    Box(modifier = modifier) {
+        MinoScaffold(
+            // 오버레이는 터치만 막는다. 보조 기술은 가려진 화면의 버튼도 누를 수 있어 시맨틱을 함께 지운다.
+            modifier = if (state.invitation is InvitationStatus.InProgress) {
+                Modifier.clearAndSetSemantics {}
+            } else {
+                Modifier
+            },
+        ) { innerPadding ->
+            OnboardingNavHost(
+                navController = navController,
+                onShareInviteLink = onShareInviteLink,
+                onInviteClosed = { viewModel.processIntent(OnboardingFlowIntent.InviteClosed) },
+                onTutorialFinished = { viewModel.processIntent(OnboardingFlowIntent.TutorialFinished) },
+                modifier = Modifier.padding(innerPadding),
+            )
+        }
+        OnboardingInvitationOverlay(
+            status = state.invitation,
+            onRetry = { viewModel.processIntent(OnboardingFlowIntent.InvitationRetryClicked) },
+            onLater = { viewModel.processIntent(OnboardingFlowIntent.InvitationLaterClicked) },
+            onUnavailableConfirm = {
+                viewModel.processIntent(OnboardingFlowIntent.InvitationUnavailableConfirmed)
+            },
+            onBackInProgress = onBackToBackground,
         )
     }
 }
