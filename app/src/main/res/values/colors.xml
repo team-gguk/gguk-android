@@ -9,9 +9,9 @@
     <color name="white">#FFFFFFFF</color>
 
     <!--
-        시스템 스플래시 배경. MinoScaffold의 containerColor(ColorLightTokens.BackgroundNormalNormal)와
+        시스템 스플래시 배경. SplashShell이 까는 배경(ColorLightTokens.BackgroundNormalAlternative)과
         같은 값을 XML에서 다시 적는다 — 테마에서 Compose 색 토큰을 참조할 수 없다.
-        토큰이 바뀌면 values-night/colors.xml의 짝과 함께 갱신한다.
+        토큰이 바뀌면 함께 갱신한다. 앱이 라이트 전용이라 values-night에 짝을 두지 않는다.
     -->
-    <color name="splash_background">#FFFFFFFF</color>
+    <color name="splash_background">#FFF7F7F8</color>
 </resources>
