@@ -88,6 +88,7 @@ internal fun RoomFormScreen(
 | 미리보기 | 판정과 상관없이 입력한 값을 그대로 보인다. 비면 안내 문구를 보인다. 색이 `GRAY`이면 회색 썸네일이다 | FR-008, FR-023, UX-007, EC-007 |
 | 버튼 | `enabled = isSubmitEnabled`. 편집에서 `isProgressVisible`이면 스피너 | FR-007, FR-009, UX-005, UX-010 |
 | 스낵바의 기준 | 버튼의 위 끝에서 12dp 위. `snackbarAnchor()`는 `MinoActionArea`가 아니라 위 끝이 버튼과 같은 빈 요소에 붙인다([common-modules.md](./common-modules.md) §2) | UX-011, Figma `6909:54985` |
+| 불러오기 실패 | 첫째 줄은 "불러오지 못했어요", 둘째 줄은 `Network`이면 "인터넷 연결을 확인해 주세요", 아니면 "잠시 후 다시 시도해 주세요". 아래에 [다시 시도] | FR-031, [R-049](../research.md) |
 | 확인창 | `Save`에서 `isProgressVisible`이면 [저장하기]에 스피너 | UX-008, UX-010 |
 | 처리 중 | `isSubmitting`이면 화면 전체를 덮는 투명한 층이 누르기를 받아 버리고, 입력칸의 포커스를 푼다 | UX-010 |
 
