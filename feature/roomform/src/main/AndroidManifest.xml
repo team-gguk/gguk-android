@@ -5,7 +5,8 @@
         <activity
             android:name=".RoomFormActivity"
             android:exported="false"
-            android:theme="@style/Theme.Mino.Transparent" />
+            android:theme="@style/Theme.Mino.Transparent"
+            android:windowSoftInputMode="adjustResize" />
     </application>
 
 </manifest>
