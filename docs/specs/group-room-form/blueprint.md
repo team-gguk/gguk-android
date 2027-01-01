@@ -1,11 +1,11 @@
 ---
-version: 2.1.0
+version: 2.2.0
 status: created
 based_on:
-  spec: { version: 2.1.0 }
+  spec: { version: 2.2.0 }
   constitution: { version: 1.2.0 }
 created: 2026-11-22
-updated: 2026-12-31
+updated: 2027-01-01
 ---
 # 설계: 공동방 생성 및 편집 폼 (Group Room Form)
 
@@ -34,8 +34,8 @@ updated: 2026-12-31
 |---|---|---|
 | [P-001] 단일 출처 문서화(SSOT) | 지킴 | 규약은 링크로만 가리킨다. 설명의 상한은 `ValidateRoomDescriptionUseCase.MAX_LENGTH` 하나를 판정과 화면이 함께 쓴다. 글자 세는 함수도 하나다. 새 방의 색은 `RoomColor.DEFAULT`, 색 식별자는 `RoomMapper`의 표만 갖는다 |
 | [P-002] 레이어 경계와 의존 방향 | 지킴 | `:feature:roomform`은 다른 feature와 `:core:data`를 의존하지 않는다. 로그인은 `LoginLauncher` 계약으로 연다. 새로 생기는 의존은 `:core:design-system` → `:core:common:kotlin` 하나이고, Android 모듈이 Kotlin 모듈을 의존하는 방향이라 규칙에 맞는다 |
-| [P-003] 결정과 실패는 기록으로 남는다 | 지킴 | 뒤집힌 결정은 [research.md](./research.md)에 취소선으로 남기고 R-037~R-051을 더했다. 기존 ADR과 달라지는 세 곳은 아래 「구조 결정」에 적었고, 해당 코드를 바꾸는 변경에서 ADR을 함께 고친다 |
-| [P-004] 명세가 구현에 선행한다 | 지킴 | 모든 구성 요소가 spec 2.0.0의 요구사항에 이어진다. spec에 문구가 없는 불러오기 실패 안내만 spec 4장의 공통 틀을 따랐다([R-049](./research.md)) |
+| [P-003] 결정과 실패는 기록으로 남는다 | 지킴 | 뒤집힌 결정은 [research.md](./research.md)에 취소선으로 남기고 R-037~R-053을 더했다. 기존 ADR과 달라지는 네 곳은 아래 「구조 결정」에 적었고, 해당 코드를 바꾸는 변경에서 ADR을 함께 고친다 |
+| [P-004] 명세가 구현에 선행한다 | 지킴 | 모든 구성 요소가 spec의 요구사항에 이어진다. spec에 문구가 없는 불러오기 실패 안내만 spec 4장의 공통 틀을 따랐다([R-049](./research.md)) |
 | [P-005] 컨벤션은 권고가 아니라 게이트 | 지킴 | 실패는 [error_handling.md](../../conventions/error_handling.md)를 따른다. 불러오기 실패는 상태로, 저장 실패는 `DomainErrorEmitter`로 낸다. 스낵바는 셸만 그리고 화면은 자체 오버레이를 두지 않는다 |
 
 ## 구조
@@ -114,11 +114,12 @@ core/data/src/test/.../mapper/RoomMapperTest.kt # 수정. nullable 색 초안을
 
 **구조 결정**: 폼은 여러 화면이 결과를 받으려고 여는 독립 화면이라 진입형 feature로 둔다([feature-module.md](../../architecture/feature-module.md)). 진입 판정과 폼을 `entry/`와 `form/`으로 나누는 것은 생애가 다르기 때문이다. 판정은 창이 투명한 동안 끝나고, 폼의 ViewModel은 폼이 열린 뒤에 만들어진다. `core/navigation`과 `core/data`의 본 코드는 바꾸지 않는다.
 
-기존 ADR과 달라지는 곳은 셋이며 구현하면서 ADR을 고치거나 새로 쓴다.
+기존 ADR과 달라지는 곳은 넷이며 구현하면서 ADR을 고치거나 새로 쓴다.
 
 - [방 색상 팔레트](../../adr/2026-08-14-room-color-palette-in-design-system.md): "고르지 않으면 회색"이 없어진다([R-039](./research.md)).
 - [글자 수 단위](../../adr/2026-08-25-grapheme-count-for-text-input.md): 세는 함수의 자리와 구현이 바뀌고 차단이 선택이 된다([R-043](./research.md)). 모듈 의존이 하나 늘므로 [modularization.md](../../architecture/modularization.md)의 그래프도 고친다.
 - [스낵바 호스트](../../adr/2026-08-24-snackbar-host-owned-by-mino-scaffold.md): 하단 40dp에 예외가 생긴다([R-048](./research.md)).
+- [에러 처리 2단 구조](../../adr/2026-07-25-error-handling-two-tier-convention.md): "화면 상태를 복구하지 않는다"에 예외가 생긴다([막은 입력 해제 ADR](../../adr/2027-01-01-release-blocked-input-on-uncaught-error.md), [R-052](./research.md)).
 
 ## 설계
 
@@ -129,12 +130,12 @@ core/data/src/test/.../mapper/RoomMapperTest.kt # 수정. nullable 색 초안을
 | `RoomFormLauncher`와 상수 | `core/navigation`의 `activity/launcher/` | 폼을 여는 인자와 결과. 바꾸지 않는다([계약](./contracts/room-form-launcher.md)) | FR-001, FR-011, FR-013, FR-029 |
 | `RoomFormActivity` | `feature/roomform` | 진입 판정이 끝날 때까지 그리지 않는다. 로그인 시트를 열고 결과를 `RoomFormEntryIntent`로 옮긴다. `RoomFormOutcome`을 결과로 옮겨 닫는 유일한 곳이고, `moveTaskToBack(true)`를 부른다 | FR-011, FR-018, FR-022, FR-026, FR-027 |
 | `RoomFormEntryViewModel` | `feature/roomform/entry/vm` | `SessionRepository.currentState()`로 폼, 로그인 시트, 건너뛰기 가운데 하나를 정한다. 시트와 폼을 연 사실을 `SavedStateHandle`에 남긴다([화면 계약](./contracts/room-form-ui.md) §1) | FR-026, FR-027 |
-| `RoomFormShell` · `RoomFormNavHost` | `feature/roomform` | `MinoScaffold`와 화면 조회 기록. 로그인 안내 스낵바를 한 번 띄운다. 그래프는 `RoomForm` 하나다 | FR-001, FR-027 |
+| `RoomFormShell` · `RoomFormNavHost` | `feature/roomform` | `MinoScaffold`와 화면 조회 기록. 로그인 안내 스낵바를 한 번 띄운다. 시스템 바의 여백을 폼에 알린다. 그래프는 `RoomForm` 하나다 | FR-001, FR-027, UX-012 |
 | `RoomFormMode` | `feature/roomform/form/model` | 만들기와 편집, 온보딩 여부. 제목, 버튼, 상단, 확인창이 이 값으로 갈린다([data-model.md](./data-model.md) §3의 표) | FR-009, FR-017, FR-020, FR-022, FR-025, FR-029 |
 | `RoomFormUiState` | `feature/roomform/form/vm` | 입력, 처음 값, 판정, 처리 중, 확인창. `isSubmitEnabled`와 `needsExitConfirm`은 파생 값이다 | FR-007, FR-021, FR-024, FR-028, FR-029, FR-030, UX-008 |
-| `RoomFormViewModel` | `feature/roomform/form/vm` | 이벤트를 처리한다([화면 계약](./contracts/room-form-ui.md) §2). 편집할 값을 불러와 `initial`과 `values`를 채우고 두 판정을 돌린다. `RoomRepository`를 직접 불러 만들거나 고친다. 요청과 함께 `isSubmitting`을, 1초 뒤 `isProgressVisible`을 켠다. 실패하면 둘을 내리고 확인창을 닫으며 입력을 남긴다 | FR-002, FR-003, FR-006, FR-007, FR-010, FR-013, FR-015, FR-018, FR-020~FR-022, FR-024, FR-028~FR-031, UX-001, UX-003, UX-004, UX-009, UX-010 |
+| `RoomFormViewModel` | `feature/roomform/form/vm` | 이벤트를 처리한다([화면 계약](./contracts/room-form-ui.md) §2). 편집할 값을 불러와 `initial`과 `values`를 채우고 두 판정을 돌린다. `RoomRepository`를 직접 불러 만들거나 고친다. 요청과 함께 `isSubmitting`을, 1초 뒤 `isProgressVisible`을 켠다. 실패하면 둘을 내리고 확인창을 닫으며 입력을 남긴다. 도메인 예외가 아닌 오류도 같게 풀고 예외를 다시 던진다 | FR-002, FR-003, FR-006, FR-007, FR-010, FR-013, FR-015, FR-018, FR-020~FR-022, FR-024, FR-028~FR-031, UX-001, UX-003, UX-004, UX-009, UX-010 |
 | `RoomFormRoute` | `feature/roomform/form/screen` | 상태를 구독하고 설명의 `TextFieldState`를 갖는다. `BackHandler`를 `BackClicked`로 보낸다. 실패의 문구를 골라 스낵바로 띄운다 | FR-005, FR-022, UX-003, UX-011 |
-| `RoomFormScreen` | `feature/roomform/form/screen` | 상단, 불러오는 중, 불러오기 실패, 폼, 하단 버튼, 확인창을 그린다. 입력 영역만 스크롤한다. 처리 중에는 화면 전체의 누르기를 막는다 | FR-001~FR-009, FR-017, FR-022, FR-025, FR-031, UX-002, UX-004, UX-005, UX-007, UX-008, UX-010 |
+| `RoomFormScreen` | `feature/roomform/form/screen` | 상단, 불러오는 중, 불러오기 실패, 폼, 하단 버튼, 확인창을 그린다. 입력 영역만 스크롤하고, 키보드가 올라오면 입력 중인 칸을 아래 문구까지 보이게 한다. 처리 중에는 화면 전체의 누르기를 막는다 | FR-001~FR-009, FR-017, FR-022, FR-025, FR-031, UX-002, UX-004, UX-005, UX-007, UX-008, UX-010, UX-012 |
 | `RoomPreviewCard` | `feature/roomform/form/component` | 이름, 설명, 색을 받아 그대로 보인다. 판정은 모른다. 썸네일은 `RoomThumbnailFallback`이 그린다 | FR-008, FR-023, UX-007 |
 | `RoomColorPalette` · `RoomColor.chip` | `feature/roomform/form/component` · `form/model` | `RoomColor.selectable`을 4열 3행으로 놓는다. `chip`은 도메인 색을 `MinoRoomColor`로 옮기고 `GRAY`는 `null`이다 | FR-006, FR-023 |
 | `RoomColor` · `RoomDraft` · 판정 타입 둘 | `core/domain/model` | [data-model.md](./data-model.md) §1 | FR-003, FR-005, FR-006 |
@@ -164,6 +165,7 @@ core/data/src/test/.../mapper/RoomMapperTest.kt # 수정. nullable 색 초안을
 
 1. 이름의 판정이 `Invalid`이면 이름 칸이, 설명의 판정이 `TooLong`이면 설명 칸이 오류 상태와 오류 문구로 바뀐다. 넘친 글자는 그대로 둔다.
 2. 둘 가운데 하나라도 `Valid`가 아니면 `isSubmitEnabled`가 거짓이라 버튼이 비활성이다. 고치면 같은 갱신에서 풀린다.
+3. 키보드가 올라오면 입력 영역만 줄고, 입력 중인 칸이 아래 문구까지 보이게 스크롤된다. 버튼은 키보드 뒤에 남는다([R-053](./research.md)).
 
 **US3. 공동방 만들기**
 
@@ -171,6 +173,7 @@ core/data/src/test/.../mapper/RoomMapperTest.kt # 수정. nullable 색 초안을
 2. `SaveConfirmed`가 `isSubmitting`을 켜고 `createRoom(values.toDraft())`를 부른다. 1초가 지나면 [저장하기]에 스피너가 보인다. 그동안의 누름과 뒤로가기는 무시한다.
 3. 성공하면 `Finish(Created(roomId))`를 내고 `RoomFormActivity`가 결과를 실어 닫는다. 폼이 닫혔으므로 뒤로 가도 돌아오지 않는다. 연 화면이 도착지로 간다.
 4. 실패하면 확인창을 닫고 버튼 위에 실패 스낵바를 띄운다. 입력은 그대로이고 다시 누를 수 있다.
+5. 도메인 예외가 아닌 오류가 나면 막은 조작과 확인창을 풀고 예외를 다시 던진다. 안내는 셸의 공통 안내가 맡는다([R-052](./research.md)).
 
 **US4. 방 편집**
 
