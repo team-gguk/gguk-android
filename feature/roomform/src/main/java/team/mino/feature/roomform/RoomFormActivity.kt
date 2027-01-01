@@ -62,7 +62,6 @@ class RoomFormActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // 두 인자의 기본값은 테스트용이라 누락해도 컴파일된다. 여기서는 반드시 둘 다 적는다.
         val startDestination =
             RoomForm(
                 roomId = intent.getStringExtra(EXTRA_ROOM_FORM_ROOM_ID),
