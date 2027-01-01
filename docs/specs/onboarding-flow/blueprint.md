@@ -1,5 +1,5 @@
 ---
-version: 2.2.0
+version: 2.3.0
 status: created
 based_on:
   spec: { version: 2.3.0 }
@@ -35,7 +35,7 @@ updated: 2027-01-01
 | [P-002] 레이어 경계와 의존 방향 | 지킴 | 다른 feature와는 `:core:navigation`의 Launcher로만 만난다. 판정과 참여는 `:core:domain`의 UseCase가 하고, 도메인은 저장소와 링크 형식을 모른다. 초대 삭제는 `:core:data` 안에서 끝난다 |
 | [P-003] 결정과 실패는 기록으로 남는다 | 지킴 | 결정은 [research.md](./research.md) R-029~R-044에 있고 뒤집힌 항목은 취소선으로 남겼다. 스낵바의 위치 규칙을 넓히는 ADR은 `group-room-form`이 쓴다([R-044](./research.md)) |
 | [P-004] 명세가 구현에 선행한다 | 지킴 | 구성 요소마다 spec의 요구사항이 있다. spec으로 정해지지 않은 두 가지는 사용자가 정했고 「미정 항목」에 적었다. 다른 feature의 문서와 구현은 고칠 곳만 적었다 |
-| [P-005] 컨벤션은 권고가 아니라 게이트 | 지킴 | 참여와 링크 준비의 실패는 `MinoDomainException`으로 받아 화면에 알린다. 지금 구현이 참여 실패를 `runCatching`으로 삼키는 것을 없앤다. 저장 실패는 버그로 전파하되, 초대 참여나 방 확인이 끝난 뒤라면 정해진 다음 화면으로 먼저 넘어간다([onboarding-flow-ui.md](./contracts/onboarding-flow-ui.md) §2, [error_handling.md](../../conventions/error_handling.md)) |
+| [P-005] 컨벤션은 권고가 아니라 게이트 | 지킴 | 참여와 링크 준비의 실패는 `MinoDomainException`으로 받아 화면에 알린다. 지금 구현이 참여 실패를 `runCatching`으로 삼키는 것을 없앤다. 저장 실패는 버그로 전파하되, 초대 참여나 방 확인이 끝난 뒤라면 정해진 다음 화면으로 먼저 넘어간다. 참여하느라 입력을 막은 동안 세션이나 초대를 읽지 못하면 다시 시도할 수 있는 확인창을 먼저 띄운다([onboarding-flow-ui.md](./contracts/onboarding-flow-ui.md) §2, [error_handling.md](../../conventions/error_handling.md)) |
 
 ## 구조
 

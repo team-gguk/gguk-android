@@ -1,8 +1,8 @@
 ---
-version: 2.2.0
+version: 2.3.0
 status: created
 based_on:
-  blueprint: { version: 2.2.0 }
+  blueprint: { version: 2.3.0 }
 created: 2026-11-22
 updated: 2027-01-01
 ---
@@ -203,13 +203,15 @@ T049는 `splash-screen`에서 이관받아 끝낸 작업이다. 진입 판정은
 
 **목표**: 참여할 수 없거나 일시적으로 실패하면 확인창으로 알리고, 튜토리얼을 거쳐 도착지로 보낸다.
 
-**독립 검증**: T088과 T095가 JVM에서 본다. 기기에서는 [quickstart.md](quickstart.md) §4의 9·10·11·12번을 확인한다. 로그인한 직후 참여할 수 없을 때 홈 위에 뜨는 안내는 #342 T066이 있어야 보인다.
+**독립 검증**: T088, T095, T097이 JVM에서 본다. 기기에서는 [quickstart.md](quickstart.md) §4의 9·10·11·12번을 확인한다. 로그인한 직후 참여할 수 없을 때 홈 위에 뜨는 안내는 #342 T066이 있어야 보인다.
 
 - [x] T088 [US9] [until:T089] ViewModel 테스트에 실패를 더한다. 참여할 수 없음, 연결 실패와 그 밖, 매핑되지 않은 예외, 세션이 끝난 실패, 다시 시도, 나중에 하기, 이미 참여한 방이 있는 경우를 본다(TS-060~TS-062·TS-066·TS-072~TS-075·EC-030·EC-031·EC-035·EC-037). PR 5a `feature/onboarding/src/test/java/team/mino/feature/onboarding/flow/vm/OnboardingFlowViewModelTest.kt`
 - [x] T089 [US9] ViewModel에 참여 실패와 확인창의 조작을 더한다(T087에 의존). 표는 [onboarding-flow-ui.md](contracts/onboarding-flow-ui.md) §2 「참여」, 근거는 [R-042](research.md)(FR-033·FR-034·FR-036·FR-037). PR 5a `feature/onboarding/src/main/java/team/mino/feature/onboarding/flow/vm/OnboardingFlowViewModel.kt`
 - [x] T090 [US9] 겹쳐 그리는 화면에 두 확인창을 더한다(T085·T089와 #344 T091에 의존). `MinoConfirmDialog`를 쓰고 바깥을 눌러 닫지 못하게 한다. 문구는 spec UX-008·UX-009, 뒤로가기는 [onboarding-flow-ui.md](contracts/onboarding-flow-ui.md) §2 「겹쳐 그리는 것」이다. PR 5a [참여할 수 없는 초대](https://www.figma.com/design/5P3HE7q8MGc6yAr4rTOSZn/MU_%EB%94%94%EC%9E%90%EC%9D%B8?node-id=6909-299152) `feature/onboarding/src/main/java/team/mino/feature/onboarding/flow/component/OnboardingInvitationOverlay.kt` `feature/onboarding/src/main/java/team/mino/feature/onboarding/OnboardingShell.kt` `feature/onboarding/src/main/res/values/strings.xml`
 - [x] T095 [US9] [until:T096] ViewModel 테스트에 결과가 나온 뒤의 기록이나 삭제가 실패한 경우를 더한다. 진행 상태에 남지 않고 정해진 다음 화면으로 가는 것, 실패한 것 뒤의 기록과 삭제를 하지 않는 것, 예외가 전역 핸들러에 닿는 것을 본다. PR 7 `feature/onboarding/src/test/java/team/mino/feature/onboarding/flow/vm/OnboardingFlowViewModelTest.kt` `feature/onboarding/src/test/java/team/mino/feature/onboarding/fake/`
 - [x] T096 [US9] 참여나 방 확인이 끝난 뒤 기기에 적지 못해도 다음 화면으로 가게 한다(T084·T087·T089에 의존). 규칙은 [onboarding-flow-ui.md](contracts/onboarding-flow-ui.md) §2 「결과가 나온 뒤 기기에 적지 못했을 때」다. PR 7 `feature/onboarding/src/main/java/team/mino/feature/onboarding/flow/vm/OnboardingFlowViewModel.kt`
+- [ ] T097 [US9] [until:T098] ViewModel 테스트에 진행 상태에서 세션이나 초대를 읽지 못한 경우를 더한다. 확인창으로 돌아가고 [다시 시도]가 다시 되는 것, 초대가 남는 것, 예외가 전역 핸들러에 닿는 것을 본다. PR 5b `feature/onboarding/src/test/java/team/mino/feature/onboarding/flow/vm/OnboardingFlowViewModelTest.kt` `feature/onboarding/src/test/java/team/mino/feature/onboarding/fake/`
+- [ ] T098 [US9] 진행 상태에서 세션이나 초대를 읽지 못하면 확인창으로 돌아가게 한다(T096에 의존). 규칙은 [onboarding-flow-ui.md](contracts/onboarding-flow-ui.md) §2 「진행 상태에서 세션이나 초대를 읽지 못했을 때」다. PR 5b `feature/onboarding/src/main/java/team/mino/feature/onboarding/flow/vm/OnboardingFlowViewModel.kt`
 
 ---
 
@@ -295,15 +297,15 @@ T049는 `splash-screen`에서 이관받아 끝낸 작업이다. 진입 판정은
 | 3 | T071, T072 친구 초대의 안내 | #344 T091~T093 |
 | 4 | T059~T063 세션과 기록, `anonymous-auth-session`의 문서 | #342 기반 작업(T037~T039, T057~T062) |
 | 5a | T065~T070, T079~T090 플로우와 참여 | #342 기반 작업(T047 포함), #344 T091~T093 |
-| 5b | T091 옛 extra 삭제 | #342 T068 |
+| 5b | T097, T098 읽기 실패, T091 옛 extra 삭제 | PR 7, #342 T068 |
 | 6 | T073~T075 친구 초대의 뒤로가기 | PR 5a, #344의 뒤로가기(FR-022)와 재편집(FR-029) |
 | 7 | T095, T096 기록 실패, T092 시안 대조 | PR 6 |
 | 8 | T093, T094 검증, T064 `login`의 설계 | base가 `develop`에 들어간 뒤. T064는 login 설계를 spec 1.3.0에 맞추는 일 |
 
 - 문서의 순서는 스토리를 따른다. 기다리는 것이 모두 들어왔으면 위에서부터 실행할 수 있고, PR을 먼저 나눌 때는 표를 따른다. PR 2와 PR 3은 다른 새 작업에 의존하지 않는다.
-- 남은 순서는 PR 7, PR 5b, base를 `develop`으로, PR 8이다.
+- 남은 순서는 PR 5b, base를 `develop`으로, PR 8이다.
 - T066부터 T070까지는 `:feature:onboarding`이 컴파일되지 않는다. 이 구간을 나눠 병합하지 않는다.
-- T069, T074, T080, T082, T084, T087, T089, T096은 `OnboardingFlowViewModel.kt`와 그 테스트를 차례로 넓힌다. 나란히 진행하지 않는다.
+- T069, T074, T080, T082, T084, T087, T089, T096, T098은 `OnboardingFlowViewModel.kt`와 그 테스트를 차례로 넓힌다. 나란히 진행하지 않는다.
 - PR 5a와 #342 T068이 모두 들어와야 초대로 들어오는 길이 이어진다. 한쪽만 있을 때의 기기 확인은 뜻이 없다.
 - 스낵바 위치의 ADR은 #344 T093이 쓴다. 이 목록에는 ADR 작업이 없다.
 
